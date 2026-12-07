@@ -25,7 +25,7 @@ const blogSchema = new mongoose.Schema({
     },
     author: {
         type: String,
-        default: 'Saundarya Shringar'
+        default: 'Carewellmart'
     },
     date: {
         type: String,

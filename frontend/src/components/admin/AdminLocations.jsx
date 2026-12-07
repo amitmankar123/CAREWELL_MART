@@ -105,7 +105,7 @@ const AdminLocations = () => {
         >
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
                 <div>
-                    <h1 className="text-3xl font-serif font-black text-[#4A2C2C] tracking-tight">Service Locations</h1>
+                    <h1 className="text-3xl font-serif font-black text-[#0F1B2D] tracking-tight">Service Locations</h1>
                     <p className="text-[10px] text-gray-400 font-bold uppercase tracking-[0.3em] mt-1">Manage Deliverable Regions & Pincodes</p>
                 </div>
                 <button
@@ -114,7 +114,7 @@ const AdminLocations = () => {
                         setFormData({ pincode: '', city: '', district: '', state: '', isActive: true });
                         setIsModalOpen(true);
                     }}
-                    className="flex items-center gap-2 bg-[#4A2C2C] text-white px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-brand-pink transition-all shadow-xl active:scale-95"
+                    className="flex items-center gap-2 bg-[#0F1B2D] text-white px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-brand-pink transition-all shadow-xl active:scale-95"
                 >
                     <FiPlus size={16} /> Add New Region
                 </button>
@@ -268,7 +268,7 @@ const AdminLocations = () => {
                                             onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
                                             className="w-5 h-5 accent-brand-pink cursor-pointer"
                                         />
-                                        <label htmlFor="active-status" className="text-xs font-black uppercase tracking-widest text-[#5C2E3E] cursor-pointer">Currently Serve this Region</label>
+                                        <label htmlFor="active-status" className="text-xs font-black uppercase tracking-widest text-[#0A3D91] cursor-pointer">Currently Serve this Region</label>
                                     </div>
 
                                     <div className="pt-4">

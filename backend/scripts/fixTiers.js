@@ -98,7 +98,7 @@ const fixTiers = async () => {
 
                         await Product.create({
                             name: pName,
-                            brand: src.brand || 'Saundarya',
+                            brand: src.brand || 'Carewellmart',
                             price: randomPrice,
                             rating: parsedRating,
                             reviews: Math.floor(Math.random() * 300) + 20,

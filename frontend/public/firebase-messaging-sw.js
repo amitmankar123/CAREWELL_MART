@@ -2,16 +2,11 @@
 importScripts('https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/9.0.0/firebase-messaging-compat.js');
 
-// Initialize Firebase app in the Service Worker
-firebase.initializeApp({
-    apiKey: "AIzaSyA6uikrldnxPPL3xsEh3hDGIZNRBNHaby4",
-    authDomain: "saundarya-shringar.firebaseapp.com",
-    projectId: "saundarya-shringar",
-    storageBucket: "saundarya-shringar.firebasestorage.app",
-    messagingSenderId: "984704835468",
-    appId: "1:984704835468:web:da5cb91fa5a9fa804ac0a9",
-    measurementId: "G-G92E3K7SX2"
-});
+// Initialize Firebase app in the Service Worker.
+// Config is passed as query params by registerMessagingServiceWorker()
+// in src/utils/firebase-config.js (values come from the frontend .env).
+const firebaseConfig = Object.fromEntries(new URL(self.location).searchParams);
+firebase.initializeApp(firebaseConfig);
 
 const messaging = firebase.messaging();
 

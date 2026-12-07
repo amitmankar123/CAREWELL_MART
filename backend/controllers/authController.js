@@ -157,7 +157,7 @@ exports.verifyOtp = async (req, res, next) => {
             // NOTIFICATION: User - Welcome
             const notificationService = require('../utils/notificationService');
             notificationService.sendToUser(user._id, {
-                title: 'Welcome to Saundarya Shringar! âœ¨',
+                title: 'Welcome to Carewellmart! âœ¨',
                 body: `Hello ${user.name}, thank you for joining our community of natural beauty.`,
                 data: { type: 'welcome' }
             });
@@ -195,7 +195,7 @@ exports.register = async (req, res, next) => {
         // NOTIFICATION: User - Welcome
         const notificationService = require('../utils/notificationService');
         notificationService.sendToUser(user._id, {
-            title: 'Welcome to Saundarya Shringar! âœ¨',
+            title: 'Welcome to Carewellmart! âœ¨',
             body: `Hello ${user.name}, thank you for joining our community of natural beauty.`,
             data: { type: 'welcome' }
         });

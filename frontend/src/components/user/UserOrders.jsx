@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FiPackage, FiTruck, FiCheckCircle, FiClock, FiBox, FiX, FiUploadCloud, FiImage, FiPlusCircle, FiCreditCard, FiDownload } from 'react-icons/fi';
+import React, { useState, useEffect, useMemo } from 'react';
+import { FiPackage, FiTruck, FiBox, FiX, FiUploadCloud, FiCreditCard, FiDownload, FiChevronRight, FiSearch, FiRefreshCw } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 import { useShop } from '../../context/ShopContext';
 import api from '../../utils/api';
 import { uploadToCloudinary } from '../../utils/cloudinary';
+import { PageHeader, ProductImage, Sheet, EmptyState, Spinner, formatINR } from './app/ui';
 
 const RMAModal = ({ order, onClose, isBankOnly = false }) => {
 
@@ -14,6 +14,7 @@ const RMAModal = ({ order, onClose, isBankOnly = false }) => {
     const [images, setImages] = useState([]);
     const [isUploading, setIsUploading] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [formError, setFormError] = useState('');
 
     // Bank Details State (Prefilled from profile)
     const [bankDetails, setBankDetails] = useState({
@@ -33,14 +34,15 @@ const RMAModal = ({ order, onClose, isBankOnly = false }) => {
             const urls = await Promise.all(uploadPromises);
             setImages(prev => [...prev, ...urls]);
         } catch (err) {
-            alert("Visual verification upload failed. Please try smaller files.");
+            setFormError("Photo upload failed. Try a smaller photo.");
         } finally {
             setIsUploading(false);
         }
     };
 
     const handleSubmit = async () => {
-        if (!reason.trim()) return alert("Please clarify the ritual defect.");
+        setFormError('');
+        if (!isBankOnly && !reason.trim()) return setFormError("Tell us what's wrong with the product.");
         setIsSubmitting(true);
         try {
             const payload = {
@@ -49,9 +51,10 @@ const RMAModal = ({ order, onClose, isBankOnly = false }) => {
                 returnImages: images
             };
 
-            if (action === 'Refund') {
+            if (action === 'Refund' || isBankOnly) {
                 if (!bankDetails.accountNumber || !bankDetails.ifscCode) {
-                    return alert("Bank Details are essential for sacred refunds.");
+                    setIsSubmitting(false);
+                    return setFormError("Add your account number and IFSC code so we can send the refund.");
                 }
                 payload.refundAccountDetails = bankDetails;
             }
@@ -64,178 +67,134 @@ const RMAModal = ({ order, onClose, isBankOnly = false }) => {
             window.location.reload();
 
         } catch (error) {
-            alert(error.response?.data?.message || "RMA Submission Failure.");
+            setFormError(error.response?.data?.message || "Your request could not be sent. Try again.");
         } finally {
             setIsSubmitting(false);
         }
     };
 
+    const bankField = (key, label, placeholder, transform = (v) => v) => (
+        <div>
+            <label htmlFor={`rma-${key}`} className="field-label">{label}</label>
+            <input
+                id={`rma-${key}`}
+                type="text"
+                value={bankDetails[key]}
+                onChange={(e) => setBankDetails({ ...bankDetails, [key]: transform(e.target.value) })}
+                className="field"
+                placeholder={placeholder}
+            />
+        </div>
+    );
+
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[999] bg-brand-dark/80 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto"
+        <Sheet
+            open
+            onClose={onClose}
+            title={isBankOnly ? 'Refund account details' : 'Return or replace'}
+            footer={
+                <div className="flex gap-3">
+                    <button type="button" onClick={onClose} className="btn-ghost btn-md flex-1">Cancel</button>
+                    <button type="button" onClick={handleSubmit} disabled={isUploading || isSubmitting} className="btn-primary btn-md flex-[2]">
+                        {isSubmitting ? 'Sending…' : isBankOnly ? 'Save details' : 'Send request'}
+                    </button>
+                </div>
+            }
         >
-            <motion.div
-                initial={{ scale: 0.95, y: 20 }}
-                animate={{ scale: 1, y: 0 }}
-                exit={{ scale: 0.95, y: 20 }}
-                className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-y-auto max-h-[88dvh] mx-auto scrollbar-hide"
-                data-lenis-prevent
-            >
-                {/* Header */}
-                <div className="bg-brand-dark px-5 py-3 flex justify-between items-center sticky top-0 z-10">
-                    <div>
-                        <h2 className="text-white text-[10px] font-black uppercase tracking-widest leading-none mb-1">Ritual Restoration</h2>
-                        <p className="text-white/40 text-[7px] font-bold uppercase tracking-widest">Order ID: {order.orderId}</p>
-                    </div>
-                    <button onClick={onClose} className="text-white/60 hover:text-white transition-colors">
-                        <FiX size={20} />
-                    </button>
+            <p className="text-sm text-ink-muted">Order #{order.orderId}</p>
+
+            {isBankOnly ? (
+                <div className="mt-4 flex gap-3 rounded-2xl bg-ok-soft p-4">
+                    <FiCreditCard className="text-ok shrink-0 mt-0.5" size={20} />
+                    <p className="text-[15px] text-ink-soft">Your return was approved. Add the bank account where we should send your refund.</p>
                 </div>
-
-                {/* Content */}
-                <div className="p-6 space-y-5">
-                    {/* Action Selector */}
-                    <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Select Desired Outcome</label>
-                        <div className="grid grid-cols-2 gap-3">
+            ) : (
+                <>
+                    <p className="mt-4 field-label">What would you like?</p>
+                    <div className="grid grid-cols-2 gap-3">
+                        {[
+                            { id: 'Refund', label: 'Return & refund', icon: FiTruck },
+                            { id: 'Replace', label: 'Replacement', icon: FiBox },
+                        ].map(({ id, label, icon: Icon }) => (
                             <button
-                                onClick={() => setAction('Refund')}
-                                className={`py-4 px-4 border rounded-xl flex flex-col items-center gap-2 transition-all ${action === 'Refund' ? 'bg-brand-pink/10 border-brand-pink text-brand-pink shadow-inner' : 'bg-gray-50 border-gray-100 text-gray-400 hover:border-gray-200'}`}
+                                key={id}
+                                type="button"
+                                onClick={() => setAction(id)}
+                                aria-pressed={action === id}
+                                className={`flex flex-col items-center gap-2 rounded-2xl border-2 py-4 text-[15px] font-bold transition-colors ${action === id ? 'border-primary bg-primary-soft text-primary-dark' : 'border-line text-ink-soft hover:border-line-strong'}`}
                             >
-                                <FiTruck size={16} />
-                                <span className="text-[8px] font-black uppercase tracking-widest">Return & Refund</span>
+                                <Icon size={20} /> {label}
                             </button>
-                            <button
-                                onClick={() => setAction('Replace')}
-                                className={`py-3 px-3 border rounded-xl flex flex-col items-center gap-1.5 transition-all ${action === 'Replace' ? 'bg-brand-gold/10 border-brand-gold text-brand-gold shadow-inner' : 'bg-gray-50 border-gray-100 text-gray-400 hover:border-gray-200'}`}
-                            >
-                                <FiBox size={16} />
-                                <span className="text-[8px] font-black uppercase tracking-widest">Replacement</span>
-                            </button>
-                        </div>
+                        ))}
                     </div>
 
-                    {isBankOnly && (
-                        <div className="p-5 bg-brand-gold/10 border border-brand-gold/20 rounded-2xl flex items-start gap-4">
-                            <FiCreditCard className="text-brand-gold shrink-0 mt-1" size={20} />
-                            <div>
-                                <h4 className="text-[10px] font-black text-brand-dark uppercase tracking-widest mb-1">Ritual Approved</h4>
-                                <p className="text-[9px] text-gray-500 font-serif italic leading-relaxed">
-                                    "Your return has been blessed by the curators. Please provide your sacred destination details to begin the gold restoration process."
-                                </p>
+                    <label htmlFor="rma-reason" className="mt-5 field-label">What's the problem?</label>
+                    <textarea
+                        id="rma-reason"
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        placeholder="For example: the wheel arrived broken"
+                        rows={3}
+                        className="field h-auto py-3 resize-none"
+                    />
+
+                    <p className="mt-5 field-label">Photos {isUploading && <span className="font-normal text-primary">· uploading…</span>}</p>
+                    <div className="flex flex-wrap gap-2">
+                        {images.map((img, i) => (
+                            <div key={i} className="w-16 h-16 rounded-xl overflow-hidden relative">
+                                <img src={img} alt="" className="w-full h-full object-cover" />
+                                <button type="button" aria-label="Remove photo" onClick={() => setImages(prev => prev.filter((_, idx) => idx !== i))} className="absolute top-1 right-1 w-5 h-5 rounded-full bg-ink/70 text-white flex items-center justify-center"><FiX size={12} /></button>
                             </div>
-                        </div>
-                    )}
-
-                    {/* Clarification */}
-                    <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Describe the Discrepancy</label>
-                        <textarea
-                            value={reason}
-                            onChange={(e) => setReason(e.target.value)}
-                            placeholder="Detail the issue..."
-                            className="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-2.5 text-[10px] font-bold outline-none focus:border-brand-pink/30 h-20 resize-none transition-all"
-                        />
-                    </div>
-
-                    {/* Images */}
-                    <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest flex justify-between">
-                            Visual Evidence {isUploading && <span className="text-[8px] animate-pulse text-brand-pink uppercase">Uploading...</span>}
+                        ))}
+                        <label className="w-16 h-16 rounded-xl border-2 border-dashed border-line-strong flex items-center justify-center cursor-pointer text-ink-muted hover:border-primary hover:text-primary">
+                            <FiUploadCloud size={20} />
+                            <span className="sr-only">Add photos</span>
+                            <input type="file" multiple accept="image/*" onChange={handleFileChange} className="hidden" />
                         </label>
-                        <div className="flex flex-wrap gap-2">
-                            {images.map((img, i) => (
-                                <div key={i} className="w-14 h-14 rounded-lg overflow-hidden border border-gray-100 relative group">
-                                    <img src={img} alt="" className="w-full h-full object-cover" />
-                                    <button onClick={() => setImages(prev => prev.filter((_, idx) => idx !== i))} className="absolute top-0 right-0 bg-red-500 text-white p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"><FiX size={10} /></button>
-                                </div>
-                            ))}
-                            <label className="w-14 h-14 rounded-lg border-2 border-dashed border-gray-200 flex flex-col items-center justify-center gap-1 cursor-pointer hover:border-brand-pink/20 text-gray-300">
-                                <FiUploadCloud size={16} />
-                                <input type="file" multiple accept="image/*" onChange={handleFileChange} className="hidden" />
-                            </label>
-                        </div>
                     </div>
+                </>
+            )}
 
-                    {/* Bank Details for Refund */}
-                    {(action === 'Refund' || isBankOnly) && (
-
-                        <div className="p-4 bg-brand-pink/5 rounded-2xl border border-brand-pink/10 space-y-4">
-                            <h4 className="text-[9px] font-black text-brand-dark uppercase tracking-[0.2em] flex items-center gap-2">
-                                <FiCreditCard className="text-brand-pink" /> Sacred Refund Destination
-                            </h4>
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="space-y-1">
-                                    <label className="text-[7.5px] font-black uppercase text-gray-400">Account Holder</label>
-                                    <input
-                                        type="text"
-                                        value={bankDetails.accountName}
-                                        onChange={(e) => setBankDetails({ ...bankDetails, accountName: e.target.value })}
-                                        className="w-full bg-white border border-gray-100 rounded-lg px-2.5 py-1.5 text-[10px] font-bold text-brand-dark focus:border-brand-pink/30 outline-none"
-                                        placeholder="Name on account"
-                                    />
-                                </div>
-                                <div className="space-y-1">
-                                    <label className="text-[7.5px] font-black uppercase text-gray-400">Account Number</label>
-                                    <input
-                                        type="text"
-                                        value={bankDetails.accountNumber}
-                                        onChange={(e) => setBankDetails({ ...bankDetails, accountNumber: e.target.value })}
-                                        className="w-full bg-white border border-gray-100 rounded-lg px-2.5 py-1.5 text-[10px] font-bold text-brand-dark focus:border-brand-pink/30 outline-none"
-                                        placeholder="000000000000"
-                                    />
-                                </div>
-                                <div className="space-y-1">
-                                    <label className="text-[7.5px] font-black uppercase text-gray-400">Bank Name</label>
-                                    <input
-                                        type="text"
-                                        value={bankDetails.bankName}
-                                        onChange={(e) => setBankDetails({ ...bankDetails, bankName: e.target.value })}
-                                        className="w-full bg-white border border-gray-100 rounded-lg px-2.5 py-1.5 text-[10px] font-bold text-brand-dark focus:border-brand-pink/30 outline-none"
-                                        placeholder="Bank Name"
-                                    />
-                                </div>
-                                <div className="space-y-1">
-                                    <label className="text-[7.5px] font-black uppercase text-gray-400">IFSC Code</label>
-                                    <input
-                                        type="text"
-                                        value={bankDetails.ifscCode}
-                                        onChange={(e) => setBankDetails({ ...bankDetails, ifscCode: e.target.value.toUpperCase() })}
-                                        className="w-full bg-white border border-gray-100 rounded-lg px-2.5 py-1.5 text-[10px] font-bold text-brand-dark focus:border-brand-pink/30 outline-none"
-                                        placeholder="IFSC0000000"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                    )}
+            {(action === 'Refund' || isBankOnly) && (
+                <div className="mt-5 rounded-2xl bg-surface p-4 space-y-3">
+                    <p className="flex items-center gap-2 text-[15px] font-bold text-ink"><FiCreditCard className="text-primary" /> Refund to this account</p>
+                    {bankField('accountName', 'Account holder name', 'Name on the account')}
+                    {bankField('accountNumber', 'Account number', 'Account number')}
+                    <div className="grid grid-cols-2 gap-3">
+                        {bankField('bankName', 'Bank', 'Bank name')}
+                        {bankField('ifscCode', 'IFSC code', 'IFSC', (v) => v.toUpperCase())}
+                    </div>
                 </div>
+            )}
 
-                <div className="px-5 py-4 bg-gray-50 flex items-center justify-between sticky bottom-0 z-10 border-t border-gray-100">
-                    <button onClick={onClose} className="text-[9px] font-black uppercase text-gray-400">Cancel</button>
-                    <button
-                        onClick={handleSubmit}
-                        disabled={isUploading || isSubmitting}
-                        className="bg-brand-dark text-white px-6 py-2 rounded-full text-[9px] font-black uppercase tracking-widest shadow-xl hover:bg-brand-pink transition-all disabled:opacity-50"
-                    >
-                        {isSubmitting ? 'Submitting...' : isBankOnly ? 'Submit Details' : 'Submit Request'}
-                    </button>
-
-                </div>
-            </motion.div>
-        </motion.div>
+            {formError && <p className="field-error" role="alert">{formError}</p>}
+        </Sheet>
     );
 };
 
+const statusInfo = (order) => {
+    const placed = new Date(order.createdAt);
+    const updated = new Date(order.updatedAt || order.createdAt);
+    const d = (date) => date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    switch (order.status) {
+        case 'Delivered': return { label: `Delivered on ${d(updated)}`, dot: 'bg-ok', text: 'text-ok' };
+        case 'Shipped': return { label: 'On the way', dot: 'bg-primary', text: 'text-primary' };
+        case 'Cancelled': return { label: `Cancelled on ${d(updated)}`, dot: 'bg-ink-faint', text: 'text-ink-muted' };
+        default: return { label: `Ordered on ${d(placed)} · Being packed`, dot: 'bg-primary', text: 'text-primary' };
+    }
+};
+
+const FILTERS = ['All', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+
 const UserOrders = () => {
+    const { isAuthenticated, isAuthLoading } = useShop();
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [selectedOrder, setSelectedOrder] = useState(null);
     const [showRmaModal, setShowRmaModal] = useState(false);
     const [isBankOnly, setIsBankOnly] = useState(false);
-
+    const [query, setQuery] = useState('');
+    const [filter, setFilter] = useState('All');
 
     useEffect(() => {
         const fetchOrders = async () => {
@@ -251,199 +210,161 @@ const UserOrders = () => {
         fetchOrders();
     }, []);
 
+    const visible = useMemo(() => {
+        const q = query.trim().toLowerCase();
+        return orders.filter((o) => {
+            if (filter !== 'All' && o.status !== filter) return false;
+            if (!q) return true;
+            return String(o.orderId).toLowerCase().includes(q) || o.items?.some((i) => i.name?.toLowerCase().includes(q));
+        });
+    }, [orders, query, filter]);
+
     if (loading) {
         return (
-            <div className="min-h-screen pt-24 pb-20 flex flex-col items-center justify-center bg-[#FDFCFB]">
-                <div className="text-[10px] font-black uppercase tracking-[0.3em] text-[#5C2E3E]/40 animate-pulse">
-                    Retrieving Sacred Scripts...
-                </div>
-            </div>
+            <>
+                <PageHeader title="My orders" />
+                <Spinner />
+            </>
+        );
+    }
+
+    if (!isAuthLoading && !isAuthenticated && orders.length === 0) {
+        return (
+            <>
+                <PageHeader title="My orders" />
+                <EmptyState
+                    className="min-h-[60vh] justify-center"
+                    icon={<FiPackage size={34} />}
+                    title="Log in to see your orders"
+                    body="Track deliveries, download invoices and request returns."
+                    action={<Link to="/login" state={{ from: '/orders' }} className="btn-cta btn-md">Log in</Link>}
+                />
+            </>
         );
     }
 
     if (orders.length === 0) {
         return (
-            <div className="min-h-screen pt-24 pb-20 flex flex-col items-center justify-center bg-[#FDFCFB] px-4">
-                <div className="w-20 h-20 bg-brand-pink/10 rounded-full flex items-center justify-center text-brand-pink mb-6 shadow-inner">
-                    <FiPackage size={40} />
-                </div>
-                <h2 className="text-2xl font-serif font-black text-brand-dark uppercase tracking-widest mb-2">No Sacred Orders Yet</h2>
-                <p className="text-gray-400 text-xs uppercase tracking-widest mb-8 text-center max-w-sm">
-                    Your ritual history is empty. Begin your journey into divine beauty.
-                </p>
-                <Link
-                    to="/shop"
-                    className="bg-brand-dark text-white px-10 py-3 rounded-full text-[10px] font-black uppercase tracking-[0.2em] shadow-xl hover:bg-brand-pink transition-all"
-                >
-                    Discover Treasures
-                </Link>
-            </div>
+            <>
+                <PageHeader title="My orders" />
+                <EmptyState
+                    className="min-h-[60vh] justify-center"
+                    icon={<FiPackage size={34} />}
+                    title="No orders yet"
+                    body="When you place an order, you can track it here."
+                    action={<Link to="/categories" className="btn-cta btn-md">Start shopping</Link>}
+                />
+            </>
         );
     }
 
     return (
-        <div className="min-h-screen bg-[#FDFCFB] pt-24 pb-20">
-            <AnimatePresence>
-                {showRmaModal && selectedOrder && (
-                    <RMAModal
-                        order={selectedOrder}
-                        isBankOnly={isBankOnly}
-                        onClose={() => { setShowRmaModal(false); setSelectedOrder(null); setIsBankOnly(false); }}
-                    />
-                )}
-            </AnimatePresence>
+        <div className="bg-white min-h-screen pb-10">
+            {showRmaModal && selectedOrder && (
+                <RMAModal
+                    order={selectedOrder}
+                    isBankOnly={isBankOnly}
+                    onClose={() => { setShowRmaModal(false); setSelectedOrder(null); setIsBankOnly(false); }}
+                />
+            )}
 
+            <PageHeader title="My orders" subtitle={`${orders.length} order${orders.length === 1 ? '' : 's'}`} />
 
-            <div className="container mx-auto px-4 max-w-5xl">
-                <div className="flex justify-between items-end mb-8 border-b border-gray-100 pb-4">
-                    <div>
-                        <h1 className="text-3xl md:text-4xl font-serif font-black text-brand-dark uppercase tracking-tighter">
-                            Your <span className="text-brand-pink italic">Journeys</span>
-                        </h1>
-                        <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest mt-1">
-                            Ritual History : {orders.length} Dispatched
-                        </p>
+            <div className="app-container max-w-4xl">
+                <div className="pt-4 lg:pt-0">
+                    <div className="relative">
+                        <FiSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none" size={20} />
+                        <input
+                            type="search"
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            placeholder="Search your orders"
+                            aria-label="Search your orders"
+                            className="w-full h-12 rounded-2xl bg-surface border border-transparent pl-12 pr-4 text-[15px] outline-none focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10"
+                        />
                     </div>
-                    <Link to="/profile" className="text-[9px] font-black text-[#5C2E3E] uppercase border-b border-[#5C2E3E] hover:text-brand-pink hover:border-brand-pink transition-all hidden md:block">
-                        Back to Sanctuary
-                    </Link>
+                    <div className="-mx-4 px-4 sm:mx-0 sm:px-0 mt-3 flex gap-2 overflow-x-auto no-scrollbar">
+                        {FILTERS.map((f) => (
+                            <button key={f} type="button" onClick={() => setFilter(f)} aria-pressed={filter === f} className={filter === f ? 'chip-on' : 'chip-off'}>
+                                {f === 'Processing' ? 'Being packed' : f === 'Shipped' ? 'On the way' : f}
+                            </button>
+                        ))}
+                    </div>
                 </div>
 
-                <div className="space-y-6">
-                    {orders.map((order) => (
-                        <motion.div
-                            key={order._id}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden group"
-                        >
-                            <div className="bg-gray-50/50 px-6 py-4 border-b border-gray-100 flex flex-wrap justify-between items-center gap-4">
-                                <div className="flex items-center gap-4">
-                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center shadow-inner ${order.status === 'Delivered' ? 'bg-green-50 text-green-600' :
-                                        order.status === 'Processing' ? 'bg-orange-50 text-orange-500' :
-                                            'bg-brand-pink/10 text-brand-pink'
-                                        }`}>
-                                        {order.status === 'Delivered' ? <FiCheckCircle size={18} /> : order.status === 'Processing' ? <FiClock size={18} /> : <FiTruck size={18} />}
-                                    </div>
-                                    <div>
-                                        <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest mb-0.5">Order ID</p>
-                                        <p className="text-[11px] font-black text-brand-dark tracking-widest">{order.orderId}</p>
-                                    </div>
-                                </div>
+                {visible.length === 0 ? (
+                    <EmptyState title="No orders match" body="Try another word or filter." />
+                ) : (
+                    <ul className="mt-4 divide-y divide-line border-y border-line lg:border lg:rounded-2xl">
+                        {visible.map((order) => {
+                            const info = statusInfo(order);
+                            const first = order.items?.[0];
+                            const more = (order.items?.length || 0) - 1;
+                            const canRequestReturn = order.status === 'Delivered' && (!order.returnStatus || order.returnStatus === 'Not Requested');
+                            const needsBank = order.returnStatus === 'Return Approved' && !order.refundAccountDetails;
+                            const hasRma = order.returnStatus && order.returnStatus !== 'Not Requested';
+                            return (
+                                <li key={order._id} className="py-4 lg:px-5">
+                                    <Link to={`/track-order?id=${order.orderId}`} className="flex items-center gap-4 group">
+                                        <div className="w-20 h-20 shrink-0 rounded-2xl bg-surface overflow-hidden">
+                                            <ProductImage src={first?.image} alt={first?.name} imgClassName="object-contain mix-blend-multiply p-1.5" />
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <p className={`flex items-center gap-2 text-[15px] lg:text-base font-bold ${info.text}`}>
+                                                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${info.dot}`} /> {info.label}
+                                            </p>
+                                            <p className="mt-1 text-[15px] text-ink-soft truncate">
+                                                {first?.name}{more > 0 ? ` + ${more} more` : ''}
+                                            </p>
+                                            <p className="mt-0.5 text-[13px] text-ink-faint">#{order.orderId} · {formatINR(order.totalAmount)}</p>
+                                        </div>
+                                        <FiChevronRight className="text-ink-faint group-hover:text-ink shrink-0" size={22} />
+                                    </Link>
 
-                                <div className="flex items-center gap-6">
-                                    <div className="text-right hidden sm:block">
-                                        <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest mb-0.5">Manifest Placed</p>
-                                        <p className="text-[11px] font-bold text-gray-600">{new Date(order.createdAt).toLocaleDateString()}</p>
-                                    </div>
-                                    <div className="text-right">
-                                        <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest mb-0.5">Total Value</p>
-                                        <p className="text-[13px] font-black text-brand-gold">₹{order.totalAmount}</p>
-                                    </div>
-                                    <div className="flex flex-wrap items-center gap-3">
+                                    {order.status === 'Shipped' && order.trackingId && (
+                                        <p className="mt-3 ml-24 text-sm text-ink-muted">Tracking ID <span className="font-semibold text-ink">{order.trackingId}</span></p>
+                                    )}
+
+                                    {needsBank && (
+                                        <div className="mt-3 sm:ml-24 flex items-center gap-3 rounded-2xl bg-ok-soft px-4 py-3">
+                                            <FiCreditCard className="text-ok shrink-0" size={18} />
+                                            <p className="flex-1 text-sm text-ink-soft">Return approved. Add your bank details to get the refund.</p>
+                                            <button type="button" onClick={() => { setSelectedOrder(order); setIsBankOnly(true); setShowRmaModal(true); }} className="btn-primary btn-sm shrink-0">Add details</button>
+                                        </div>
+                                    )}
+
+                                    <div className="mt-3 sm:ml-24 flex flex-wrap items-center gap-2">
                                         <button
+                                            type="button"
                                             onClick={(e) => {
                                                 e.preventDefault();
                                                 import('../../utils/invoiceHelper').then(m => m.generateInvoice(order));
                                             }}
-                                            className="bg-white border-2 border-[#5C2E3E]/10 text-[#5C2E3E] px-4 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-[#5C2E3E] hover:text-white transition-all flex items-center gap-2 shadow-sm"
+                                            className="btn-ghost btn-sm"
                                         >
-                                            <FiDownload className={order.status === 'Delivered' ? 'text-brand-pink' : ''} />
-                                            Download Invoice
+                                            <FiDownload size={15} /> Invoice
                                         </button>
-                                        <Link
-                                            to={`/track-order?id=${order.orderId}`}
-                                            className="bg-[#5C2E3E] text-white px-5 py-2.5 rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-brand-pink transition-colors shadow-md shadow-brand-pink/10"
-                                        >
-                                            Track Order
-                                        </Link>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Items List */}
-                            <div className="p-6">
-                                <div className="space-y-4">
-                                    {order.items.map((item, index) => (
-                                        <Link
-                                            key={index}
-                                            to={`/track-order?id=${order.orderId}`}
-                                            className="flex gap-4 items-center p-3 hover:bg-gray-50 transition-colors rounded-xl group/item border border-transparent hover:border-brand-pink/10"
-                                        >
-                                            <div className="w-16 h-16 bg-[#F9F6F4] rounded-xl overflow-hidden shrink-0 border border-gray-100">
-                                                <img src={item.image || 'https://via.placeholder.com/150'} alt={item.name} className="w-full h-full object-cover mix-blend-multiply" />
-                                            </div>
-                                            <div className="flex-1 text-left">
-                                                <h4 className="text-[11px] font-black font-serif text-[#5C2E3E] uppercase tracking-widest group-hover/item:text-brand-pink transition-colors">{item.name}</h4>
-                                                <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest mt-0.5">Qty: {item.quantity}</p>
-                                            </div>
-                                            <div className="text-right">
-                                                <span className="text-[11px] font-black text-gray-600">₹{item.price}</span>
-                                            </div>
-                                        </Link>
-                                    ))}
-                                </div>
-
-                                {order.status === 'Shipped' && order.trackingId && (
-                                    <div className="mt-6 pt-4 border-t border-gray-50 flex items-center justify-between">
-                                        <span className="text-[9px] font-black text-[#5C2E3E]/60 uppercase tracking-widest flex items-center gap-2">
-                                            <FiBox /> Tracking Constellation
-                                        </span>
-                                        <span className="text-[10px] font-bold text-brand-pink uppercase tracking-widest px-3 py-1 bg-brand-pink/5 rounded-md border border-brand-pink/10">
-                                            {order.trackingId}
-                                        </span>
-                                    </div>
-                                )}
-
-                                {order.status === 'Delivered' && (
-                                    <div className="mt-6 pt-4 border-t border-gray-50 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                                        <span className="text-[9px] font-black text-[#5C2E3E]/60 uppercase tracking-widest flex items-center gap-2">
-                                            {(!order.returnStatus || order.returnStatus === 'Not Requested') ? 'Need Support?' : 'RMA Status'}
-                                        </span>
-
-                                        {order.returnStatus === 'Return Approved' && !order.refundAccountDetails && (
-                                            <div className="flex-1 px-4">
-                                                <div className="bg-brand-pink/5 border border-brand-pink/10 rounded-xl p-3 flex items-center justify-between">
-                                                    <p className="text-[9px] font-bold text-brand-dark uppercase tracking-widest flex items-center gap-2">
-                                                        <FiCreditCard className="text-brand-pink" />
-                                                        Please fill your account details for refund
-                                                    </p>
-                                                    <button
-                                                        onClick={() => { setSelectedOrder(order); setIsBankOnly(true); setShowRmaModal(true); }}
-                                                        className="bg-brand-dark text-white text-[8px] font-black uppercase px-4 py-1.5 rounded-full hover:bg-brand-pink transition-colors"
-                                                    >
-                                                        Fill Details
-                                                    </button>
-                                                </div>
-                                            </div>
+                                        {canRequestReturn && (
+                                            <button type="button" onClick={() => { setSelectedOrder(order); setShowRmaModal(true); }} className="btn-ghost btn-sm">
+                                                <FiRefreshCw size={15} /> Return or replace
+                                            </button>
                                         )}
-
-
-                                        {(!order.returnStatus || order.returnStatus === 'Not Requested') ? (
-                                            <div className="flex items-center gap-3">
-                                                <button
-                                                    onClick={() => { setSelectedOrder(order); setShowRmaModal(true); }}
-                                                    className="text-[9px] font-bold text-brand-dark uppercase tracking-widest px-6 py-2.5 bg-brand-light border border-brand-dark hover:bg-brand-dark hover:text-white transition-all shadow-sm flex items-center gap-2"
-                                                >
-                                                    <FiPlusCircle /> Initiate Restoration
-                                                </button>
-                                            </div>
-                                        ) : (
-                                            <div className="flex items-center gap-4">
-                                                <div className="flex items-center gap-2">
-                                                    {order.returnImages?.length > 0 && <FiImage className="text-brand-pink" size={14} title="Evidence Attached" />}
-                                                    <span className={`text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 rounded-sm border ${['Returned', 'Replaced'].includes(order.returnStatus) ? 'bg-green-50 text-green-600 border-green-200' : order.returnStatus?.includes('Rejected') ? 'bg-red-50 text-red-500 border-red-200' : 'bg-brand-gold/10 text-brand-gold border-brand-gold/20'}`}>
-                                                        {order.returnStatus}
-                                                    </span>
-                                                </div>
-                                            </div>
+                                        {hasRma && (
+                                            <span className={`inline-flex items-center h-9 px-3 rounded-xl text-sm font-bold ${['Returned', 'Replaced'].includes(order.returnStatus) ? 'bg-ok-soft text-ok' : order.returnStatus?.includes('Rejected') ? 'bg-danger-soft text-danger' : 'bg-warn-soft text-warn'}`}>
+                                                {order.returnStatus}
+                                            </span>
+                                        )}
+                                        {order.status === 'Delivered' && first?.product && (
+                                            <Link to={`/product/${first.product._id || first.product}`} className="ml-auto text-sm font-bold text-primary hover:underline">
+                                                Rate this product
+                                            </Link>
                                         )}
                                     </div>
-                                )}
-                            </div>
-                        </motion.div>
-                    ))}
-                </div>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
             </div>
         </div>
     );

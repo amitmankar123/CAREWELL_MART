@@ -65,7 +65,7 @@ const HeroCarousel = () => {
     _id: 'app-promo-custom',
     title: 'Beauty At Your\nFingertips',
     subtitle: 'DOWNLOAD OUR APP',
-    description: 'Download the Saundarya Shringar app for a faster shopping experience.',
+    description: 'Download the Carewellmart app for a faster shopping experience.',
     type: 'AppPromo',
     image: '', // No background image, we'll use a custom background
     link: 'https://play.google.com/store/apps/details?id=com.company.saundarya_shringar',
@@ -98,7 +98,7 @@ const HeroCarousel = () => {
                 <>
                   <img
                     src={slide.image || appPromoLuxBg}
-                    alt={slide.title || "Saundarya App Promotion"}
+                    alt={slide.title || "Carewellmart App Promotion"}
                     className="absolute inset-0 w-full h-full object-cover object-right-bottom sm:object-right md:object-center z-0 opacity-100"
                   />
                   {/* Luxury red/burgundy gradient to keep text readable on left and reveal products on right */}
@@ -151,7 +151,7 @@ const HeroCarousel = () => {
 
                     {slide.isAppPromo ? (
                       <p className="hidden sm:block text-[10px] md:text-base text-white/70 max-w-[200px] md:max-w-md font-sans mb-2">
-                        {slide.description || 'Download the Saundarya Shringar app for a faster shopping experience.'}
+                        {slide.description || 'Download the Carewellmart app for a faster shopping experience.'}
                       </p>
                     ) : (
                       <div className="flex items-center justify-start gap-4 mb-4 mt-2 text-[9px] md:text-xs font-serif font-black text-brand-dark uppercase tracking-[0.2em]">
@@ -228,8 +228,8 @@ const HeroCarousel = () => {
 
                             {/* Brand Name */}
                             <div className="relative z-10 text-center">
-                              <h3 className="text-white text-base font-serif font-black uppercase tracking-[0.2em]" style={{ fontFamily: "'Cinzel', serif" }}>Saundarya</h3>
-                              <p className="text-brand-gold text-[8px] tracking-[0.4em] uppercase font-bold">Shringar</p>
+                              <h3 className="text-white text-base font-serif font-black uppercase tracking-[0.2em]" style={{ fontFamily: "'Cinzel', serif" }}>Carewell</h3>
+                              <p className="text-brand-gold text-[8px] tracking-[0.4em] uppercase font-bold">Mart</p>
                             </div>
                           </div>
 

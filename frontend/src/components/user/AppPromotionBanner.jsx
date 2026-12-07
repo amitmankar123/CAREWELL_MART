@@ -23,7 +23,7 @@ const AppPromotionBanner = () => {
               Beauty at Your <br className="hidden md:block" /> Fingertips
             </motion.h2>
             <p className="app-promo-description">
-              Experience Saundarya Shringar like never before. Download our app for a faster, smoother shopping experience and exclusive in-app offers specially curated for you.
+              Experience Carewellmart like never before. Download our app for a faster, smoother shopping experience and exclusive in-app offers specially curated for you.
             </p>
             
             <div className="app-download-buttons">
@@ -59,7 +59,7 @@ const AppPromotionBanner = () => {
               <div className="smartphone-screen">
                 <div className="mockup-app-ui">
                   <div className="mockup-header">
-                    <img src={logo} alt="Logo" style={{ height: '30px', filter: 'brightness(0) invert(1)' }} />
+                    <img src={logo} alt="Logo" style={{ height: '30px' }} />
                   </div>
                   <div className="mockup-content">
                     <div className="mockup-loader gold" style={{ width: '60%' }}></div>

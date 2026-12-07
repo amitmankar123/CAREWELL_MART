@@ -49,10 +49,10 @@ const AdminReplacements = () => {
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                 <div>
-                    <h1 className="text-3xl lg:text-4xl font-serif text-[#5C2E3E] font-black uppercase tracking-tighter flex items-center gap-3">
+                    <h1 className="text-3xl lg:text-4xl font-serif text-[#0A3D91] font-black uppercase tracking-tighter flex items-center gap-3">
                         <FiRefreshCw className="text-brand-pink" /> Product <span className="text-brand-gold italic">Replacements</span>
                     </h1>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-[#5C2E3E]/40 mt-2">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-[#0A3D91]/40 mt-2">
                         Manage Product Exchange and Replacement Tickets
                     </p>
                 </div>
@@ -68,7 +68,7 @@ const AdminReplacements = () => {
                             className="w-full bg-white border border-gray-100 pl-10 pr-4 py-2.5 text-[10px] font-bold uppercase tracking-widest outline-none focus:border-brand-pink transition-colors h-10 shadow-sm"
                         />
                     </div>
-                    <button onClick={fetchReplacements} className="h-10 px-4 bg-[#5C2E3E] text-white flex items-center justify-center hover:bg-brand-pink transition-colors shadow-md">
+                    <button onClick={fetchReplacements} className="h-10 px-4 bg-[#0A3D91] text-white flex items-center justify-center hover:bg-brand-pink transition-colors shadow-md">
                         <FiRefreshCw size={14} />
                     </button>
                 </div>
@@ -88,7 +88,7 @@ const AdminReplacements = () => {
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="bg-[#FDFCFB] border-b border-gray-100">
+                                <tr className="bg-[#F3F5F9] border-b border-gray-100">
                                     <th className="px-6 py-4 text-[9px] font-black uppercase tracking-widest text-gray-400">Order ID</th>
                                     <th className="px-6 py-4 text-[9px] font-black uppercase tracking-widest text-gray-400">Customer</th>
                                     <th className="px-6 py-4 text-[9px] font-black uppercase tracking-widest text-gray-400">Issue Details (Replacements)</th>
@@ -104,10 +104,10 @@ const AdminReplacements = () => {
                                             initial={{ opacity: 0 }}
                                             animate={{ opacity: 1 }}
                                             exit={{ opacity: 0 }}
-                                            className={`group hover:bg-brand-pink/5 transition-colors ${order.returnStatus === 'Replacement Requested' ? 'bg-[#5C2E3E]/5' : ''}`}
+                                            className={`group hover:bg-brand-pink/5 transition-colors ${order.returnStatus === 'Replacement Requested' ? 'bg-[#0A3D91]/5' : ''}`}
                                         >
                                             <td className="px-6 py-4">
-                                                <span className="text-[10px] font-black text-[#5C2E3E] tracking-widest uppercase">{order.orderId}</span>
+                                                <span className="text-[10px] font-black text-[#0A3D91] tracking-widest uppercase">{order.orderId}</span>
                                             </td>
                                             <td className="px-6 py-4">
                                                 <div className="flex flex-col">

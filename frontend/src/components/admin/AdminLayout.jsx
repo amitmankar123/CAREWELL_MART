@@ -61,8 +61,8 @@ const AdminLayout = () => {
   // Route protection
   if (isAuthLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#FAF7F8]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#5C2E3E]"></div>
+      <div className="flex h-screen items-center justify-center bg-[#F3F5F9]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#0A3D91]"></div>
       </div>
     );
   }
@@ -108,7 +108,7 @@ const AdminLayout = () => {
   ];
 
   return (
-    <div className="flex min-h-screen bg-brand-light font-['Inter',_sans-serif] overflow-x-hidden">
+    <div className="flex min-h-screen bg-surface font-sans overflow-x-hidden">
       {/* Mobile Overlay */}
       <AnimatePresence>
         {isSidebarOpen && (
@@ -130,19 +130,19 @@ const AdminLayout = () => {
           x: window.innerWidth < 1024 && !isSidebarOpen ? -280 : 0
         }}
         transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-        className="bg-brand-dark text-white flex flex-col fixed h-screen z-50 shadow-2xl overflow-hidden border-r border-white/5"
+        className="bg-gradient-to-b from-primary-deep to-[#061F4D] text-white flex flex-col fixed h-screen z-50 shadow-2xl overflow-hidden border-r border-white/5"
       >
         <div className={`p-3 pt-6 mb-2 flex items-center gap-3 ${!isSidebarOpen ? 'justify-center' : 'pl-4'} transition-all`}>
           <div className="w-11 h-11 rounded-xl bg-white/5 flex items-center justify-center shrink-0 border border-white/10 shadow-xl overflow-hidden group">
-            <img src="/logo_uploaded.jpg" alt="Saundarya Shringar Logo" className="w-full h-full object-cover" />
+            <img src="/logo.png" alt="Carewellmart Logo" className="w-full h-full object-contain p-1 bg-white" />
           </div>
           {isSidebarOpen && (
             <div className="flex flex-col leading-none">
-              <span className="text-[11px] font-black tracking-[0.1em] text-white uppercase" style={{ fontFamily: "'Cinzel Decorative', serif" }}>
-                Saundarya
+              <span className="text-[17px] font-extrabold tracking-tight text-white">
+                Carewell
               </span>
-              <span className="text-[7px] text-white/40 tracking-[0.3em] uppercase font-bold mt-0.5" style={{ fontFamily: "'Cinzel', serif" }}>
-                Shringar
+              <span className="text-[12px] text-white/60 font-semibold mt-1">
+                Admin
               </span>
             </div>
           )}
@@ -158,8 +158,8 @@ const AdminLayout = () => {
               to={item.path}
               title={!isSidebarOpen ? item.title : ''}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 group relative ${location.pathname === item.path
-                ? 'bg-white/10 text-white'
-                : 'text-white/40 hover:text-white hover:bg-white/5'
+                ? 'bg-white/15 text-white'
+                : 'text-white/60 hover:text-white hover:bg-white/10'
                 }`}
             >
               <div className={`shrink-0 transition-all duration-300 ${location.pathname === item.path ? 'scale-110 text-white' : 'group-hover:scale-110'}`}>
@@ -172,7 +172,7 @@ const AdminLayout = () => {
                     initial={{ opacity: 0, x: -10 }}
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: -10 }}
-                    className="text-[11px] font-bold tracking-wide whitespace-nowrap overflow-hidden"
+                    className="text-[14px] font-semibold whitespace-nowrap overflow-hidden"
                   >
                     {item.title}
                   </motion.span>
@@ -182,7 +182,7 @@ const AdminLayout = () => {
               {location.pathname === item.path && (
                 <motion.div
                   layoutId="active-pill"
-                  className="absolute left-0 w-1 bg-brand-gold h-4 top-1/2 -translate-y-1/2 rounded-r-full"
+                  className="absolute left-0 w-1 bg-cta h-5 top-1/2 -translate-y-1/2 rounded-r-full"
                 />
               )}
             </Link>
@@ -197,7 +197,7 @@ const AdminLayout = () => {
           >
             <FiLogOut className={`text-xl ${isSidebarOpen ? 'rotate-180' : ''}`} />
             {isSidebarOpen && (
-              <span className="text-[12px] font-bold tracking-widest uppercase">Logout</span>
+              <span className="text-[14px] font-semibold">Log out</span>
             )}
           </button>
         </div>
@@ -206,19 +206,19 @@ const AdminLayout = () => {
       {/* Main Content Area */}
       <div className={`flex-1 flex flex-col min-w-0 transition-all duration-500 ${isSidebarOpen ? 'lg:ml-64' : 'lg:ml-16'}`}>
         {/* Header - Premium Navigation */}
-        <header className="h-12 bg-brand-light/80 backdrop-blur-xl border-b border-brand-pink/5 flex items-center justify-between px-4 sticky top-0 z-40 transition-all">
+        <header className="h-14 bg-white/90 backdrop-blur-xl border-b border-line flex items-center justify-between px-4 sticky top-0 z-40 transition-all">
           <div className="flex items-center gap-4">
             <button
               onClick={(e) => {
                 e.stopPropagation();
                 setIsSidebarOpen(!isSidebarOpen);
               }}
-              className="p-2 text-brand-dark hover:bg-brand-light rounded-none transition-all border border-brand-pink/5"
+              className="p-2 text-ink hover:bg-surface rounded-xl transition-all border border-line"
             >
               <FiMenu size={18} />
             </button>
             <div className="flex items-center gap-4">
-              <h1 className="text-[11px] font-black text-gray-800 tracking-[0.2em] uppercase px-4 border-l-2 border-brand-pink/10 ml-2 leading-none">
+              <h1 className="text-[17px] font-extrabold text-ink px-4 border-l border-line ml-2 leading-none">
                 {menuItems.find(item => item.path === location.pathname)?.title || 'Overview'}
               </h1>
             </div>
@@ -230,9 +230,9 @@ const AdminLayout = () => {
                 onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
                 className={`relative p-1.5 transition-all ${isNotificationsOpen ? 'text-brand-pink' : 'text-gray-400 hover:text-brand-pink'}`}
               >
-                <FiBell size={14} />
+                <FiBell size={20} />
                 {notifications.length > 0 && (
-                  <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-brand-pink rounded-none border border-white"></span>
+                  <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-brand-pink rounded-lg border border-white"></span>
                 )}
               </button>
 
@@ -242,11 +242,11 @@ const AdminLayout = () => {
                     initial={{ opacity: 0, y: 10, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                    className="absolute right-0 mt-2 w-64 bg-white border border-brand-pink/10 shadow-2xl z-50 rounded-none overflow-hidden"
+                    className="absolute right-0 mt-2 w-64 bg-white border border-brand-pink/10 shadow-2xl z-50 rounded-lg overflow-hidden"
                   >
                     <div className="p-3 bg-brand-light/30 border-b border-brand-pink/5 flex items-center justify-between">
                       <span className="text-[8px] font-black uppercase tracking-widest text-brand-dark">Security Alerts</span>
-                      <span className="text-[6px] bg-brand-pink text-white px-1.5 py-0.5 rounded-none uppercase">{notifications.length} NEW</span>
+                      <span className="text-[6px] bg-brand-pink text-white px-1.5 py-0.5 rounded-lg uppercase">{notifications.length} NEW</span>
                     </div>
                     <div className="max-h-60 overflow-y-auto no-scrollbar">
                       {notifications.length > 0 ? (
@@ -281,7 +281,7 @@ const AdminLayout = () => {
                 <p className="text-[11px] font-bold text-gray-800 leading-tight group-hover:text-brand-pink transition-colors">Admin User</p>
                 <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">SUPER ADMIN</p>
               </div>
-              <div className="w-9 h-9 bg-[#3D2522] rounded-lg flex items-center justify-center text-white font-bold text-sm shadow-md group-hover:bg-brand-pink transition-all">
+              <div className="w-9 h-9 bg-[#0F1B2D] rounded-lg flex items-center justify-center text-white font-bold text-sm shadow-md group-hover:bg-brand-pink transition-all">
                 A
               </div>
             </Link>
@@ -289,7 +289,7 @@ const AdminLayout = () => {
         </header>
 
         {/* Content Container */}
-        <main className="p-4 md:p-6 lg:p-8 pt-12 md:pt-14 bg-[#F2EDED] relative min-h-[calc(100vh-48px)]">
+        <main className="p-4 md:p-6 lg:p-8 pt-12 md:pt-14 bg-[#F3F5F9] relative min-h-[calc(100vh-48px)]">
           <Outlet />
         </main>
       </div>

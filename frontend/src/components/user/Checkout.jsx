@@ -342,7 +342,7 @@
 //       setDiscountAmount(discount);
 //       setCouponCode('');
 //     } catch (err) {
-//       setCouponError(err.response?.data?.message || 'Invalid Ritual Key');
+//       setCouponError(err.response?.data?.message || 'This coupon code is not valid.');
 //     } finally {
 //       setCouponLoading(false);
 //     }
@@ -695,7 +695,7 @@
 //                         <li>
 //                           धोखेबाज लॉजिस्टिक्स या डिलीवरी एजेंट बनकर पैसे मांग सकते हैं।
 //                           <span className="font-black"> भुगतान न करें। </span>
-//                           Saundarya Shringar कभी भी अपने आधिकारिक प्लेटफॉर्म के बाहर किसी भी कॉन्टेस्ट, डील या प्रमोशन के लिए भुगतान/फाइनेंशियल डिटेल नहीं मांगता।
+//                           Carewellmart कभी भी अपने आधिकारिक प्लेटफॉर्म के बाहर किसी भी कॉन्टेस्ट, डील या प्रमोशन के लिए भुगतान/फाइनेंशियल डिटेल नहीं मांगता।
 //                         </li>
 //                         <li>
 //                           अगर ऐसा कोई मैसेज/कॉल मिले, जानकारी शेयर न करें। हमसे संपर्क करें:
@@ -715,7 +715,7 @@
 //                         <li>
 //                           Fraudsters may impersonate logistics/delivery partners and ask for payment to complete delivery.
 //                           <span className="font-black"> Do not pay. </span>
-//                           Saundarya Shringar never asks for payments or financial details for contests, deals, or promotions outside our official platform.
+//                           Carewellmart never asks for payments or financial details for contests, deals, or promotions outside our official platform.
 //                         </li>
 //                         <li>
 //                           If you receive such communication, do not share details. Contact us at
@@ -815,7 +815,7 @@
 //                           type="text"
 //                           value={couponCode}
 //                           onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-//                           placeholder="E.G. SAUNDARYA10"
+//                           placeholder="E.G. CAREWELL10"
 //                           className="flex-1 bg-gray-50 border border-gray-100 px-3 py-2 text-[9px] font-bold outline-none focus:border-brand-pink/30 uppercase tracking-widest transition-all"
 //                         />
 //                         <button
@@ -915,14 +915,14 @@
 
 
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FiChevronLeft, FiShoppingBag, FiCreditCard, FiTruck, FiCheckCircle, FiShield, FiMinus, FiPlus, FiTrash2, FiCheck, FiAlertTriangle } from 'react-icons/fi';
+import { motion } from 'framer-motion';
+import { FiChevronLeft, FiTruck, FiShield, FiMinus, FiPlus, FiTrash2, FiCheck, FiAlertTriangle, FiLock } from 'react-icons/fi';
 import { useShop } from '../../context/ShopContext';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 
 const Checkout = () => {
-  const { cart, removeFromCart, updateQuantity, cartTotal, cartCount, clearCart, verifyAndClearCart, orderId, user, isAuthenticated, isAuthLoading, settings } = useShop();
+  const { cart, removeFromCart, updateQuantity, cartTotal, cartCount, clearCart, verifyAndClearCart, orderId, user, isAuthenticated, isAuthLoading, settings, lastOrder } = useShop();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -1364,7 +1364,7 @@ const Checkout = () => {
       setDiscountAmount(discount);
       setCouponCode('');
     } catch (err) {
-      setCouponError(err.response?.data?.message || 'Invalid Ritual Key');
+      setCouponError(err.response?.data?.message || 'This coupon code is not valid.');
     } finally {
       setCouponLoading(false);
     }
@@ -1408,524 +1408,526 @@ const Checkout = () => {
     }
   };
 
+  const paymentMethods = [
+    { id: 'paynow', label: 'UPI, cards & net banking', desc: 'Google Pay, PhonePe, Paytm, Visa, Mastercard, RuPay (via PayU)', show: settings?.isPayuEnabled !== false },
+    { id: 'airpay', label: 'Airpay', desc: 'UPI, cards, net banking and wallets', show: settings?.isAirpayEnabled !== false },
+    { id: 'phonepe', label: 'PhonePe', desc: 'Pay with the PhonePe app or any UPI app', show: settings?.isPhonepeEnabled !== false },
+    { id: 'hdfc', label: 'HDFC SmartGateway', desc: 'Cards and net banking via HDFC Bank', show: settings?.isHdfcEnabled === true },
+    {
+      id: 'cod',
+      label: 'Cash on delivery',
+      desc: settings?.codCharge > 0
+        ? `Pay when your order arrives (+₹${settings.codCharge} handling fee)`
+        : 'Pay when your order arrives',
+      show: settings?.isCodEnabled !== false
+    }
+  ].filter(m => m.show);
+
+  const paymentError = new URLSearchParams(location.search).get('error');
+  const paymentErrorText = {
+    PaymentFailed: 'Your payment did not go through. No money was taken. Please try again or choose another payment method.',
+    PaymentVerificationFailed: 'We could not confirm your payment. If money was deducted, it will be refunded automatically. Please try again.',
+    OrderNotFound: 'We could not find that order. Please place it again.',
+    ServerError: 'Something went wrong on our side. Please try again in a moment.'
+  }[paymentError] || (paymentError ? 'Your payment could not be completed. Please try again.' : '');
+
+  const itemCount = displayItems.reduce((acc, i) => acc + (i.quantity || 1), 0);
+  const mrpSubtotal = displayItems.reduce((acc, i) => acc + Math.max(i.oldPrice || 0, i.price) * (i.quantity || 1), 0);
+  const productSavings = Math.max(0, mrpSubtotal - subtotal);
+  const arrivingBy = new Date(Date.now() + (parseInt(String(settings?.estDeliveryDays || '').match(/\d+/g)?.pop() || '5', 10)) * 86400000)
+    .toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  const fmt = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
+
   if (isSuccess) {
+    const successItems = directProduct ? [directProduct] : (lastOrder || []);
+    const paidTotal = Math.max(0, successItems.reduce((acc, i) => acc + i.price * (i.quantity || 1), 0) - discountAmount + codFee);
     return (
-      <div className="min-h-screen bg-[#FDFCFB] flex items-center justify-center p-4">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="max-w-xs w-full bg-white p-6 md:p-8 text-center shadow-2xl border border-gray-100"
-        >
+      <div className="min-h-[100dvh] bg-white flex flex-col">
+        <div className="flex-1 app-container max-w-xl pt-16 lg:pt-20 pb-8 flex flex-col items-center text-center">
           <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ type: 'spring', damping: 12, stiffness: 200, delay: 0.2 }}
-            className="w-14 h-14 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-6 text-white shadow-xl shadow-green-500/20"
+            initial={{ scale: 0.6, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', damping: 14, stiffness: 220 }}
+            className="w-32 h-32 rounded-full bg-ok-soft flex items-center justify-center"
           >
-            <FiCheck size={30} strokeWidth={3} />
+            <span className="w-24 h-24 rounded-full bg-ok text-white flex items-center justify-center">
+              <FiCheck size={48} strokeWidth={3} />
+            </span>
           </motion.div>
-
-          <h2 className="text-2xl font-serif font-black text-[#5C2E3E] mb-1 uppercase tracking-tighter">
-            Order <span className="text-brand-pink">Confirmed</span>
-          </h2>
-          <div className="w-8 h-0.5 bg-brand-gold mx-auto mb-4"></div>
-
-          <p className="text-[9px] text-gray-400 uppercase tracking-[0.2em] font-bold mb-6 leading-relaxed">
-            Your treasures are being gathered. Check your mail for details.
+          <h1 className="mt-8 text-[30px] lg:text-[36px] font-extrabold text-ink">Order placed!</h1>
+          <p className="mt-2 text-base text-ink-muted max-w-xs">
+            Thank you{formData.name ? `, ${formData.name.split(' ')[0]}` : ''}. We've sent the details to your phone.
           </p>
+          {orderId && (
+            <p className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-surface px-5 py-2.5 text-[15px] text-ink-muted">
+              Order ID <span className="font-extrabold text-ink">#{orderId}</span>
+            </p>
+          )}
 
-          <div className="space-y-3">
-            <div className="p-3 bg-gray-50 text-left border-l-2 border-brand-gold">
-              <p className="text-[7px] font-black text-gray-400 uppercase tracking-widest mb-1">Ritual Key (SS ID)</p>
-              <p className="text-[10px] font-bold text-brand-gold">{orderId}</p>
+          <div className="mt-8 w-full card p-5 text-left">
+            <div className="flex items-center gap-4">
+              <span className="w-12 h-12 shrink-0 rounded-full bg-primary-soft text-primary flex items-center justify-center"><FiTruck size={20} /></span>
+              <div className="min-w-0">
+                <p className="text-base font-extrabold text-ink">Arriving by {arrivingBy}</p>
+                <p className="text-sm text-ink-muted truncate">{[formData.city, formData.district, formData.pincode].filter(Boolean).join(', ') || formData.address}</p>
+              </div>
             </div>
-
-            <div className="p-3 bg-gray-50 text-left border-l-2 border-[#5C2E3E]">
-              <p className="text-[7px] font-black text-gray-400 uppercase tracking-widest mb-1">Destination</p>
-              <p className="text-[10px] font-bold text-[#5C2E3E] truncate">{formData.name}</p>
-              <p className="text-[8px] text-[#5C2E3E]/60 font-serif italic line-clamp-1">{formData.address}</p>
+            {successItems.length > 0 && (
+              <div className="mt-4 flex gap-3 overflow-x-auto no-scrollbar">
+                {successItems.map((item, i) => (
+                  <div key={`${item._id}-${i}`} className="w-20 h-20 shrink-0 rounded-2xl bg-surface overflow-hidden">
+                    {item.image && <img src={item.image} alt={item.name} className="w-full h-full object-contain mix-blend-multiply p-1.5" />}
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="mt-4 pt-4 border-t border-line flex items-center justify-between">
+              <span className="text-[15px] text-ink-muted">{selectedPayment === 'cod' ? 'Pay on delivery' : 'Paid online'}</span>
+              <span className="text-xl font-extrabold text-ink tabular">{fmt(paidTotal)}</span>
             </div>
-
-            <Link to={`/track-order?id=${orderId}`} className="w-full inline-block px-8 py-3 bg-brand-gold text-white text-[9px] font-black uppercase tracking-[0.2em] shadow-lg hover:bg-[#5C2E3E] transition-all mb-2">
-              Track Journey
-            </Link>
-
-            <button
-              onClick={async () => {
-                try {
-                  const res = await api.get(`/orders/track/${orderId}`);
-                  const order = res.data.data.order;
-                  const m = await import('../../utils/invoiceHelper');
-                  m.generateInvoice(order);
-                } catch (err) {
-                  alert("Failed to retrieve invoice details.");
-                }
-              }}
-              className="w-full inline-block px-8 py-3 border border-brand-pink text-brand-pink text-[9px] font-black uppercase tracking-[0.2em] hover:bg-brand-pink hover:text-white transition-all mb-2"
-            >
-              Download Invoice
-            </button>
-
-            <Link to="/" className="w-full inline-block px-8 py-3 border border-gray-100 text-[#5C2E3E] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-gray-50 transition-all active:scale-95">
-              Back to Sanctuary
-            </Link>
           </div>
-        </motion.div>
+
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const res = await api.get(`/orders/track/${orderId}`);
+                const order = res.data.data.order;
+                const m = await import('../../utils/invoiceHelper');
+                m.generateInvoice(order);
+              } catch {
+                alert("Failed to retrieve invoice details.");
+              }
+            }}
+            className="mt-4 text-[15px] font-bold text-primary hover:underline"
+          >
+            Download invoice
+          </button>
+        </div>
+
+        <div className="app-container max-w-xl pb-8 pb-safe space-y-3">
+          <Link to={`/track-order?id=${orderId}`} className="btn-cta btn-lg w-full">Track order</Link>
+          <Link to="/" className="btn-ghost btn-lg w-full">Continue shopping</Link>
+        </div>
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-[#FDFCFB] pb-24 lg:pt-8">
-      <div className="container mx-auto px-4 md:px-8 max-w-6xl">
-        {/* Back Button */}
-        <div
-          onClick={() => step > 1 ? setStep(step - 1) : navigate(-1)}
-          className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest transition-colors mb-8 cursor-pointer text-black hover:text-[#5C2E3E]"
-        >
-          <FiChevronLeft /> Previous Step
+  const steps = [
+    { id: 1, label: 'Review' },
+    { id: 2, label: 'Address' },
+    { id: 3, label: 'Payment' }
+  ];
+
+  const fieldClass = (name) => `field ${errors[name] ? 'border-danger focus:border-danger focus:ring-danger/10' : ''}`;
+
+  const renderPriceDetails = (id) => (
+    <div id={id} className="card p-5 lg:p-6">
+      <h2 className="text-[17px] font-extrabold text-ink">Price details</h2>
+      <dl className="mt-4 space-y-3 text-[15px]">
+        <div className="flex justify-between">
+          <dt className="text-ink-soft">Price ({itemCount} item{itemCount === 1 ? '' : 's'})</dt>
+          <dd className="tabular text-ink">{fmt(mrpSubtotal)}</dd>
         </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-          {/* Main Content */}
-          <div className="lg:col-span-8 space-y-8">
-            {/* Steps Indicator */}
-            <div className="flex items-center justify-between max-w-md mx-auto mb-16 relative">
-              <div className="absolute top-1/2 left-0 w-full h-[1px] bg-gray-100 -z-10" />
-              {[
-                { id: 1, label: 'BAG', icon: <FiShoppingBag size={12} /> },
-                { id: 2, label: 'DETAILS', icon: <FiTruck size={12} /> },
-                { id: 3, label: 'PAYMENT', icon: <FiCreditCard size={12} /> }
-              ].map((s) => (
-                <div key={s.id} className="flex flex-col items-center gap-3">
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 border ${step === s.id ? 'bg-[#5C2E3E] text-white border-[#5C2E3E] shadow-lg scale-110' :
-                    step > s.id ? 'bg-brand-gold text-white border-brand-gold' : 'bg-white text-gray-300 border-gray-100'
-                    }`}>
-                    {step > s.id ? <FiCheck size={14} strokeWidth={3} /> : s.icon}
-                  </div>
-                  <span className={`text-[8px] font-black tracking-widest ${step >= s.id ? 'text-[#5C2E3E]' : 'text-gray-300'}`}>
-                    {s.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <AnimatePresence mode="wait">
-              {step === 1 && (
-                <motion.div key="step1" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}>
-                  <h1 className="text-3xl md:text-4xl font-serif font-black text-[#5C2E3E] mb-8 uppercase tracking-tighter">
-                    Order <span className="text-brand-pink italic">Selection</span>
-                  </h1>
-
-                  <div className="space-y-3">
-                    {displayItems.length > 0 ? (
-                      displayItems.map((item) => (
-                        <div key={`${item._id}-${item.selectedSize || 'nosize'}`} className={`bg-white p-3 border border-gray-100 shadow-sm flex items-center gap-4 group transition-all ${directProduct ? 'border-brand-pink/10' : 'hover:border-brand-pink/20'}`}>
-                          <div className="w-16 h-20 bg-[#F9F6F4] shrink-0">
-                            <img src={item.image} alt={item.name} className="w-full h-full object-cover grayscale-[0.2] group-hover:grayscale-0 transition-all" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex justify-between items-start">
-                              <h3 className="text-[10px] font-black text-[#5C2E3E] uppercase tracking-widest truncate">{item.name}</h3>
-                              {item.selectedSize && (
-                                <span className="text-[8px] font-black text-brand-pink border border-brand-pink/20 px-1.5 rounded bg-brand-pink/5">
-                                  {item.selectedSize}
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-[9px] text-gray-400 font-serif italic mb-2">{item.subCategory}</p>
-                            <div className="flex items-center gap-4">
-                              <div className={`flex items-center gap-2.5 bg-gray-50 border border-gray-100 px-2 py-0.5 scale-90 -ml-2 ${directProduct ? 'opacity-50 cursor-not-allowed' : ''}`}>
-                                <button
-                                  onClick={() => !directProduct && updateQuantity(item._id, item.selectedSize, -1)}
-                                  className={`text-gray-400 hover:text-brand-pink transition-colors ${directProduct ? 'pointer-events-none' : ''}`}
-                                >
-                                  <FiMinus size={8} />
-                                </button>
-                                <span className="text-[10px] font-black text-[#5C2E3E] w-3 text-center">{item.quantity || 1}</span>
-                                <button
-                                  onClick={() => !directProduct && updateQuantity(item._id, item.selectedSize, 1)}
-                                  className={`text-gray-400 hover:text-brand-pink transition-colors ${directProduct ? 'pointer-events-none' : ''}`}
-                                >
-                                  <FiPlus size={8} />
-                                </button>
-                              </div>
-                              {!directProduct && (
-                                <button onClick={() => removeFromCart(item._id, item.selectedSize)} className="text-[#5C2E3E]/30 hover:text-red-500 transition-colors uppercase text-[7px] font-black tracking-[0.2em]">
-                                  Remove
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                          <div className="text-right pr-2">
-                            <span className="text-[11px] font-black text-brand-gold">₹{item.price * (item.quantity || 1)}</span>
-                          </div>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="py-20 text-center bg-white border border-gray-100">
-                        <p className="text-xl font-serif italic text-gray-300 mb-6">"Your selection remains empty..."</p>
-                        <Link to="/shop" className="text-[10px] font-black uppercase tracking-widest text-brand-gold underline decoration-brand-pink/30 underline-offset-8">Discover Treasures</Link>
-                      </div>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-
-              {step === 2 && (
-                <motion.div key="step2" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-8">
-                  <h1 className="text-3xl md:text-4xl font-serif font-black text-[#5C2E3E] uppercase tracking-tighter">
-                    Shipping <span className="text-brand-pink italic">Sanctuary</span>
-                  </h1>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-8 bg-white p-8 border border-gray-100">
-                    <div className="space-y-3">
-                      <label className="text-[9px] font-black uppercase tracking-[0.2em] text-[#5C2E3E]/60 block">Full Name *</label>
-                      <input
-                        type="text"
-                        name="name"
-                        value={formData.name}
-                        onChange={handleInputChange}
-                        className={`w-full bg-white border ${errors.name ? 'border-red-400' : 'border-[#5C2E3E]/10'} px-6 py-4 text-[11px] font-bold outline-none focus:border-brand-pink/30 transition-all shadow-sm`}
-                        placeholder=""
-                      />
-                      {errors.name && <p className="text-red-400 text-[8px] font-black uppercase tracking-widest ml-1">{errors.name}</p>}
-                    </div>
-                    <div className="space-y-3">
-                      <label className="text-[9px] font-black uppercase tracking-[0.2em] text-[#5C2E3E]/60 block">Email *</label>
-                      <input
-                        type="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleInputChange}
-                        className={`w-full bg-white border ${errors.email ? 'border-red-400' : 'border-[#5C2E3E]/10'} px-6 py-4 text-[11px] font-bold outline-none focus:border-brand-pink/30 transition-all shadow-sm`}
-                        placeholder=""
-                      />
-                      {errors.email && <p className="text-red-400 text-[8px] font-black uppercase tracking-widest ml-1">{errors.email}</p>}
-                    </div>
-                    <div className="space-y-3">
-                      <label className="text-[9px] font-black uppercase tracking-[0.2em] text-[#5C2E3E]/60 block">Phone *</label>
-                      <input
-                        type="text"
-                        name="phone"
-                        value={formData.phone}
-                        onChange={handleInputChange}
-                        className={`w-full bg-white border ${errors.phone ? 'border-red-400' : 'border-[#5C2E3E]/10'} px-6 py-4 text-[11px] font-bold outline-none focus:border-brand-pink/30 transition-all shadow-sm`}
-                        placeholder=""
-                      />
-                      {errors.phone && <p className="text-red-400 text-[8px] font-black uppercase tracking-widest ml-1">{errors.phone}</p>}
-                    </div>
-                    <div className="space-y-3">
-                      <label className="text-[9px] font-black uppercase tracking-[0.2em] text-[#5C2E3E]/60 block">Pincode *</label>
-                      <input
-                        type="text"
-                        name="pincode"
-                        value={formData.pincode}
-                        onChange={handleInputChange}
-                        className={`w-full bg-white border ${errors.pincode ? 'border-red-400' : 'border-[#5C2E3E]/10'} px-6 py-4 text-[11px] font-bold outline-none focus:border-brand-pink/30 transition-all shadow-sm`}
-                        placeholder="Enter 6-digit pincode"
-                        inputMode="numeric"
-                      />
-                      {errors.pincode && <p className="text-red-400 text-[8px] font-black uppercase tracking-widest ml-1">{errors.pincode}</p>}
-                      {!errors.pincode && pincodeStatus && (
-                        <p className={`text-[8px] font-black uppercase tracking-widest ml-1 ${pincodeStatus.startsWith('Detected') ? 'text-green-500' : 'text-amber-500'}`}>
-                          {isPincodeLoading ? 'Detecting location...' : pincodeStatus}
-                        </p>
-                      )}
-                    </div>
-                    <div className="space-y-3">
-                      <label className="text-[9px] font-black uppercase tracking-[0.2em] text-[#5C2E3E]/60 block">City *</label>
-                      <input
-                        type="text"
-                        name="city"
-                        value={formData.city}
-                        onChange={handleInputChange}
-                        className={`w-full bg-white border ${errors.city ? 'border-red-400' : 'border-[#5C2E3E]/10'} px-6 py-4 text-[11px] font-bold outline-none focus:border-brand-pink/30 transition-all shadow-sm`}
-                        placeholder="Auto-filled from pincode"
-                      />
-                      {errors.city && <p className="text-red-400 text-[8px] font-black uppercase tracking-widest ml-1">{errors.city}</p>}
-                    </div>
-                    <div className="space-y-3">
-                      <label className="text-[9px] font-black uppercase tracking-[0.2em] text-[#5C2E3E]/60 block">District *</label>
-                      <input
-                        type="text"
-                        name="district"
-                        value={formData.district}
-                        onChange={handleInputChange}
-                        className={`w-full bg-white border ${errors.district ? 'border-red-400' : 'border-[#5C2E3E]/10'} px-6 py-4 text-[11px] font-bold outline-none focus:border-brand-pink/30 transition-all shadow-sm`}
-                        placeholder="Auto-filled from pincode"
-                      />
-                      {errors.district && <p className="text-red-400 text-[8px] font-black uppercase tracking-widest ml-1">{errors.district}</p>}
-                    </div>
-                    <div className="space-y-3 md:col-span-2">
-                      <label className="text-[9px] font-black uppercase tracking-[0.2em] text-[#5C2E3E]/60 block">State *</label>
-                      <input
-                        type="text"
-                        name="state"
-                        value={formData.state}
-                        onChange={handleInputChange}
-                        className={`w-full bg-white border ${errors.state ? 'border-red-400' : 'border-[#5C2E3E]/10'} px-6 py-4 text-[11px] font-bold outline-none focus:border-brand-pink/30 transition-all shadow-sm`}
-                        placeholder="Auto-filled from pincode"
-                      />
-                      {errors.state && <p className="text-red-400 text-[8px] font-black uppercase tracking-widest ml-1">{errors.state}</p>}
-                    </div>
-                    <div className="space-y-3 md:col-span-2">
-                      <label className="text-[9px] font-black uppercase tracking-[0.2em] text-[#5C2E3E]/60 block">Address *</label>
-                      <textarea
-                        name="address"
-                        value={formData.address}
-                        onChange={handleInputChange}
-                        className={`w-full bg-white border ${errors.address ? 'border-red-400' : 'border-[#5C2E3E]/10'} px-6 py-5 text-[11px] font-bold outline-none focus:border-brand-pink/30 transition-all min-h-[140px] resize-none shadow-sm`}
-                        placeholder=""
-                      />
-                      {errors.address && <p className="text-red-400 text-[8px] font-black uppercase tracking-widest ml-1">{errors.address}</p>}
-                    </div>
-                    <div className="space-y-3 md:col-span-2">
-                      <label className="text-[9px] font-black uppercase tracking-[0.2em] text-[#5C2E3E]/60 block">Landmark (Optional)</label>
-                      <input
-                        type="text"
-                        name="landmark"
-                        value={formData.landmark}
-                        onChange={handleInputChange}
-                        className="w-full bg-white border border-[#5C2E3E]/10 px-6 py-4 text-[11px] font-bold outline-none focus:border-brand-pink/30 transition-all shadow-sm"
-                        placeholder="Nearby landmark for easier delivery"
-                      />
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-
-              {step === 3 && (
-                <motion.div key="step3" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-8">
-                  <h1 className="text-3xl md:text-4xl font-serif font-black text-[#5C2E3E] uppercase tracking-tighter">
-                    Payment <span className="text-brand-pink italic">Selection</span>
-                  </h1>
-
-                  <div className="bg-[#5C2E3E] text-white border border-[#5C2E3E]/70 p-5 md:p-6 rounded-sm shadow-lg space-y-4">
-                    <div className="flex items-center gap-2 text-brand-gold">
-                      <FiAlertTriangle size={16} />
-                      <h3 className="text-[10px] md:text-xs font-black uppercase tracking-[0.2em]">Scam Alert / धोखाधड़ी से सावधान</h3>
-                    </div>
-
-                    <div className="space-y-2 text-[11px] md:text-sm leading-relaxed text-white/95">
-                      <p className="font-semibold">विभिन्न माध्यमों पर बढ़ती धोखाधड़ी से सावधान</p>
-                      <ul className="list-disc pl-5 space-y-2">
-                        <li>
-                          धोखेबाज लॉजिस्टिक्स या डिलीवरी एजेंट बनकर पैसे मांग सकते हैं।
-                          <span className="font-black"> भुगतान न करें। </span>
-                          Saundarya Shringar कभी भी अपने आधिकारिक प्लेटफॉर्म के बाहर किसी भी कॉन्टेस्ट, डील या प्रमोशन के लिए भुगतान/फाइनेंशियल डिटेल नहीं मांगता।
-                        </li>
-                        <li>
-                          अगर ऐसा कोई मैसेज/कॉल मिले, जानकारी शेयर न करें। हमसे संपर्क करें:
-                          <span className="font-black"> +91 9896472169 </span>
-                          या
-                          <span className="font-black"> care@saundaryashringar.com, saundaryashringar02@gmail.com</span>
-                          ।
-                        </li>
-                      </ul>
-                    </div>
-
-                    <div className="h-px bg-white/20" />
-
-                    <div className="space-y-2 text-[11px] md:text-sm leading-relaxed text-white/95">
-                      <p className="font-semibold">Rise in Fraudulent Activities Across Channels</p>
-                      <ul className="list-disc pl-5 space-y-2">
-                        <li>
-                          Fraudsters may impersonate logistics/delivery partners and ask for payment to complete delivery.
-                          <span className="font-black"> Do not pay. </span>
-                          Saundarya Shringar never asks for payments or financial details for contests, deals, or promotions outside our official platform.
-                        </li>
-                        <li>
-                          If you receive such communication, do not share details. Contact us at
-                          <span className="font-black"> +91 9896472169 </span>
-                          or
-                          <span className="font-black"> care@saundaryashringar.com, saundaryashringar02@gmail.com</span>
-                          . You may also report scams to DoT.
-                        </li>
-                      </ul>
-                    </div>
-
-                    <div className="h-px bg-white/20" />
-
-                    <label className="flex items-start gap-3 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={isDisclaimerAccepted}
-                        onChange={(e) => {
-                          setIsDisclaimerAccepted(e.target.checked);
-                          if (e.target.checked) setDisclaimerError('');
-                        }}
-                        className="mt-0.5 w-4 h-4 accent-brand-gold"
-                      />
-                      <span className="text-[10px] md:text-xs font-bold uppercase tracking-wide text-white/95 leading-relaxed">
-                        I have read and understood this fraud disclaimer / मैंने यह धोखाधड़ी चेतावनी पढ़ ली है।
-                      </span>
-                    </label>
-
-                    {disclaimerError && (
-                      <p className="text-[10px] font-bold text-red-300 uppercase tracking-wide">{disclaimerError}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-3">
-                    {[
-                      { id: 'paynow', label: 'PAY NOW (PayU)', desc: 'Secure Online Transaction (UPI, Cards, NetBanking)', show: settings?.isPayuEnabled !== false },
-                      { id: 'airpay', label: 'AIRPAY', desc: 'Secure Online Transaction via Airpay', show: settings?.isAirpayEnabled !== false },
-                      { id: 'phonepe', label: 'PHONEPE', desc: 'Secure Online Transaction via PhonePe', show: settings?.isPhonepeEnabled !== false },
-                      { id: 'hdfc', label: 'HDFC SMARTGATEWAY', desc: 'Secure Online Transaction via HDFC Bank', show: settings?.isHdfcEnabled === true },
-                      {
-                        id: 'cod',
-                        label: 'CASH ON DELIVERY',
-                        desc: settings?.codCharge > 0
-                          ? `Pay when your sacred package arrives (+₹${settings.codCharge} Convenience)`
-                          : 'Pay when your sacred package arrives',
-                        show: settings?.isCodEnabled !== false
-                      }
-                    ].filter(m => m.show).map(method => (
-                      <div
-                        key={method.id}
-                        onClick={() => setSelectedPayment(method.id)}
-                        className={`p-6 border cursor-pointer transition-all flex items-center gap-6 relative ${selectedPayment === method.id
-                          ? 'bg-[#5C2E3E] border-[#5C2E3E] shadow-xl translate-x-1'
-                          : 'bg-white border-gray-100 hover:border-brand-pink/20'
-                          }`}
-                      >
-                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${selectedPayment === method.id ? 'border-brand-gold bg-brand-gold' : 'border-gray-100'
-                          }`}>
-                          {selectedPayment === method.id && <FiCheck size={12} className="text-white" strokeWidth={4} />}
-                        </div>
-                        <div>
-                          <h4 className={`text-[10px] font-black uppercase tracking-[0.2em] ${selectedPayment === method.id ? 'text-white' : 'text-[#5C2E3E]'}`}>
-                            {method.label}
-                          </h4>
-                          <p className={`text-[9px] font-serif italic mt-1 ${selectedPayment === method.id ? 'text-white/60' : 'text-gray-400'}`}>
-                            {method.desc}
-                          </p>
-                        </div>
-                        {selectedPayment === method.id && (
-                          <motion.div layoutId="activePay" className="absolute left-0 w-1 h-full bg-brand-gold" />
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+        {productSavings > 0 && (
+          <div className="flex justify-between">
+            <dt className="text-ink-soft">Discount</dt>
+            <dd className="tabular font-semibold text-ok">−{fmt(productSavings)}</dd>
           </div>
+        )}
+        {appliedCoupon && (
+          <div className="flex justify-between items-center">
+            <dt className="text-ink-soft flex items-center gap-1.5">
+              Coupon ({appliedCoupon.code})
+              <button type="button" onClick={() => { setAppliedCoupon(null); setDiscountAmount(0); }} aria-label="Remove coupon" className="text-ink-faint hover:text-danger">
+                <FiTrash2 size={13} />
+              </button>
+            </dt>
+            <dd className="tabular font-semibold text-ok">−{fmt(discountAmount)}</dd>
+          </div>
+        )}
+        <div className="flex justify-between">
+          <dt className="text-ink-soft">Delivery charges</dt>
+          <dd className="font-semibold text-ok">{shippingValue === 0 ? 'FREE' : fmt(shippingValue)}</dd>
+        </div>
+        {codFee > 0 && (
+          <div className="flex justify-between">
+            <dt className="text-ink-soft">Cash on delivery fee</dt>
+            <dd className="tabular text-ink">{fmt(codFee)}</dd>
+          </div>
+        )}
+      </dl>
+      <div className="my-4 border-t border-dashed border-line-strong" />
+      <div className="flex justify-between text-[17px] font-extrabold text-ink">
+        <span>Amount payable</span>
+        <span className="tabular">{fmt(total)}</span>
+      </div>
+      <p className="mt-2 text-[13px] text-ink-muted">Includes GST ({currentTaxRate}%) of {fmt(taxAmount)}</p>
 
-          {/* Sidebar / Summary */}
-          {displayItems.length > 0 && (
-            <div className="lg:col-span-4 lg:sticky lg:top-32 h-fit">
-              <div className="bg-white p-8 shadow-2xl border border-gray-100 flex flex-col gap-6 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-brand-pink/5 -translate-y-16 translate-x-16 pointer-events-none rotate-45 border border-brand-pink/10" />
+      {!appliedCoupon && (
+        <div className="mt-5">
+          <label htmlFor="checkout-coupon" className="field-label">Have a coupon?</label>
+          <div className="flex gap-2">
+            <input
+              id="checkout-coupon"
+              type="text"
+              value={couponCode}
+              onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+              placeholder="Enter code"
+              className="field flex-1 uppercase placeholder:normal-case"
+            />
+            <button type="button" onClick={handleApplyCoupon} disabled={couponLoading || !couponCode.trim()} className="btn-outline btn-md shrink-0">
+              {couponLoading ? 'Checking…' : 'Apply'}
+            </button>
+          </div>
+          {couponError && <p className="field-error" role="alert">{couponError}</p>}
+        </div>
+      )}
+    </div>
+  );
 
-                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#5C2E3E] pb-4 border-b border-gray-100">Order Summary</h3>
+  const proceedLabel = isPaymentLoading
+    ? 'Processing…'
+    : step === 3
+      ? (selectedPayment === 'cod' ? 'Place order' : `Pay ${fmt(total)}`)
+      : step === 2 ? 'Continue to payment' : 'Continue';
 
-                <div className="space-y-4 py-2">
-                  <div className="flex justify-between items-center px-1">
-                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#5C2E3E]/40">Subtotal (Incl. GST & Shipping)</span>
-                    <span className="text-sm font-black text-[#5C2E3E]">₹{subtotal}</span>
-                  </div>
+  const proceedDisabled = displayItems.length === 0 || isPaymentLoading || (step === 3 && !isDisclaimerAccepted);
 
-                  <div className="py-2">
-                    <div className="flex flex-col gap-2">
-                      <p className="text-[7px] font-black uppercase tracking-[0.2em] text-gray-400 mb-1 ml-1">Ritual Key (Coupon)</p>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={couponCode}
-                          onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                          placeholder="E.G. SAUNDARYA10"
-                          className="flex-1 bg-gray-50 border border-gray-100 px-3 py-2 text-[9px] font-bold outline-none focus:border-brand-pink/30 uppercase tracking-widest transition-all"
-                        />
-                        <button
-                          onClick={handleApplyCoupon}
-                          disabled={couponLoading || !couponCode.trim()}
-                          className="bg-brand-dark text-white px-4 py-2 text-[8px] font-black uppercase tracking-widest hover:bg-black transition-all disabled:opacity-30"
-                        >
-                          {couponLoading ? '...' : 'APPLY'}
-                        </button>
-                      </div>
-                      {couponError && <p className="text-[7px] font-bold text-red-400 uppercase tracking-widest mt-1 ml-1">{couponError}</p>}
-                    </div>
-                  </div>
+  return (
+    <div className="min-h-screen bg-surface lg:bg-white pb-actionbar lg:pb-12">
+      {/* Header */}
+      <header className="sticky top-0 lg:static z-30 bg-white border-b border-line lg:border-0">
+        <div className="app-container flex items-center gap-2 h-14 lg:h-auto lg:pt-8 lg:pb-2">
+          <button
+            type="button"
+            onClick={() => step > 1 ? setStep(step - 1) : navigate(-1)}
+            aria-label={step > 1 ? 'Previous step' : 'Go back'}
+            className="-ml-2 w-10 h-10 rounded-full flex items-center justify-center text-ink hover:bg-surface"
+          >
+            <FiChevronLeft size={24} />
+          </button>
+          <h1 className="flex-1 text-[19px] lg:text-[28px] font-extrabold text-ink">Checkout</h1>
+          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-ok"><FiLock size={15} /> Secure</span>
+        </div>
+      </header>
 
-                  {appliedCoupon && (
-                    <div className="flex justify-between items-center px-1">
-                      <div className="flex flex-col">
-                        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-green-600">Promo Applied</span>
-                        <span className="text-[7px] text-green-500 font-bold uppercase tracking-widest">{appliedCoupon.code}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-black text-green-600">- ₹{discountAmount}</span>
-                        <button onClick={() => { setAppliedCoupon(null); setDiscountAmount(0); }} className="text-red-300 hover:text-red-500 transition-colors">
-                          <FiTrash2 size={10} />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="flex justify-between items-center px-1">
-                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#5C2E3E]/40">Shipping (Included)</span>
-                    <span className="text-sm font-black text-brand-gold">{shippingValue === 0 ? 'INCLUDED' : `₹${shippingValue}`}</span>
-                  </div>
-
-                  {codFee > 0 && (
-                    <div className="flex justify-between items-center px-1">
-                      <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#5C2E3E]/40">COD Convenience (Included)</span>
-                      <span className="text-sm font-black text-[#5C2E3E]">₹${codFee}</span>
-                    </div>
-                  )}
-
-                  <div className="bg-brand-pink/5 p-4 rounded-lg space-y-2 border border-brand-pink/10">
-                    <div className="flex justify-between items-center text-[7px] font-black uppercase tracking-widest text-[#5C2E3E]/40 px-1">
-                      <span>GST ({currentTaxRate}% Included)</span>
-                      <span>₹{taxAmount}</span>
-                    </div>
-                    <div className="flex items-center gap-3 pt-2 border-t border-brand-pink/5">
-                      <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center text-brand-pink shadow-sm">
-                        <FiTruck size={14} />
-                      </div>
-                      <div className="flex-1">
-                        <p className="text-[8px] font-black text-brand-dark uppercase tracking-widest leading-none mb-1">{settings?.shippingPartner || 'Delivery Partner'}</p>
-                        <p className="text-[7px] font-bold text-brand-pink uppercase tracking-tighter">Est. {settings?.estDeliveryDays || '3-5 days'}</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-gray-100 flex justify-between items-center px-1">
-                  <span className="text-[11px] font-black uppercase tracking-widest text-[#5C2E3E]">Grand Total</span>
-                  <span className="text-2xl font-black text-brand-gold leading-none">₹{total}</span>
-                </div>
-
+      {/* Stepper */}
+      <div className="bg-white border-b border-line lg:border-0">
+        <ol className="app-container max-w-2xl lg:max-w-none flex items-center py-4 lg:py-6">
+          {steps.map((s, i) => {
+            const done = step > s.id;
+            const current = step === s.id;
+            return (
+              <li key={s.id} className={`flex items-center ${i < steps.length - 1 ? 'flex-1' : ''}`}>
                 <button
-                  onClick={handleProceed}
-                  disabled={displayItems.length === 0 || isPaymentLoading || (step === 3 && !isDisclaimerAccepted)}
-                  className="w-full bg-[#5C2E3E] text-white py-5 font-bold uppercase tracking-[0.4em] text-[10px] shadow-2xl hover:bg-brand-pink transition-all active:scale-95 disabled:bg-gray-100 disabled:text-gray-400 disabled:shadow-none"
+                  type="button"
+                  onClick={() => { if (done) setStep(s.id); }}
+                  disabled={!done}
+                  aria-current={current ? 'step' : undefined}
+                  className="flex flex-col items-center gap-1.5 shrink-0"
                 >
-                  {isPaymentLoading ? 'Processing...' :
-                    (step === 3
-                      ? (selectedPayment === 'cod' ? 'Place Order (COD)' : 'Pay Now')
-                      : 'Continue Journey'
-                    )
-                  }
+                  <span className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-extrabold transition-colors ${done ? 'bg-primary text-white' : current ? 'bg-primary text-white ring-4 ring-primary/15' : 'bg-white border-2 border-line-strong text-ink-faint'}`}>
+                    {done ? <FiCheck size={18} strokeWidth={3} /> : s.id}
+                  </span>
+                  <span className={`text-sm font-bold ${done || current ? 'text-primary' : 'text-ink-faint'}`}>{s.label}</span>
                 </button>
+                {i < steps.length - 1 && (
+                  <span className={`flex-1 h-[3px] mx-2 lg:mx-4 -mt-6 rounded-full ${step > s.id ? 'bg-primary' : 'bg-line'}`} />
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
 
-                <div className="flex flex-wrap items-center justify-center gap-4 mt-2">
-                  <div className="flex items-center gap-1.5 opacity-30 grayscale hover:grayscale-0 transition-all">
-                    <FiShield size={10} className="text-[#5C2E3E]" />
-                    <span className="text-[8px] font-black uppercase tracking-widest text-[#5C2E3E]">Secured</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 opacity-30 grayscale hover:grayscale-0 transition-all">
-                    <FiCheckCircle size={10} className="text-[#5C2E3E]" />
-                    <span className="text-[8px] font-black uppercase tracking-widest text-[#5C2E3E]">Verified</span>
-                  </div>
-                </div>
-              </div>
+      <div className="lg:app-container lg:grid lg:grid-cols-12 lg:gap-8 lg:items-start">
+        <div className="lg:col-span-8 space-y-2 lg:space-y-4 mt-2 lg:mt-0">
+          {paymentErrorText && (
+            <div role="alert" className="mx-4 lg:mx-0 flex gap-3 rounded-2xl bg-danger-soft px-4 py-3.5 text-[15px] text-danger">
+              <FiAlertTriangle className="shrink-0 mt-0.5" size={18} />
+              <p>{paymentErrorText}</p>
             </div>
           )}
+
+          {/* STEP 1: Review items */}
+          {step === 1 && (
+            <section className="bg-white lg:card px-4 py-5 lg:p-6" aria-label="Review items">
+              <h2 className="text-[17px] font-extrabold text-ink">Review your items</h2>
+              {displayItems.length > 0 ? (
+                <ul className="mt-4 divide-y divide-line">
+                  {displayItems.map((item) => (
+                    <li key={`${item._id}-${item.selectedSize || 'nosize'}`} className="py-4 first:pt-0 last:pb-0 flex gap-4">
+                      <div className="w-20 h-20 shrink-0 rounded-2xl bg-surface overflow-hidden">
+                        {item.image && <img src={item.image} alt={item.name} className="w-full h-full object-contain mix-blend-multiply p-1.5" />}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[15px] font-semibold text-ink leading-snug line-clamp-2">{item.name}</p>
+                        {item.selectedSize && <p className="text-sm text-ink-muted">Size: {item.selectedSize}</p>}
+                        <p className="mt-0.5 text-[13px] text-ink-muted">Delivery by {arrivingBy}</p>
+                        <div className="mt-2 flex items-center gap-3">
+                          {directProduct ? (
+                            <span className="text-sm text-ink-muted">Qty {item.quantity || 1}</span>
+                          ) : (
+                            <>
+                              <div className="inline-flex items-center h-9 rounded-xl border border-line-strong">
+                                <button type="button" aria-label="Decrease quantity" onClick={() => updateQuantity(item._id, item.selectedSize, -1)} disabled={(item.quantity || 1) <= 1} className="w-9 h-full flex items-center justify-center disabled:text-ink-faint"><FiMinus size={14} /></button>
+                                <span className="min-w-[24px] text-center text-[15px] font-bold tabular">{item.quantity || 1}</span>
+                                <button type="button" aria-label="Increase quantity" onClick={() => updateQuantity(item._id, item.selectedSize, 1)} className="w-9 h-full flex items-center justify-center text-primary"><FiPlus size={14} /></button>
+                              </div>
+                              <button type="button" onClick={() => removeFromCart(item._id, item.selectedSize)} className="text-sm font-bold text-ink-muted hover:text-danger">Remove</button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      <span className="text-[15px] font-extrabold text-ink tabular">{fmt(item.price * (item.quantity || 1))}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="py-12 text-center">
+                  <p className="text-[15px] font-bold text-ink">There's nothing to check out</p>
+                  <Link to="/categories" className="btn-cta btn-md mt-4">Start shopping</Link>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* STEP 2: Address */}
+          {step === 2 && (
+            <section className="bg-white lg:card px-4 py-5 lg:p-6" aria-label="Delivery address">
+              <h2 className="text-[17px] font-extrabold text-ink">Where should we deliver?</h2>
+              <p className="mt-1 text-sm text-ink-muted">Enter your pincode first and we'll fill in the city and state.</p>
+              <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">
+                <div>
+                  <label htmlFor="co-name" className="field-label">Full name</label>
+                  <input id="co-name" type="text" name="name" autoComplete="name" value={formData.name} onChange={handleInputChange} className={fieldClass('name')} />
+                  {errors.name && <p className="field-error">{errors.name}</p>}
+                </div>
+                <div>
+                  <label htmlFor="co-phone" className="field-label">Mobile number</label>
+                  <input id="co-phone" type="tel" inputMode="numeric" name="phone" autoComplete="tel-national" value={formData.phone} onChange={handleInputChange} className={fieldClass('phone')} placeholder="10-digit number" />
+                  {errors.phone && <p className="field-error">{errors.phone}</p>}
+                </div>
+                <div className="md:col-span-2">
+                  <label htmlFor="co-email" className="field-label">Email</label>
+                  <input id="co-email" type="email" name="email" autoComplete="email" value={formData.email} onChange={handleInputChange} className={fieldClass('email')} placeholder="For your invoice and order updates" />
+                  {errors.email && <p className="field-error">{errors.email}</p>}
+                </div>
+                <div>
+                  <label htmlFor="co-pincode" className="field-label">Pincode</label>
+                  <input id="co-pincode" type="text" inputMode="numeric" name="pincode" autoComplete="postal-code" value={formData.pincode} onChange={handleInputChange} className={fieldClass('pincode')} placeholder="6-digit pincode" />
+                  {errors.pincode && <p className="field-error">{errors.pincode}</p>}
+                  {!errors.pincode && pincodeStatus && (
+                    <p className={`mt-1.5 text-[13px] font-medium ${pincodeStatus.startsWith('Detected') ? 'text-ok' : 'text-warn'}`}>
+                      {isPincodeLoading ? 'Finding your area…' : pincodeStatus}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label htmlFor="co-city" className="field-label">City / town</label>
+                  <input id="co-city" type="text" name="city" autoComplete="address-level2" value={formData.city} onChange={handleInputChange} className={fieldClass('city')} />
+                  {errors.city && <p className="field-error">{errors.city}</p>}
+                </div>
+                <div>
+                  <label htmlFor="co-district" className="field-label">District</label>
+                  <input id="co-district" type="text" name="district" value={formData.district} onChange={handleInputChange} className={fieldClass('district')} />
+                  {errors.district && <p className="field-error">{errors.district}</p>}
+                </div>
+                <div>
+                  <label htmlFor="co-state" className="field-label">State</label>
+                  <input id="co-state" type="text" name="state" autoComplete="address-level1" value={formData.state} onChange={handleInputChange} className={fieldClass('state')} />
+                  {errors.state && <p className="field-error">{errors.state}</p>}
+                </div>
+                <div className="md:col-span-2">
+                  <label htmlFor="co-address" className="field-label">House no., building, street, area</label>
+                  <textarea id="co-address" name="address" autoComplete="street-address" value={formData.address} onChange={handleInputChange} rows={3} className={`${fieldClass('address')} h-auto py-3 resize-none`} />
+                  {errors.address && <p className="field-error">{errors.address}</p>}
+                </div>
+                <div className="md:col-span-2">
+                  <label htmlFor="co-landmark" className="field-label">Landmark <span className="font-normal text-ink-faint">(optional)</span></label>
+                  <input id="co-landmark" type="text" name="landmark" value={formData.landmark} onChange={handleInputChange} className="field" placeholder="Helps the delivery partner find you" />
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* STEP 3: Payment */}
+          {step === 3 && (
+            <>
+              <section className="bg-white lg:card px-4 py-5 lg:p-6" aria-label="Deliver to">
+                <div className="flex items-start justify-between gap-3">
+                  <h2 className="text-[17px] font-extrabold text-ink">Deliver to</h2>
+                  <button type="button" onClick={() => setStep(2)} className="h-9 px-4 rounded-xl border border-line-strong text-sm font-bold text-primary">Change</button>
+                </div>
+                <p className="mt-2 text-[15px] font-bold text-ink">{formData.name}</p>
+                <p className="mt-0.5 text-[15px] text-ink-soft leading-relaxed">
+                  {[formData.address, formData.landmark, formData.city, formData.district, formData.state].filter(Boolean).join(', ')} {formData.pincode}
+                </p>
+                <p className="mt-0.5 text-[15px] text-ink-soft">+91 {formData.phone}</p>
+              </section>
+
+              <section className="bg-white lg:card px-4 py-5 lg:p-6" aria-label="Order summary">
+                <h2 className="text-[17px] font-extrabold text-ink">Order summary</h2>
+                <ul className="mt-3 space-y-3">
+                  {displayItems.map((item) => (
+                    <li key={`${item._id}-${item.selectedSize || 'nosize'}`} className="flex items-center gap-3">
+                      <div className="w-14 h-14 shrink-0 rounded-xl bg-surface overflow-hidden">
+                        {item.image && <img src={item.image} alt="" className="w-full h-full object-contain mix-blend-multiply p-1" />}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[15px] font-semibold text-ink truncate">{item.name}</p>
+                        <p className="text-[13px] text-ink-muted">Qty {item.quantity || 1} · Delivery by {arrivingBy}</p>
+                      </div>
+                      <span className="text-[15px] font-extrabold text-ink tabular">{fmt(item.price * (item.quantity || 1))}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <section className="bg-white lg:card px-4 py-5 lg:p-6" aria-label="Payment method">
+                <h2 className="text-[17px] font-extrabold text-ink">Payment method</h2>
+                <div className="mt-4 space-y-3" role="radiogroup" aria-label="Payment method">
+                  {paymentMethods.map((method) => {
+                    const on = selectedPayment === method.id;
+                    return (
+                      <button
+                        key={method.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => setSelectedPayment(method.id)}
+                        className={`w-full flex items-center gap-4 rounded-2xl border-2 px-4 py-4 text-left transition-colors ${on ? 'border-primary bg-primary-soft' : 'border-line hover:border-line-strong'}`}
+                      >
+                        <span className={`w-6 h-6 shrink-0 rounded-full border-2 flex items-center justify-center ${on ? 'border-primary' : 'border-line-strong'}`}>
+                          {on && <span className="w-3 h-3 rounded-full bg-primary" />}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-base font-bold text-ink">{method.label}</span>
+                          <span className="block text-sm text-ink-muted">{method.desc}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section className="bg-white lg:card px-4 py-5 lg:p-6" aria-label="Fraud notice">
+                <div className="rounded-2xl bg-warn-soft p-4">
+                  <p className="flex items-center gap-2 text-[15px] font-extrabold text-warn">
+                    <FiAlertTriangle size={18} /> Beware of fraud calls / धोखाधड़ी से सावधान
+                  </p>
+                  <p className="mt-2 text-sm text-ink-soft leading-relaxed">
+                    Carewellmart never asks for payment or bank details outside this app or website. Don't pay anyone who calls claiming to be a delivery agent.
+                  </p>
+                  <details className="mt-2 group">
+                    <summary className="cursor-pointer text-sm font-bold text-primary list-none">Read the full notice</summary>
+                    <div className="mt-3 space-y-4 text-sm text-ink-soft leading-relaxed">
+                      <div>
+                        <p className="font-semibold text-ink">विभिन्न माध्यमों पर बढ़ती धोखाधड़ी से सावधान</p>
+                        <ul className="list-disc pl-5 mt-1 space-y-1.5">
+                          <li>
+                            धोखेबाज लॉजिस्टिक्स या डिलीवरी एजेंट बनकर पैसे मांग सकते हैं।
+                            <span className="font-bold"> भुगतान न करें। </span>
+                            Carewellmart कभी भी अपने आधिकारिक प्लेटफॉर्म के बाहर किसी भी कॉन्टेस्ट, डील या प्रमोशन के लिए भुगतान/फाइनेंशियल डिटेल नहीं मांगता।
+                          </li>
+                          <li>
+                            अगर ऐसा कोई मैसेज/कॉल मिले, जानकारी शेयर न करें। हमसे संपर्क करें:
+                            <span className="font-bold"> +91 9896472169 </span>
+                            या
+                            <span className="font-bold"> care@saundaryashringar.com, saundaryashringar02@gmail.com</span>
+                            ।
+                          </li>
+                        </ul>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-ink">Rise in fraudulent activities across channels</p>
+                        <ul className="list-disc pl-5 mt-1 space-y-1.5">
+                          <li>
+                            Fraudsters may impersonate logistics/delivery partners and ask for payment to complete delivery.
+                            <span className="font-bold"> Do not pay. </span>
+                            Carewellmart never asks for payments or financial details for contests, deals, or promotions outside our official platform.
+                          </li>
+                          <li>
+                            If you receive such communication, do not share details. Contact us at
+                            <span className="font-bold"> +91 9896472169 </span>
+                            or
+                            <span className="font-bold"> care@saundaryashringar.com, saundaryashringar02@gmail.com</span>
+                            . You may also report scams to DoT.
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+                  </details>
+                  <label className="mt-4 flex items-start gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isDisclaimerAccepted}
+                      onChange={(e) => {
+                        setIsDisclaimerAccepted(e.target.checked);
+                        if (e.target.checked) setDisclaimerError('');
+                      }}
+                      className="mt-0.5 w-5 h-5 shrink-0 accent-primary"
+                    />
+                    <span className="text-[15px] font-semibold text-ink leading-snug">
+                      I have read and understood this notice / मैंने यह धोखाधड़ी चेतावनी पढ़ ली है।
+                    </span>
+                  </label>
+                  {disclaimerError && <p className="field-error">{disclaimerError}</p>}
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* Mobile price details */}
+          {displayItems.length > 0 && (
+            <div className="lg:hidden px-0 bg-white">
+              <div className="px-4 py-1">{renderPriceDetails('price-details')}</div>
+            </div>
+          )}
+
+          <p className="lg:hidden flex items-center gap-3 px-4 py-3 text-sm text-ink-muted">
+            <FiShield className="shrink-0" size={20} /> Safe and secure payments. 100% genuine products.
+          </p>
         </div>
+
+        {/* Desktop summary */}
+        {displayItems.length > 0 && (
+          <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-[96px] space-y-4">
+            {renderPriceDetails()}
+            <button type="button" onClick={handleProceed} disabled={proceedDisabled} className="btn-cta btn-lg w-full">
+              {proceedLabel}
+            </button>
+            {step === 3 && !isDisclaimerAccepted && (
+              <p className="text-sm text-ink-muted text-center">Tick the fraud notice above to continue.</p>
+            )}
+            <p className="flex items-center gap-3 text-sm text-ink-muted">
+              <FiShield className="shrink-0" size={20} /> Safe and secure payments. 100% genuine products.
+            </p>
+          </aside>
+        )}
       </div>
+
+      {/* Mobile action bar */}
+      {displayItems.length > 0 && (
+        <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-white shadow-bar pb-safe">
+          <div className="app-container py-3 flex items-center gap-4">
+            <div className="shrink-0">
+              <p className="text-[22px] font-extrabold text-ink leading-tight tabular">{fmt(total)}</p>
+              <button
+                type="button"
+                onClick={() => document.getElementById('price-details')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                className="text-[13px] font-bold text-primary"
+              >
+                View price details
+              </button>
+            </div>
+            <button type="button" onClick={handleProceed} disabled={proceedDisabled} className="btn-cta btn-lg flex-1">
+              {proceedLabel}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

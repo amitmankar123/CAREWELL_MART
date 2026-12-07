@@ -57,14 +57,14 @@ const AdminSupport = () => {
           <input
             type="text"
             placeholder="SEARCH BY SUBJECT, USER OR RITUAL ID..."
-            className="w-full h-11 bg-white border border-brand-pink/10 pl-11 pr-4 text-[10px] font-bold outline-none focus:border-brand-pink focus:bg-white transition-all uppercase tracking-widest text-[#5C2E3E]"
+            className="w-full h-11 bg-white border border-brand-pink/10 pl-11 pr-4 text-[10px] font-bold outline-none focus:border-brand-pink focus:bg-white transition-all uppercase tracking-widest text-[#0A3D91]"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
         <div className="flex items-center gap-2">
           <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Active Archives:</span>
-          <span className="text-[10px] font-black text-[#5C2E3E] bg-brand-pink/10 px-3 py-1 uppercase">{filteredTickets.length}</span>
+          <span className="text-[10px] font-black text-[#0A3D91] bg-brand-pink/10 px-3 py-1 uppercase">{filteredTickets.length}</span>
         </div>
       </div>
 
@@ -98,7 +98,7 @@ const AdminSupport = () => {
                     </span>
                     <span className={`px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.2em] shadow-sm ${
                       ticket.status === 'Open' ? 'bg-green-500 text-white' :
-                      ticket.status === 'Resolved' ? 'bg-[#3D2522] text-white' :
+                      ticket.status === 'Resolved' ? 'bg-[#0F1B2D] text-white' :
                       'bg-gray-400 text-white'
                     }`}>
                       {ticket.status}
@@ -106,15 +106,15 @@ const AdminSupport = () => {
                   </div>
                   <div className="text-right">
                     <p className="text-[7px] text-gray-400 font-bold uppercase tracking-widest">{new Date(ticket.createdAt).toLocaleString()}</p>
-                    <p className="text-[9px] font-black text-[#5C2E3E] mt-0.5">#{ticket._id.slice(-6).toUpperCase()}</p>
+                    <p className="text-[9px] font-black text-[#0A3D91] mt-0.5">#{ticket._id.slice(-6).toUpperCase()}</p>
                   </div>
                 </div>
 
                 <div className="space-y-4">
                   {/* Content */}
                   <div>
-                    <h3 className="text-[12px] font-black text-[#5C2E3E] uppercase tracking-tight leading-tight mb-2">{ticket.subject}</h3>
-                    <p className="text-[11px] text-gray-500 font-medium leading-relaxed bg-[#F9F6F4]/50 p-3 italic">"{ticket.description}"</p>
+                    <h3 className="text-[12px] font-black text-[#0A3D91] uppercase tracking-tight leading-tight mb-2">{ticket.subject}</h3>
+                    <p className="text-[11px] text-gray-500 font-medium leading-relaxed bg-[#F3F5F9]/50 p-3 italic">"{ticket.description}"</p>
                   </div>
 
                   {/* User & Order Meta */}
@@ -125,7 +125,7 @@ const AdminSupport = () => {
                       </div>
                       <div className="min-w-0">
                         <p className="text-[7px] font-black text-gray-400 uppercase tracking-widest">Patron</p>
-                        <p className="text-[10px] font-bold text-[#5C2E3E] truncate">{ticket.user?.name || 'Unknown'}</p>
+                        <p className="text-[10px] font-bold text-[#0A3D91] truncate">{ticket.user?.name || 'Unknown'}</p>
                       </div>
                     </div>
                     {ticket.orderId && (
@@ -135,19 +135,19 @@ const AdminSupport = () => {
                         </div>
                         <div className="min-w-0">
                           <p className="text-[7px] font-black text-gray-400 uppercase tracking-widest">Ritual ID</p>
-                          <p className="text-[10px] font-bold text-[#5C2E3E] truncate">{ticket.orderId}</p>
+                          <p className="text-[10px] font-bold text-[#0A3D91] truncate">{ticket.orderId}</p>
                         </div>
                       </div>
                     )}
                   </div>
 
                   {/* Resolution / Admin Section */}
-                  <div className="bg-[#FAF7F8] p-4 space-y-3">
+                  <div className="bg-[#F3F5F9] p-4 space-y-3">
                     {editingTicket?._id === ticket._id ? (
                       <div className="space-y-3 animate-in fade-in slide-in-from-top-2">
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <label className="text-[7px] font-black uppercase tracking-widest text-[#5C2E3E]/60 mb-1 block">New Status</label>
+                            <label className="text-[7px] font-black uppercase tracking-widest text-[#0A3D91]/60 mb-1 block">New Status</label>
                             <select 
                               className="w-full bg-white border border-brand-pink/10 h-9 px-2 text-[9px] font-bold outline-none uppercase"
                               value={editingTicket.status}
@@ -161,7 +161,7 @@ const AdminSupport = () => {
                           </div>
                         </div>
                         <div>
-                          <label className="text-[7px] font-black uppercase tracking-widest text-[#5C2E3E]/60 mb-1 block">Ritual Master Note</label>
+                          <label className="text-[7px] font-black uppercase tracking-widest text-[#0A3D91]/60 mb-1 block">Ritual Master Note</label>
                           <textarea 
                             className="w-full bg-white border border-brand-pink/10 p-2 text-[10px] font-medium outline-none h-20 resize-none italic"
                             placeholder="Add resolution notes for the patron..."
@@ -173,7 +173,7 @@ const AdminSupport = () => {
                           <button 
                             onClick={() => handleUpdate(ticket._id)}
                             disabled={updateLoading}
-                            className="flex-1 bg-[#5C2E3E] text-white h-9 text-[8px] font-black uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-black transition-all disabled:opacity-50"
+                            className="flex-1 bg-[#0A3D91] text-white h-9 text-[8px] font-black uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-black transition-all disabled:opacity-50"
                           >
                             <FiSave /> {updateLoading ? 'Archiving...' : 'Save Resolution'}
                           </button>

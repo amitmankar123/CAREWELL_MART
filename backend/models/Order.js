@@ -61,7 +61,7 @@ const orderSchema = new mongoose.Schema({
     },
     paymentMethod: {
         type: String,
-        enum: ['PayNow', 'COD', 'Airpay', 'PhonePe', 'HDFC'],
+        enum: ['PayNow', 'COD', 'Airpay', 'PhonePe', 'HDFC', 'Deekpay'],
         default: 'PayNow'
     },
     trackingId: String,
@@ -89,6 +89,7 @@ const orderSchema = new mongoose.Schema({
     payuTransactionId: String,
     phonepeTransactionId: String,
     hdfcOrderId: String,
+    deekpayOrderId: String,
     couponApplied: {
         type: String,
         default: null

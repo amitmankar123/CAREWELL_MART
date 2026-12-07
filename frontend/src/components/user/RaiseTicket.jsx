@@ -1,15 +1,31 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FiMessageSquare, FiSend, FiClock, FiCheckCircle, FiAlertCircle, FiArrowLeft, FiPlus, FiTag, FiHash } from 'react-icons/fi';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { FiMessageSquare, FiPlus, FiPhone, FiMail, FiPackage, FiChevronRight } from 'react-icons/fi';
 import api from '../../utils/api';
+import { useShop } from '../../context/ShopContext';
+import { PageHeader, EmptyState, Spinner, Sheet, InlineToast, formatShortDate } from './app/ui';
+
+const STATUS_STYLE = {
+  Open: 'bg-primary-soft text-primary',
+  'In Progress': 'bg-[#FFF4E5] text-warn',
+  Resolved: 'bg-[#E8F5E9] text-ok',
+  Closed: 'bg-surface text-ink-muted',
+};
+
+const PRIORITIES = [
+  { value: 'Low', label: 'General question' },
+  { value: 'Medium', label: 'Problem with an order' },
+  { value: 'High', label: 'Urgent' },
+];
 
 const RaiseTicket = () => {
+  const { settings } = useShop();
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isRaising, setIsRaising] = useState(false);
   const [formLoading, setFormLoading] = useState(false);
-  const navigate = useNavigate();
+  const [formError, setFormError] = useState('');
+  const [toast, setToast] = useState('');
 
   const [formData, setFormData] = useState({
     subject: '',
@@ -22,7 +38,7 @@ const RaiseTicket = () => {
     try {
       setLoading(true);
       const res = await api.get('/tickets/my-tickets');
-      setTickets(res.data.data.tickets);
+      setTickets(res.data?.data?.tickets || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -36,185 +52,149 @@ const RaiseTicket = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.subject || !formData.description) return alert('Please fill in required fields.');
-    
+    if (!formData.subject || !formData.description) {
+      setFormError('Add a subject and describe the issue.');
+      return;
+    }
     try {
       setFormLoading(true);
+      setFormError('');
       await api.post('/tickets', formData);
       setFormData({ subject: '', description: '', priority: 'Medium', orderId: '' });
       setIsRaising(false);
+      setToast('Request sent. We usually reply within a day.');
       fetchTickets();
     } catch (err) {
-      alert('Failed to raise ticket');
+      setFormError(err.response?.data?.message || 'Could not send your request. Try again.');
     } finally {
       setFormLoading(false);
     }
   };
 
+  const set = (key) => (e) => setFormData({ ...formData, [key]: e.target.value });
+  const phone = settings?.supportContact;
+
   return (
-    <div className="min-h-screen bg-[#FDFCFB] pt-4 md:pt-8 pb-12">
-      <div className="container mx-auto px-4 max-w-4xl">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-6">
-          <Link 
-            to="/profile" 
-            className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-[#5C2E3E] hover:text-brand-pink transition-all"
-          >
-            <FiArrowLeft size={12} /> Back to Sanctuary
-          </Link>
-          <button
-            onClick={() => setIsRaising(!isRaising)}
-            className="bg-[#5C2E3E] text-white px-5 py-2 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2 hover:bg-brand-pink shadow-lg shadow-brand-pink/20 transition-all"
-          >
-            {isRaising ? <FiArrowLeft /> : <FiPlus />} {isRaising ? 'View History' : 'Raise New Issue'}
+    <div className="min-h-screen bg-surface lg:bg-white pb-10">
+      <PageHeader
+        title="Help centre"
+        subtitle="We're here to help with orders, returns and products"
+        actions={
+          <button type="button" onClick={() => setIsRaising(true)} className="btn-primary btn-sm hidden lg:inline-flex">
+            <FiPlus /> New request
           </button>
-        </div>
+        }
+      />
 
-        <motion.div
-           initial={{ opacity: 0, y: 10 }}
-           animate={{ opacity: 1, y: 0 }}
-        >
-          <h1 className="text-2xl md:text-3xl font-serif font-black text-[#5C2E3E] uppercase tracking-tighter mb-1 leading-none">
-            Support <span className="text-brand-pink italic">Gateway</span>
-          </h1>
-          <p className="text-[10px] text-gray-400 font-bold uppercase tracking-[0.2em] mb-8">Resolution sanctuary for your needs</p>
-        </motion.div>
-
-        <AnimatePresence mode='wait'>
-          {isRaising ? (
-            <motion.div
-              key="form"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              className="bg-white rounded-[2rem] p-8 border border-gray-100 shadow-xl"
-            >
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-[0.15em] text-[#5C2E3E]/60 ml-1">Subject Essence *</label>
-                    <input
-                      type="text"
-                      className="w-full bg-[#F9F6F4] border-none rounded-xl px-5 py-3.5 text-xs font-bold text-[#5C2E3E] focus:ring-2 focus:ring-brand-pink/20 outline-none"
-                      placeholder="e.g., Order Delayed, Product Issue"
-                      value={formData.subject}
-                      onChange={e => setFormData({...formData, subject: e.target.value})}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-[0.15em] text-[#5C2E3E]/60 ml-1">Priority Level</label>
-                    <select
-                      className="w-full bg-[#F9F6F4] border-none rounded-xl px-5 py-3.5 text-xs font-bold text-[#5C2E3E] focus:ring-2 focus:ring-brand-pink/20 outline-none appearance-none"
-                      value={formData.priority}
-                      onChange={e => setFormData({...formData, priority: e.target.value})}
-                    >
-                      <option value="Low">Low - General Query</option>
-                      <option value="Medium">Medium - Regular Issue</option>
-                      <option value="High">High - Urgent Resolve</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-[0.15em] text-[#5C2E3E]/60 ml-1">Order Ritual ID (Optional)</label>
-                  <div className="relative">
-                    <FiHash className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-gold" size={14} />
-                    <input
-                      type="text"
-                      className="w-full bg-[#F9F6F4] border-none rounded-xl pl-12 pr-5 py-3.5 text-xs font-bold text-[#5C2E3E] focus:ring-2 focus:ring-brand-pink/20 outline-none"
-                      placeholder="SS-XXXXXX"
-                      value={formData.orderId}
-                      onChange={e => setFormData({...formData, orderId: e.target.value})}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-[0.15em] text-[#5C2E3E]/60 ml-1">Issue Manifest *</label>
-                  <textarea
-                    rows={6}
-                    className="w-full bg-[#F9F6F4] border-none rounded-2xl px-5 py-4 text-xs font-bold text-[#5C2E3E] focus:ring-2 focus:ring-brand-pink/20 outline-none resize-none leading-relaxed"
-                    placeholder="Describe your ritual experience or concern in detail..."
-                    value={formData.description}
-                    onChange={e => setFormData({...formData, description: e.target.value})}
-                    required
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={formLoading}
-                  className="w-full h-14 bg-[#5C2E3E] text-white rounded-xl text-[10px] font-black uppercase tracking-[0.4em] shadow-xl shadow-[#5C2E3E]/20 flex items-center justify-center gap-3 hover:bg-brand-pink transition-all active:scale-[0.98] disabled:opacity-50"
-                >
-                  {formLoading ? 'Submitting to Vault...' : <><FiSend /> Initiate Resolution</>}
-                </button>
-              </form>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="list"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-              className="space-y-4"
-            >
-              {loading ? (
-                <div className="flex flex-col items-center justify-center py-20 opacity-20">
-                  <FiClock size={40} className="animate-spin mb-4" />
-                  <p className="text-[10px] font-black uppercase tracking-widest">Searching Archives...</p>
-                </div>
-              ) : tickets.length === 0 ? (
-                <div className="bg-white border border-dashed border-gray-200 rounded-[2rem] p-16 text-center">
-                  <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-300">
-                    <FiMessageSquare size={24} />
-                  </div>
-                  <h3 className="text-sm font-serif font-bold text-[#5C2E3E] mb-2 uppercase tracking-widest">No Active Inquiries</h3>
-                  <p className="text-[10px] text-gray-400 uppercase tracking-widest">Your sanctuary is peaceful and error-free.</p>
-                </div>
-              ) : (
-                tickets.map((ticket) => (
-                  <div key={ticket._id} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm hover:shadow-md transition-all group">
-                    <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2">
-                          <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest ${
-                            ticket.priority === 'High' ? 'bg-red-50 text-red-500' :
-                            ticket.priority === 'Medium' ? 'bg-orange-50 text-orange-500' :
-                            'bg-blue-50 text-blue-500'
-                          }`}>
-                            {ticket.priority} Priority
-                          </span>
-                          <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest ${
-                            ticket.status === 'Open' ? 'bg-green-50 text-green-500' :
-                            ticket.status === 'Resolved' ? 'bg-brand-dark text-white' :
-                            'bg-gray-50 text-gray-400'
-                          }`}>
-                            {ticket.status}
-                          </span>
-                        </div>
-                        <h3 className="text-sm md:text-base font-serif font-black text-[#5C2E3E] truncate max-w-md">{ticket.subject}</h3>
-                        <p className="text-[11px] text-gray-500 leading-relaxed font-medium">{ticket.description}</p>
-                        
-                        {ticket.adminNote && (
-                          <div className="mt-4 bg-[#F9F6F4] p-3 rounded-lg border-l-2 border-brand-gold italic">
-                            <p className="text-[8px] font-black uppercase tracking-widest text-brand-gold mb-1">Ritual Master Note:</p>
-                            <p className="text-[10px] text-brand-dark font-medium leading-relaxed">{ticket.adminNote}</p>
-                          </div>
-                        )}
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest">{new Date(ticket.createdAt).toLocaleDateString()}</p>
-                        <p className="text-[9px] font-bold text-[#5C2E3E] mt-1 italic">Ticket #{ticket._id.slice(-6)}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))
+      <div className="app-container pt-4 lg:pt-0 lg:grid lg:grid-cols-12 lg:gap-8 lg:items-start">
+        {/* Quick help */}
+        <aside className="lg:col-span-4 space-y-3 lg:sticky lg:top-24">
+          <div className="card p-5">
+            <h2 className="text-base font-bold text-ink">Quick help</h2>
+            <div className="mt-3 divide-y divide-line">
+              <Link to="/orders" className="flex items-center gap-3 py-3">
+                <FiPackage className="text-primary" size={20} />
+                <span className="flex-1 text-[15px] text-ink">Track or return an order</span>
+                <FiChevronRight className="text-ink-faint" />
+              </Link>
+              {phone && (
+                <a href={`tel:${phone.replace(/\s+/g, '')}`} className="flex items-center gap-3 py-3">
+                  <FiPhone className="text-primary" size={20} />
+                  <span className="flex-1 text-[15px] text-ink">Call {phone}</span>
+                  <FiChevronRight className="text-ink-faint" />
+                </a>
               )}
-            </motion.div>
+              <Link to="/contact" className="flex items-center gap-3 py-3">
+                <FiMail className="text-primary" size={20} />
+                <span className="flex-1 text-[15px] text-ink">Other ways to reach us</span>
+                <FiChevronRight className="text-ink-faint" />
+              </Link>
+            </div>
+          </div>
+          <button type="button" onClick={() => setIsRaising(true)} className="btn-cta btn-lg w-full lg:hidden">
+            <FiPlus /> Raise a request
+          </button>
+        </aside>
+
+        {/* Requests */}
+        <section className="mt-6 lg:mt-0 lg:col-span-8">
+          <h2 className="text-lg font-bold text-ink mb-3">Your requests</h2>
+          {loading ? (
+            <Spinner />
+          ) : tickets.length === 0 ? (
+            <div className="card">
+              <EmptyState
+                icon={<FiMessageSquare size={30} />}
+                title="No requests yet"
+                body="If something isn't right with an order or product, raise a request and our team will reply here."
+                action={<button type="button" onClick={() => setIsRaising(true)} className="btn-primary btn-md">Raise a request</button>}
+              />
+            </div>
+          ) : (
+            <ul className="space-y-3">
+              {tickets.map((ticket) => (
+                <li key={ticket._id} className="card p-4 lg:p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-ink">{ticket.subject}</h3>
+                      <p className="mt-0.5 text-[13px] text-ink-muted">
+                        Request #{String(ticket._id).slice(-6)} · {formatShortDate(ticket.createdAt)}
+                        {ticket.orderId ? ` · Order ${ticket.orderId}` : ''}
+                      </p>
+                    </div>
+                    <span className={`chip shrink-0 ${STATUS_STYLE[ticket.status] || STATUS_STYLE.Closed}`}>{ticket.status}</span>
+                  </div>
+                  <p className="mt-3 text-[15px] text-ink-soft leading-relaxed">{ticket.description}</p>
+                  {ticket.adminNote && (
+                    <div className="mt-3 rounded-xl bg-primary-soft p-3">
+                      <p className="text-[13px] font-bold text-primary-dark">Reply from Carewellmart</p>
+                      <p className="mt-1 text-[15px] text-ink">{ticket.adminNote}</p>
+                    </div>
+                  )}
+                  {ticket.priority === 'High' && (
+                    <p className="mt-3 text-[13px] font-semibold text-danger">Marked urgent</p>
+                  )}
+                </li>
+              ))}
+            </ul>
           )}
-        </AnimatePresence>
+        </section>
       </div>
+
+      <Sheet
+        open={isRaising}
+        onClose={() => setIsRaising(false)}
+        title="Raise a request"
+        footer={
+          <button type="submit" form="ticket-form" disabled={formLoading} className="btn-cta btn-lg w-full">
+            {formLoading ? 'Sending…' : 'Send request'}
+          </button>
+        }
+      >
+        <form id="ticket-form" onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="field-label" htmlFor="t-subject">Subject</label>
+            <input id="t-subject" className="field" value={formData.subject} onChange={set('subject')} placeholder="For example, wrong size delivered" />
+          </div>
+          <div>
+            <label className="field-label" htmlFor="t-priority">What is it about?</label>
+            <select id="t-priority" className="field" value={formData.priority} onChange={set('priority')}>
+              {PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="field-label" htmlFor="t-order">Order ID <span className="font-normal text-ink-muted">(optional)</span></label>
+            <input id="t-order" className="field" value={formData.orderId} onChange={set('orderId')} placeholder="Found in My orders" />
+          </div>
+          <div>
+            <label className="field-label" htmlFor="t-desc">Describe the issue</label>
+            <textarea id="t-desc" rows={5} className="field h-auto py-3" value={formData.description} onChange={set('description')} placeholder="Tell us what happened and what you'd like us to do" />
+          </div>
+          {formError && <p className="field-error">{formError}</p>}
+        </form>
+      </Sheet>
+
+      {toast && <InlineToast message={toast} onClose={() => setToast('')} />}
     </div>
   );
 };

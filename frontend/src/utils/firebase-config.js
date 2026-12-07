@@ -1,18 +1,47 @@
 import { initializeApp } from "firebase/app";
 import { getMessaging, getToken, onMessage } from "firebase/messaging";
 
-const firebaseConfig = {
-    apiKey: "AIzaSyA6uikrldnxPPL3xsEh3hDGIZNRBNHaby4",
-    authDomain: "saundarya-shringar.firebaseapp.com",
-    projectId: "saundarya-shringar",
-    storageBucket: "saundarya-shringar.firebasestorage.app",
-    messagingSenderId: "984704835468",
-    appId: "1:984704835468:web:da5cb91fa5a9fa804ac0a9",
-    measurementId: "G-G92E3K7SX2"
+const env = import.meta.env;
+
+export const firebaseConfig = {
+    apiKey: env.VITE_FIREBASE_API_KEY,
+    authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
+    projectId: env.VITE_FIREBASE_PROJECT_ID,
+    storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    appId: env.VITE_FIREBASE_APP_ID,
+    measurementId: env.VITE_FIREBASE_MEASUREMENT_ID
 };
+
+// Empty -> undefined so Firebase falls back to its default Web Push key
+const vapidKey = env.VITE_FIREBASE_VAPID_KEY || undefined;
 
 const app = initializeApp(firebaseConfig);
 const messaging = getMessaging(app);
+
+// The service worker lives in /public and can't read import.meta.env,
+// so the config is handed to it through the registration URL.
+let swRegistrationPromise = null;
+export const registerMessagingServiceWorker = () => {
+    if (!('serviceWorker' in navigator)) return Promise.resolve(null);
+    if (!swRegistrationPromise) {
+        const params = new URLSearchParams(
+            Object.entries(firebaseConfig).filter(([, v]) => v)
+        );
+        swRegistrationPromise = navigator.serviceWorker
+            .register(`/firebase-messaging-sw.js?${params}`)
+            .then((registration) => {
+                console.log('FCM Service Worker registered with scope:', registration.scope);
+                return registration;
+            })
+            .catch((err) => {
+                console.error('FCM Service Worker registration failed:', err);
+                swRegistrationPromise = null;
+                return null;
+            });
+    }
+    return swRegistrationPromise;
+};
 
 export const requestForToken = async () => {
     try {
@@ -22,8 +51,10 @@ export const requestForToken = async () => {
             return null;
         }
 
+        const serviceWorkerRegistration = await registerMessagingServiceWorker();
         const currentToken = await getToken(messaging, {
-            vapidKey: "BOjjBrCeyD5eWKjHDzPekj2sIHKDc_pB-C31vb4yui_dD-9gTzWrgQxDcDTul4AGzdp1hu0tOySGje1I6EJnQlg"
+            vapidKey,
+            ...(serviceWorkerRegistration && { serviceWorkerRegistration })
         });
         if (currentToken) {
             console.log('Got FCM Token:', currentToken);

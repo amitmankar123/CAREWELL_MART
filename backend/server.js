@@ -84,7 +84,7 @@ app.use('/api', apiLimiter);
 app.get('/', (req, res) => {
     res.status(200).json({
         status: 'success',
-        message: 'Saundarya Shringar Backend API is operational',
+        message: 'Carewellmart Backend API is operational',
         timestamp: new Date().toISOString(),
         version: '1.0.0'
     });
@@ -131,7 +131,7 @@ const PORT = process.env.PORT || 5000;
 
 // Start Server
 const server = app.listen(PORT, () => {
-    console.log(`\x1b[36m%s\x1b[0m`, `★ Saundarya Shringar Server Running on http://localhost:${PORT}`);
+    console.log(`\x1b[36m%s\x1b[0m`, `★ Carewellmart Server Running on http://localhost:${PORT}`);
     console.log(`\x1b[33m%s\x1b[0m`, `→ Mode: ${process.env.NODE_ENV || 'development'}`);
     require('./jobs/hdfcReconciler').startHdfcReconciler();
 });

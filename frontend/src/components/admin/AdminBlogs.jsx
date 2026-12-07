@@ -11,7 +11,7 @@ const AdminBlogs = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingId, setEditingId] = useState(null);
     const [formData, setFormData] = useState({
-        title: '', category: '', excerpt: '', content: '', image: '', author: 'Saundarya Team', status: 'Published'
+        title: '', category: '', excerpt: '', content: '', image: '', author: 'Carewellmart Team', status: 'Published'
     });
 
     const fetchBlogs = async () => {
@@ -64,7 +64,7 @@ const AdminBlogs = () => {
             }
             setIsModalOpen(false);
             setEditingId(null);
-            setFormData({ title: '', category: '', excerpt: '', content: '', image: '', author: 'Saundarya Team', status: 'Published' });
+            setFormData({ title: '', category: '', excerpt: '', content: '', image: '', author: 'Carewellmart Team', status: 'Published' });
             fetchBlogs();
         } catch (err) {
             alert('Operation failed: ' + err.message);
@@ -93,7 +93,7 @@ const AdminBlogs = () => {
                 <button
                     onClick={() => { 
                         setEditingId(null); 
-                        setFormData({ title: '', category: '', excerpt: '', content: '', image: '', author: 'Saundarya Team', status: 'Published' }); 
+                        setFormData({ title: '', category: '', excerpt: '', content: '', image: '', author: 'Carewellmart Team', status: 'Published' }); 
                         setIsModalOpen(true); 
                     }}
                     className="bg-brand-dark text-white px-8 py-3 text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-black transition-all shadow-xl"

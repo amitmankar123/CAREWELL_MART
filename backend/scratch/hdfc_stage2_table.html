@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Stage 2 Phase 1</title>
+<style>@page { size: A4 landscape; margin: 12mm; } tr { page-break-inside: avoid; } body { -webkit-print-color-adjust: exact; }</style>
+</head>
+<body style="font-family: Calibri, 'Segoe UI', Arial, sans-serif; font-size: 11pt; color: #000; background: #fff; margin: 24px;">
+
+<p><b>Stage 2 Phase 1 - Completed</b></p>
+
+<table border="1" cellspacing="2" cellpadding="4" style="border: 1px solid #000; font-family: Calibri, 'Segoe UI', Arial, sans-serif; font-size: 11pt;">
+  <thead><tr>
+    <td style="border: 1px solid #000; vertical-align: top;">Order-ID</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Transaction status</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Transaction amounts</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Number of times each order ID is stored in databased for each transaction</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Timestamp of each transaction</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Details of products associated with each order id (Product Name, Product Type etc.)</td>
+  </tr></thead><tbody>
+  <tr>
+    <td style="border: 1px solid #000; vertical-align: top;">HDFC_589A73476F29<br>(Internal ref: SS-660768)<br>(Txn ID: SG5725-HDFC_589A73476F29-1)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Success – CHARGED<br>(Marked Completed after server-side verification via HDFC Order Status API)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">₹400.00 (INR)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">1<br>(Single record; no duplicate entries)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Order created: 29-10-2026 11:59:06 IST<br>Marked Completed: 29-10-2026 12:03:19 IST</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Product Name: Revolution Superdewy Liquid Blush (Soft Peach)<br>Product Type: Makeup – Liquid Blush (Category: Face)<br>Quantity: 1<br>Unit Price: ₹400.00</td>
+  </tr>
+  <tr>
+    <td style="border: 1px solid #000; vertical-align: top;">HDFC_DAB142F135E1<br>(Internal ref: SS-274519)<br>(Txn ID: SG5725-HDFC_DAB142F135E1-1)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Failed – AUTHORIZATION_FAILED<br>(Marked Failed after server-side verification via HDFC Order Status API)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">₹2,000.00 (INR)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">1<br>(Single record; no duplicate entries)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Order created: 29-10-2026 12:05:21 IST<br>Marked Failed: 29-10-2026 12:07:57 IST</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Product Name: Made With Pure 925 Silver (Ring)<br>Product Type: Jewellery – Ring<br>Quantity: 1<br>Unit Price: ₹2,000.00</td>
+  </tr>
+  <tr>
+    <td style="border: 1px solid #000; vertical-align: top;">HDFC_358B488AF85D<br>(Internal ref: SS-933045)<br>(Txn ID: SG5725-HDFC_358B488AF85D-1)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Failed – AUTHORIZATION_FAILED<br>(Callback/webhook not received; status synced to Failed by our server-side reconciliation via HDFC Order Status API. Order not fulfilled.)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">₹1,600.00 (INR)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">1<br>(Single record; no duplicate entries)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Order created: 29-10-2026 12:09:41 IST<br>Payment failed (HDFC): 29-10-2026 12:11:00 IST<br>Marked Failed: 02-11-2026 (via reconciliation)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Product Name: Meher – Gulzar Blue Jhumki Earring<br>Product Type: Artificial Jewellery – Earrings (Women)<br>Quantity: 1<br>Unit Price: ₹1,600.00</td>
+  </tr>
+  <tr>
+    <td style="border: 1px solid #000; vertical-align: top;">HDFC_ABA3B042E8F6<br>(Internal ref: SS-698437)<br>(Txn ID: SG5725-HDFC_ABA3B042E8F6-1)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Failed – AUTHORIZATION_FAILED<br>(Callback/webhook not received; status synced to Failed by our server-side reconciliation via HDFC Order Status API. Order not fulfilled.)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">₹1,500.00 (INR)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">1<br>(Single record; no duplicate entries)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Order created: 29-10-2026 12:16:46 IST<br>Payment failed (HDFC): 29-10-2026 12:17:46 IST<br>Marked Failed: 02-11-2026 (via reconciliation)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Product Name: Meher – Gulzar Maroon Jhumki Earring<br>Product Type: Artificial Jewellery – Earrings (Women)<br>Quantity: 1<br>Unit Price: ₹1,500.00</td>
+  </tr>
+  <tr>
+    <td style="border: 1px solid #000; vertical-align: top;">HDFC_F2F78303773B<br>(Internal ref: SS-934430)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Not attempted – HDFC status NEW<br>(Customer did not complete payment; payment link expired. Order unpaid and not fulfilled.)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">₹1,300.00 (INR)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">1<br>(Single record; no duplicate entries)</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Order created: 29-10-2026 12:21:27 IST<br>Payment link expired: 29-10-2026 12:36:27 IST</td>
+    <td style="border: 1px solid #000; vertical-align: top;">Product Name: Meher – Rooh Jhumki Earring (Gold Pink Kundan)<br>Product Type: Artificial Jewellery – Earrings (Women)<br>Quantity: 1<br>Unit Price: ₹1,300.00</td>
+  </tr>
+</tbody></table>
+
+</body>
+</html>

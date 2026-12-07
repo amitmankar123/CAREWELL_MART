@@ -275,7 +275,7 @@ const blogs = [
         image: getUrl('blog_item_1.png'),
         date: 'MAR 15',
         readTime: '5M',
-        author: 'Saundarya Team'
+        author: 'Carewellmart Team'
     },
     {
         title: 'Finding Your Perfect Red',
@@ -285,7 +285,7 @@ const blogs = [
         image: getUrl('blog_item_2.png'),
         date: 'MAR 10',
         readTime: '4M',
-        author: 'Saundarya Team'
+        author: 'Carewellmart Team'
     },
     {
         title: 'Ancient Herb Magic',
@@ -295,7 +295,7 @@ const blogs = [
         image: getUrl('blog_item_3.png'),
         date: 'APR 02',
         readTime: '6M',
-        author: 'Saundarya Team'
+        author: 'Carewellmart Team'
     },
     {
         title: 'Glass Skin Secret',
@@ -305,7 +305,7 @@ const blogs = [
         image: getUrl('blog_skincare.png'),
         date: 'APR 05',
         readTime: '7M',
-        author: 'Saundarya Team'
+        author: 'Carewellmart Team'
     },
     {
         title: 'Lustrous Hair Guide',
@@ -315,21 +315,21 @@ const blogs = [
         image: getUrl('blog_haircare.png'),
         date: 'APR 10',
         readTime: '5M',
-        author: 'Saundarya Team'
+        author: 'Carewellmart Team'
     }
 ];
 
 const testimonials = [
     {
         name: 'Akanksha Khanna',
-        text: "Delighted with my engagement ring from Saundarya! It's my dream ring, fits perfectly and is stunning to look at.",
+        text: "Delighted with my engagement ring from Carewellmart! It's my dream ring, fits perfectly and is stunning to look at.",
         image: getUrl('testi_1.png'),
         rating: 5,
         status: 'Approved'
     },
     {
         name: 'Diksha Singh',
-        text: "I was worried about finding good quality artificial jewellery pieces online, but Saundarya's customer service gave me full assurance.",
+        text: "I was worried about finding good quality artificial jewellery pieces online, but Carewellmart's customer service gave me full assurance.",
         image: getUrl('testi_2.png'),
         rating: 5,
         status: 'Approved'

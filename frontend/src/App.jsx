@@ -1,8 +1,6 @@
 import React, { lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { ShopProvider, useShop } from './context/ShopContext';
-import Lenis from 'lenis';
-import 'lenis/dist/lenis.css';
 
 // User Module Imports (core components)
 import Navbar from './components/user/Navbar';
@@ -24,6 +22,8 @@ import Bag from './components/user/Bag';
 import UserOrders from './components/user/UserOrders';
 import ScrollToTop from './components/user/ScrollToTop';
 import RaiseTicket from './components/user/RaiseTicket';
+import CategoriesPage from './components/user/CategoriesPage';
+import BottomTabBar, { showsTabBar } from './components/user/app/BottomTabBar';
 
 // Policy Imports - Dynamic imports to reduce initial bundle
 const PrivacyPolicy = lazy(() => import('./components/user/policies/PrivacyPolicy'));
@@ -61,25 +61,28 @@ import { FiBox, FiRotateCcw, FiRefreshCw, FiTag, FiShoppingBag, FiUsers } from '
 
 // Loading component for lazy routes
 const Loading = () => (
-  <div className="min-h-screen flex items-center justify-center bg-brand-light">
+  <div className="min-h-screen flex items-center justify-center bg-white">
     <div className="text-center">
-      <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-brand-pink"></div>
-      <p className="mt-4 text-brand-dark font-medium">Loading...</p>
+      <div className="inline-block h-10 w-10 rounded-full border-[3px] border-primary/20 border-t-primary animate-spin"></div>
+      <p className="mt-4 text-ink-muted font-medium">Loading…</p>
     </div>
   </div>
 );
 
-const UserRoutes = () => (
+const UserRoutes = () => {
+  const { pathname } = useLocation();
+  return (
   <>
     <CartDrawer />
-    <div className="min-h-screen bg-brand-light">
+    <div className="min-h-screen bg-white flex flex-col">
       <Navbar />
-      <main>
+      <main className={`flex-1 ${showsTabBar(pathname) ? 'pb-tabbar' : ''}`}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<AboutSection />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/shop" element={<Shop />} />
+          <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/track-order" element={<TrackOrder />} />
@@ -99,9 +102,11 @@ const UserRoutes = () => (
         </Routes>
       </main>
       <Footer />
+      <BottomTabBar />
     </div>
   </>
-);
+  );
+};
 
 const AdminRoutes = () => (
   <Routes>
@@ -163,7 +168,7 @@ const NotificationListener = () => {
       console.log('Received foreground message:', payload);
 
       const displayData = payload.notification || {
-        title: payload.data?.title || "Saundarya Shringar",
+        title: payload.data?.title || "Carewellmart",
         body: payload.data?.body || "New update received."
       };
 
@@ -187,31 +192,11 @@ const NotificationListener = () => {
 };
 
 function App() {
+  // Restore the "Larger text" preference set on the Account screen.
   React.useEffect(() => {
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      orientation: 'vertical',
-      gestureOrientation: 'vertical',
-      smoothWheel: true,
-      wheelMultiplier: 1,
-      smoothTouch: false,
-      touchMultiplier: 2,
-      infinite: false,
-    });
-
-    window.lenis = lenis;
-
-    function raf(time) {
-      lenis.raf(time);
-      requestAnimationFrame(raf);
-    }
-
-    requestAnimationFrame(raf);
-
-    return () => {
-      lenis.destroy();
-    };
+    try {
+      document.documentElement.classList.toggle('text-larger', localStorage.getItem('cwm_larger_text') === '1');
+    } catch (e) { /* storage unavailable */ }
   }, []);
 
   return (

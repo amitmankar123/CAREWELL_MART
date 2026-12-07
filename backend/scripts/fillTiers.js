@@ -49,7 +49,7 @@ const fillTiers = async () => {
 
                         await Product.create({
                             name: `${catName} ${tier.name} Essential ${i + 1}`,
-                            brand: 'Saundarya',
+                            brand: 'Carewellmart',
                             price: randomPrice,
                             rating: 4.5,
                             reviews: Math.floor(Math.random() * 500) + 50,

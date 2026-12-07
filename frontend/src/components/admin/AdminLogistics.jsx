@@ -395,7 +395,7 @@ const AdminLogistics = () => {
               <FiAlertCircle size={22} />
             </div>
             <div className="space-y-1">
-              <h4 className="text-[10px] font-black uppercase tracking-widest text-[#E8B4B8]">Sacred Integrity Protocol</h4>
+              <h4 className="text-[10px] font-black uppercase tracking-widest text-[#9EC5F8]">Sacred Integrity Protocol</h4>
               <p className="text-[9px] font-medium text-white/40 leading-relaxed max-w-lg">
                 Changes made here will rewrite your checkout math in real-time. Modifying the **GST Rate** will affect invoice generation, while the **Free Shipping Threshold** will instantly update customer cart behavior.
               </p>
@@ -411,7 +411,7 @@ const AdminLogistics = () => {
             <button
               type="submit"
               disabled={saving}
-              className="bg-[#E8B4B8] text-brand-dark px-12 py-4 rounded-xl text-[10px] font-black uppercase tracking-[0.3em] flex items-center justify-center gap-3 shadow-xl hover:bg-white transition-all disabled:opacity-50"
+              className="bg-[#9EC5F8] text-brand-dark px-12 py-4 rounded-xl text-[10px] font-black uppercase tracking-[0.3em] flex items-center justify-center gap-3 shadow-xl hover:bg-white transition-all disabled:opacity-50"
             >
               {saving ? 'Synchronizing Vault...' : <><FiSave size={16} /> Update Logistics</>}
             </button>

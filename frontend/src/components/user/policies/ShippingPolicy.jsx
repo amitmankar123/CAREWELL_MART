@@ -1,32 +1,30 @@
 import React from 'react';
+import { PageHeader } from '../app/ui';
 import { FiTruck, FiGlobe, FiMapPin, FiPackage, FiHelpCircle, FiShield, FiMail, FiPhone } from 'react-icons/fi';
 
 const sectionStyle = 'space-y-4';
-const headingStyle = 'text-base md:text-lg font-bold uppercase tracking-widest text-brand-dark flex items-center gap-3';
-const paragraphStyle = 'text-gray-700 text-sm leading-relaxed';
-const bulletListStyle = 'list-disc pl-5 text-gray-700 text-sm leading-relaxed space-y-2';
-const iconStyle = 'text-brand-pink shrink-0';
+const headingStyle = 'text-[19px] font-extrabold text-ink flex items-center gap-3';
+const paragraphStyle = 'text-ink-soft text-[16px] leading-relaxed';
+const bulletListStyle = 'list-disc pl-5 text-ink-soft text-[16px] leading-relaxed space-y-2 marker:text-primary';
+const iconStyle = 'text-primary shrink-0';
 
 const ShippingPolicy = () => {
   return (
-    <div className="container mx-auto px-4 py-8 md:py-12 max-w-4xl">
-      <div className="text-center mb-10">
-        <h1 className="text-2xl md:text-4xl font-serif font-black text-brand-dark uppercase tracking-widest mb-3">Shipping Policy</h1>
-        <div className="h-1.5 w-20 bg-brand-pink mx-auto rounded-full mb-4" />
-        <p className="text-gray-500 text-xs uppercase tracking-[0.25em]">Effective Date: April 23, 2026</p>
-      </div>
+    <div className="min-h-screen bg-white pb-10">
+      <PageHeader title="Shipping Policy" subtitle="Effective 23 April 2026" />
+      <div className="app-container max-w-3xl pt-4 lg:pt-0">
 
-      <div className="space-y-10 bg-white/60 backdrop-blur-md p-6 md:p-10 rounded-3xl border border-brand-pink/10 shadow-2xl shadow-brand-pink/[0.03]">
+      <div className="space-y-10">
         {/* Introduction */}
         <section className={sectionStyle}>
           <div className="mb-4 pb-4 border-b-2 border-brand-pink/20">
-            <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-brand-pink mb-2">Legal Entity</p>
-            <p className="text-lg md:text-xl font-serif font-black text-brand-dark tracking-wider">
-              SAUNDARYA SHRINGAR PRIVATE LIMITED
+            <p className="text-[13px] font-bold text-brand-pink mb-2">Legal Entity</p>
+            <p className="text-lg md:text-xl font-extrabold text-brand-dark">
+              CAREWELLMART PRIVATE LIMITED
             </p>
           </div>
-          <p className="text-gray-800 text-base md:text-lg leading-relaxed font-medium italic border-l-4 border-brand-pink pl-6 py-2 bg-brand-pink/[0.02] rounded-r-xl">
-            At Saundarya Shringar Private Limited, we are committed to delivering your orders in a
+          <p className="text-ink text-[17px] leading-relaxed rounded-2xl bg-primary-soft px-5 py-4">
+            At Carewellmart Private Limited, we are committed to delivering your orders in a
             timely, safe, and reliable manner. This Shipping Policy outlines our order processing,
             dispatch, and delivery procedures.
           </p>
@@ -41,7 +39,7 @@ const ShippingPolicy = () => {
 
           <div className="grid md:grid-cols-2 gap-8 bg-gray-50/30 p-6 rounded-2xl border border-gray-100">
             <div className="space-y-3">
-              <h3 className="text-xs font-bold text-brand-pink uppercase tracking-widest flex items-center gap-2">
+              <h3 className="text-xs font-bold text-brand-pink flex items-center gap-2">
                 <FiPackage size={14} /> Order Processing
               </h3>
               <ul className={bulletListStyle}>
@@ -51,7 +49,7 @@ const ShippingPolicy = () => {
               </ul>
             </div>
             <div className="space-y-3">
-              <h3 className="text-xs font-bold text-brand-pink uppercase tracking-widest flex items-center gap-2">
+              <h3 className="text-xs font-bold text-brand-pink flex items-center gap-2">
                 <FiMapPin size={14} /> Delivery Timelines
               </h3>
               <ul className={bulletListStyle}>
@@ -62,13 +60,13 @@ const ShippingPolicy = () => {
           </div>
 
           <div className="p-4 bg-brand-pink/[0.02] rounded-xl border border-brand-pink/5">
-            <p className="text-xs font-bold text-brand-pink uppercase tracking-widest mb-2">Possible Delays:</p>
+            <p className="text-xs font-bold text-brand-pink mb-2">Possible Delays:</p>
             <ul className={bulletListStyle}>
               <li>High demand periods (festivals, sales, promotions).</li>
               <li>Temporary stock unavailability (dispatch may take 2–6 weeks).</li>
               <li>Unforeseen logistics or external factors.</li>
             </ul>
-            <p className="text-[10px] text-gray-500 italic mt-3">In such cases, customers will be informed via email or phone updates.</p>
+            <p className="text-[13px] text-ink-muted mt-3">In such cases, customers will be informed via email or phone updates.</p>
           </div>
         </section>
 
@@ -85,7 +83,7 @@ const ShippingPolicy = () => {
 
           <div className="grid md:grid-cols-2 gap-8">
             <div className="space-y-3">
-              <h3 className="text-xs font-bold text-brand-dark uppercase tracking-wider">Shipping Charges</h3>
+              <h3 className="text-xs font-bold text-brand-dark">Shipping Charges</h3>
               <ul className={bulletListStyle}>
                 <li>International shipping charges are borne by the customer.</li>
                 <li>Additional handling or service charges may apply.</li>
@@ -93,7 +91,7 @@ const ShippingPolicy = () => {
               </ul>
             </div>
             <div className="space-y-3">
-              <h3 className="text-xs font-bold text-brand-dark uppercase tracking-wider">Customs & Duties</h3>
+              <h3 className="text-xs font-bold text-brand-dark">Customs & Duties</h3>
               <ul className={bulletListStyle}>
                 <li>Customers are responsible for providing required documents for customs clearance.</li>
                 <li>Custom duties, taxes, and import charges must be borne by the customer.</li>
@@ -103,7 +101,7 @@ const ShippingPolicy = () => {
           </div>
 
           <div className="mt-4 p-4 border-l-2 border-brand-pink bg-brand-pink/[0.01]">
-            <p className="text-xs font-serif italic text-gray-500">
+            <p className="text-xs text-ink-muted">
               Note: Due to varying international regulations, delivery timelines cannot be guaranteed for
               international orders.
             </p>
@@ -139,7 +137,7 @@ const ShippingPolicy = () => {
               <FiPhone className="text-brand-pink" /> +91-9896472169
             </a>
           </div>
-          <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest text-center mt-2">We aim to respond promptly and assist you with resolution.</p>
+          <p className="text-[13px] text-ink-muted font-bold text-center mt-2">We aim to respond promptly and assist you with resolution.</p>
         </section>
 
         {/* 5. Governing Law */}
@@ -162,23 +160,23 @@ const ShippingPolicy = () => {
           </div>
           <div className="bg-brand-pink/[0.03] p-8 rounded-3xl border border-brand-pink/5 relative overflow-hidden group">
             <div className="relative z-10 space-y-4">
-              <h3 className="font-serif text-lg text-brand-dark font-black tracking-widest uppercase">Saundarya Shringar Private Limited</h3>
+              <h3 className="font-serif text-lg text-brand-dark font-extrabold uppercase">Carewellmart Private Limited</h3>
               <div className="pb-4 border-b border-brand-pink/10">
-                <p className="text-[10px] font-bold text-brand-pink uppercase tracking-widest mb-1">CIN</p>
+                <p className="text-[13px] font-bold text-brand-pink mb-1">CIN</p>
                 <p className="text-sm font-semibold text-brand-dark">U47722HR2026PTC142451</p>
               </div>
               <div className="grid md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <p className="text-[10px] font-bold text-brand-pink uppercase tracking-widest">Address</p>
-                  <p className="text-sm text-gray-700 leading-relaxed">
+                  <p className="text-[13px] font-bold text-brand-pink">Address</p>
+                  <p className="text-sm text-ink-soft leading-relaxed">
                     Lajpat Nagar, Near Radha Swamibhawan<br />
                     Fatehabad – 125050, Haryana, India
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <p className="text-[10px] font-bold text-brand-pink uppercase tracking-widest">Direct Contact</p>
-                  <p className="text-sm text-gray-700">Email: care@saundaryashringar.com, saundaryashringar02@gmail.com</p>
-                  <p className="text-sm text-gray-700">Phone: +91-9896472169</p>
+                  <p className="text-[13px] font-bold text-brand-pink">Direct Contact</p>
+                  <p className="text-sm text-ink-soft">Email: care@saundaryashringar.com, saundaryashringar02@gmail.com</p>
+                  <p className="text-sm text-ink-soft">Phone: +91-9896472169</p>
                 </div>
               </div>
             </div>
@@ -188,10 +186,11 @@ const ShippingPolicy = () => {
         </section>
 
         <div className="pt-10 border-t border-brand-pink/10 text-center">
-          <p className="text-[10px] text-gray-400 font-bold uppercase tracking-[0.3em]">
-            © 2026 Saundarya Shringar Private Limited. Global Luxury, Delivered.
+          <p className="text-[13px] text-ink-muted font-bold">
+            © 2026 Carewellmart Private Limited. Global Luxury, Delivered.
           </p>
         </div>
+      </div>
       </div>
     </div>
   );

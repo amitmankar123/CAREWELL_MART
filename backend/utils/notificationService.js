@@ -1,16 +1,23 @@
 const admin = require('firebase-admin');
 const User = require('../models/User');
-const path = require('path');
 
-// Initialize Firebase Admin
+// Initialize Firebase Admin from env (FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY)
 try {
-    const serviceAccount = require('../config/saundarya-shringar.json');
+    const { FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY } = process.env;
+    if (!FIREBASE_PROJECT_ID || !FIREBASE_CLIENT_EMAIL || !FIREBASE_PRIVATE_KEY) {
+        throw new Error('Missing FIREBASE_PROJECT_ID / FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY in env');
+    }
     admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount)
+        credential: admin.credential.cert({
+            projectId: FIREBASE_PROJECT_ID,
+            clientEmail: FIREBASE_CLIENT_EMAIL,
+            // .env stores the key on one line with literal \n sequences
+            privateKey: FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+        })
     });
     console.log('FCM Admin initialized');
 } catch (error) {
-    console.error('FCM init error:', error);
+    console.error('FCM init error:', error.message);
 }
 
 /**

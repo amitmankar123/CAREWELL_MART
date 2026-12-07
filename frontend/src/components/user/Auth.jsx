@@ -1,17 +1,48 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FiArrowUpRight, FiUser, FiMail, FiLock, FiCheckCircle, FiPhone } from 'react-icons/fi';
+import { FiArrowLeft, FiMail, FiLock, FiUser, FiCheckCircle, FiAlertCircle, FiActivity, FiTruck, FiShield } from 'react-icons/fi';
 import { useShop } from '../../context/ShopContext';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-
-import logoPink from '../../assets/images/logo_pink.png';
-import authGirl from '../../assets/images/auth_girl.png';
-import registerGirlMakeup from '../../assets/images/register_girl_makeup.png';
-import catSkincare from '../../assets/images/cat_skincare_new.png';
-import catMakeup from '../../assets/images/cat_makeup_new.png';
+import { createPortal } from 'react-dom';
 
 import api from '../../utils/api';
 import { requestForToken } from '../../utils/firebase-config';
+
+const Notice = ({ notification }) => {
+  if (!notification) return null;
+  const error = notification.type === 'error';
+  return createPortal(
+    <div className="fixed inset-x-0 top-4 z-[1001] flex justify-center px-4 pointer-events-none">
+      <div role={error ? 'alert' : 'status'} className={`pointer-events-auto w-full max-w-md flex items-start gap-3 rounded-2xl px-4 py-3.5 shadow-raised animate-fade-in ${error ? 'bg-danger text-white' : 'bg-ink text-white'}`}>
+        {error ? <FiAlertCircle className="shrink-0 mt-0.5" size={20} /> : <FiCheckCircle className="shrink-0 mt-0.5 text-[#7BD389]" size={20} />}
+        <p className="text-[15px] font-medium">{notification.msg}</p>
+      </div>
+    </div>,
+    document.body
+  );
+};
+
+/** Welcome illustration: the logo in a soft halo with service badges around it.
+ *  Built from icons rather than catalog photos so it never repeats or crops an image. */
+const HeroIllustration = () => {
+  const badges = [
+    { icon: FiActivity, label: 'Health monitors', pos: 'left-0 top-[16%]' },
+    { icon: FiTruck, label: 'Free delivery', pos: 'right-0 top-[30%]' },
+    { icon: FiShield, label: 'Genuine brands', pos: 'left-[6%] bottom-[8%]' },
+  ];
+  return (
+    <div className="relative w-[84%] max-w-[360px] aspect-[5/4]">
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[78%] aspect-square rounded-full bg-gradient-to-b from-[#D5E6FB] to-[#EAF2FD]" />
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[50%] aspect-square rounded-full bg-white/70" />
+      <img src="/logo.png" alt="" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[36%] object-contain drop-shadow-xl" />
+      {badges.map(({ icon: Icon, label, pos }) => (
+        <span key={label} className={`absolute ${pos} inline-flex items-center gap-2 rounded-2xl bg-white pl-2 pr-3 py-2 shadow-raised`}>
+          <span className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center"><Icon size={16} /></span>
+          <span className="text-[13px] font-bold text-ink whitespace-nowrap">{label}</span>
+        </span>
+      ))}
+    </div>
+  );
+};
 
 const Auth = () => {
   const { isAuthenticated, setIsAuthenticated, setUser } = useShop();
@@ -40,20 +71,36 @@ const Auth = () => {
   const [step, setStep] = useState(1); // 1: Phone, 2: OTP (for customer)
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [notification, setNotification] = useState(null);
+  const [resendIn, setResendIn] = useState(0);
 
   const showNotification = (msg, type = 'success') => {
     setNotification({ msg, type });
     setTimeout(() => setNotification(null), 3500);
   };
 
-  const leftPanelImage = isLogin ? authGirl : registerGirlMakeup;
+  useEffect(() => {
+    if (resendIn <= 0) return undefined;
+    const t = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
+
 
   const handleInputChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
   const handleOtpChange = (index, value) => {
-    if (value.length > 1) value = value[value.length - 1];
+    // Paste of the whole code into any box
+    const digits = value.replace(/\D/g, '');
+    if (digits.length > 1) {
+      const next = [...otp];
+      digits.slice(0, 6 - index).split('').forEach((d, i) => { next[index + i] = d; });
+      setOtp(next);
+      const last = Math.min(index + digits.length, 5);
+      document.getElementById(`otp-${last}`)?.focus();
+      return;
+    }
+    value = digits;
     const newOtp = [...otp];
     newOtp[index] = value;
     setOtp(newOtp);
@@ -80,9 +127,10 @@ const Auth = () => {
         if (form.phone && form.phone.length === 10) {
           await api.post('/auth/send-otp', { phone: form.phone, isLogin: isLogin });
           setStep(2);
-          showNotification("OTP sent successfully! (Check terminal for mock)");
+          setResendIn(30);
+          showNotification(`We sent a 6-digit code to +91 ${form.phone}.`);
         } else {
-          showNotification("Please enter a valid 10-digit phone number.", 'error');
+          showNotification("Enter a valid 10-digit mobile number.", 'error');
         }
       } else {
         const fullOtp = otp.join('');
@@ -105,15 +153,33 @@ const Auth = () => {
           });
         }
 
-        showNotification("Ritual Success! Welcome to Saundarya Shringar.");
+        showNotification("You're logged in. Welcome to Carewellmart!");
         const from = location.state?.from || '/';
         const forwardState = location.state?.formData ? { formData: location.state.formData } : null;
         setTimeout(() => navigate(from, { state: forwardState }), 1000);
       }
     } catch (err) {
-      showNotification(err.response?.data?.message || "Error processing request.", 'error');
+      // A number that isn't registered yet: switch to sign-up so the person can add their name.
+      if (step === 1 && isLogin && err.response?.status === 404) {
+        setIsLogin(false);
+        showNotification("This number isn't registered yet. Add your name to create an account.", 'error');
+      } else {
+        showNotification(err.response?.data?.message || "Something went wrong. Please try again.", 'error');
+      }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const resendOtp = async () => {
+    if (resendIn > 0) return;
+    try {
+      await api.post('/auth/send-otp', { phone: form.phone, isLogin: isLogin });
+      setResendIn(30);
+      setOtp(['', '', '', '', '', '']);
+      showNotification(`We sent a new code to +91 ${form.phone}.`);
+    } catch (err) {
+      showNotification(err.response?.data?.message || "Couldn't resend the code. Try again.", 'error');
     }
   };
 
@@ -190,335 +256,226 @@ const Auth = () => {
     }
   };
 
+  /* ---------------------------------------------------------------- */
+  /* Customer: phone + OTP                                             */
+  /* ---------------------------------------------------------------- */
   if (!isAdminPath) {
+    const otpComplete = otp.join('').length === 6;
     return (
-      <>
-        <div className="fixed inset-0 z-[999] w-full h-[100dvh] bg-[#5C2E3E] font-['Inter',_sans-serif] flex flex-col md:flex-row overflow-y-auto md:overflow-hidden !m-0 !p-0 select-none">
-
-          {/* LEFT PANEL (Makeup Image) */}
-          <div className="bg-[#FAF7F8] md:w-[45%] lg:w-[40%] flex flex-col relative z-10 
-            rounded-br-[2.5rem] lg:rounded-br-[8rem] 
-            lg:rounded-none lg:rounded-tr-[5rem] lg:rounded-br-[5rem]
-            px-6 pt-3 pb-6 md:pt-4 md:pb-10 min-h-[35vh] md:min-h-[50vh] transition-all shadow-xl shrink-0 overflow-hidden"
-          >
-            {/* Logo Section */}
-            <div className="flex items-center gap-3 mb-6 md:mb-8 md:px-6">
-              <img src="/logo.png" alt="Logo" className="h-4 md:h-10 w-auto logo-blend" />
-              <div className="flex flex-col leading-none">
-                <h2 className="text-[10px] md:text-lg font-black text-[#5C2E3E] uppercase tracking-[0.12em]" style={{ fontFamily: "'Cinzel Decorative', serif" }}>
-                  Saundarya
-                </h2>
-                <span className="text-[4px] md:text-[8px] text-[#5C2E3E]/70 font-bold uppercase tracking-[0.45em] mt-0.5" style={{ fontFamily: "'Cinzel', serif" }}>
-                  Shringar
-                </span>
-              </div>
-            </div>
-
-            <div className="flex-1 flex flex-col items-center justify-center relative px-4 text-center">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="relative mb-6"
-              >
-                <div className="w-28 h-28 md:w-56 md:h-56 lg:w-64 lg:h-64 rounded-[2rem] overflow-hidden shadow-2xl border-4 border-white bg-white/50">
-                  <img src={leftPanelImage} alt="Aesthetics" className="w-full h-full object-cover" key={isAdminPath ? 'admin' : 'user'} />
-                </div>
-                <div className="absolute -bottom-2 -right-2 w-8 h-8 md:w-12 md:h-12 bg-[#92B89D] text-white rounded-full flex items-center justify-center border-4 border-[#FAF7F8]">
-                  <FiCheckCircle className="w-4 h-4 md:w-5 md:h-5" />
-                </div>
-              </motion.div>
-              <h3 className="hidden md:block text-[#5C2E3E] font-black uppercase tracking-[0.3em] text-[10px] opacity-40">
-                {isLogin ? 'Verified Access Only' : 'Welcome to the Sanctuary'}
-              </h3>
-            </div>
-
-            <div className="absolute bottom-4 left-8">
-              <Link to="/" className="flex items-center gap-2 font-black text-[8px] uppercase tracking-widest text-[#5C2E3E] hover:text-[#5C2E3E]/70 transition-colors">
-                &larr; Back to sanctuary
-              </Link>
-            </div>
+      <div className="fixed inset-0 z-[999] bg-white overflow-y-auto lg:flex">
+        {/* Illustration panel */}
+        <div className="relative lg:w-1/2 lg:min-h-full bg-gradient-to-b from-[#E8F1FD] to-[#F3F7FD] flex flex-col items-center pt-[max(env(safe-area-inset-top),16px)] pb-16 lg:pb-0 lg:justify-center">
+          <Link to="/" className="absolute left-3 top-[max(env(safe-area-inset-top),12px)] w-11 h-11 rounded-full flex items-center justify-center text-ink hover:bg-white/70" aria-label="Back to store">
+            <FiArrowLeft size={22} />
+          </Link>
+          <div className="mt-14 lg:mt-0 w-full flex justify-center">
+            <HeroIllustration />
           </div>
+          <p className="hidden lg:block mt-10 max-w-sm text-center text-lg text-ink-soft">
+            Mobility aids, health monitors and home care essentials, delivered to your door.
+          </p>
+        </div>
 
-          {/* RIGHT PANEL (Form) */}
-          <div className="flex-1 flex flex-col justify-center px-8 md:px-12 lg:px-24 py-8 md:py-16 text-white min-h-[55vh] md:min-h-[50vh]">
-            <div className="w-full max-w-sm md:max-w-[340px]">
-              <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-                <div className="flex items-end justify-between mb-8">
-                  <h1 className="text-3xl md:text-5xl font-black text-white uppercase tracking-tighter leading-none" style={{ fontFamily: "'Outfit', sans-serif" }}>
-                    {isLogin ? 'Login' : 'Join'}
-                  </h1>
+        {/* Form panel */}
+        <div className="relative -mt-10 lg:mt-0 lg:w-1/2 rounded-t-[2rem] lg:rounded-none bg-white px-6 sm:px-10 pt-8 pb-[max(env(safe-area-inset-bottom),32px)] lg:flex lg:items-center lg:justify-center">
+          <div className="w-full max-w-md mx-auto">
+            {step === 1 ? (
+              <>
+                <h1 className="text-[34px] lg:text-[44px] font-extrabold text-ink leading-tight tracking-tight">Care, delivered.</h1>
+                <p className="mt-2 text-[17px] text-ink-muted">
+                  {isLogin ? 'Log in or sign up with your mobile number.' : 'Create your account with your mobile number.'}
+                </p>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={() => { setStep(1); setOtp(['', '', '', '', '', '']); }} className="-ml-1 mb-4 inline-flex items-center gap-1.5 text-[15px] font-bold text-primary">
+                  <FiArrowLeft size={18} /> Change number
+                </button>
+                <h1 className="text-[30px] lg:text-[38px] font-extrabold text-ink leading-tight tracking-tight">Enter the code</h1>
+                <p className="mt-2 text-[17px] text-ink-muted">We sent a 6-digit code to <span className="font-bold text-ink">+91 {form.phone}</span></p>
+              </>
+            )}
 
-                  <div className="flex gap-4">
-                    <button
-                      onClick={() => setIsLogin(true)}
-                      className={`text-[8px] md:text-[9px] font-black uppercase tracking-widest transition-all pb-1 relative ${isLogin ? 'text-[#92B89D]' : 'text-white/40 hover:text-white/70'}`}
-                    >
-                      Sign In
-                      {isLogin && <span className="absolute bottom-0 left-0 w-full h-[0.5px] bg-[#92B89D] rounded-full" />}
-                    </button>
-                    <button
-                      onClick={() => setIsLogin(false)}
-                      className={`text-[8px] md:text-[9px] font-black uppercase tracking-widest transition-all pb-1 relative ${!isLogin ? 'text-[#92B89D]' : 'text-white/40 hover:text-white/70'}`}
-                    >
-                      Create
-                      {!isLogin && <span className="absolute bottom-0 left-0 w-full h-[0.5px] bg-[#92B89D] rounded-full" />}
-                    </button>
+            <form onSubmit={handleCustomerSubmit} className="mt-8 space-y-5" noValidate>
+              {!isLogin && step === 1 && (
+                <div>
+                  <label htmlFor="auth-name" className="field-label">Full name</label>
+                  <div className="relative">
+                    <FiUser className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-faint" size={18} />
+                    <input
+                      id="auth-name"
+                      type="text"
+                      name="name"
+                      autoComplete="name"
+                      value={form.name}
+                      onChange={handleInputChange}
+                      required={!isLogin}
+                      placeholder="Your name"
+                      className="field h-14 pl-11 text-[17px]"
+                    />
                   </div>
                 </div>
+              )}
 
-                <p className="text-[9px] md:text-[10px] text-white/50 font-bold uppercase tracking-[0.3em] mb-8">
-                  {isLogin ? (step === 1 ? 'Access your radiant account' : `OTP sent to ${form.phone}`) : 'Create your sacred profile'}
-                </p>
-
-                <form onSubmit={handleCustomerSubmit} className="space-y-4">
-                  {!isLogin && step === 1 && (
-                    <div className="space-y-2">
-                      <label className="text-[8px] md:text-[9px] text-white/80 font-black uppercase tracking-widest ml-1">Full Name</label>
-                      <div className="relative">
-                        <FiUser className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
-                        <input
-                          type="text"
-                          name="name"
-                          value={form.name}
-                          onChange={handleInputChange}
-                          required={!isLogin}
-                          placeholder="Enter your name"
-                          className="w-full bg-white/5 border border-white/10 pl-10 pr-4 py-3.5 rounded-xl text-xs font-bold outline-none focus:bg-white/10 focus:border-white/30 transition-all text-white placeholder:text-white/20"
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {step === 1 ? (
-                    <div className="space-y-2">
-                      <label className="text-[8px] md:text-[9px] text-white/80 font-black uppercase tracking-widest ml-1">Phone Essence</label>
-                      <div className="relative">
-                        <FiPhone className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
-                        <input
-                          type="tel"
-                          inputMode="numeric"
-                          name="phone"
-                          value={form.phone}
-                          onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
-                          required
-                          maxLength={10}
-                          placeholder="10-digit mobile number"
-                          className="w-full bg-white/5 border border-white/10 pl-10 pr-4 py-3.5 rounded-xl text-xs font-bold outline-none focus:bg-white/10 focus:border-white/30 transition-all text-white placeholder:text-white/20"
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      <label className="text-[8px] md:text-[9px] text-white/80 font-black uppercase tracking-widest ml-1">Secret Key (OTP)</label>
-                      <div className="flex justify-between gap-2 md:gap-3">
-                        {otp.map((digit, index) => (
-                          <input
-                            key={index}
-                            id={`otp-${index}`}
-                            type="text"
-                            inputMode="numeric"
-                            autoComplete={index === 0 ? "one-time-code" : "off"}
-                            maxLength={1}
-                            value={digit}
-                            onChange={(e) => handleOtpChange(index, e.target.value)}
-                            onKeyDown={(e) => handleKeyDown(index, e)}
-                            className="w-full h-11 md:h-14 bg-white/5 border border-white/10 rounded-xl text-center text-lg md:text-xl font-bold focus:bg-white/10 focus:border-white/30 transition-all text-white outline-none"
-                          />
-                        ))}
-                      </div>
-                      <button type="button" onClick={() => { setStep(1); setOtp(['', '', '', '', '', '']); }} className="text-[8px] text-white/40 font-bold uppercase tracking-widest hover:text-white transition-colors ml-1 mt-2 underline underline-offset-4">Change Number</button>
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className={`w-full bg-white text-[#5C2E3E] py-4 rounded-xl text-[10px] font-black uppercase tracking-[0.3em] shadow-2xl hover:bg-white/90 active:scale-95 transition-all mt-4 disabled:opacity-50`}
-                  >
-                    {loading ? 'Processing...' : (step === 1 ? 'Send OTP' : 'Verify OTP')}
-                  </button>
-                </form>
-
-                <div className="mt-8 pt-8 border-t border-white/5 text-center">
-                  <p className="text-[8px] text-white/30 font-black uppercase tracking-widest flex items-center justify-center gap-2">
-                    Saundarya Secure Verified Access
+              {step === 1 ? (
+                <div>
+                  <label htmlFor="auth-phone" className="field-label">Mobile number</label>
+                  <div className="flex items-center h-14 rounded-2xl border-2 border-primary/70 bg-white focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10 transition">
+                    <span className="pl-4 pr-3 text-[17px] font-bold text-ink border-r border-line-strong">+91</span>
+                    <input
+                      id="auth-phone"
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      name="phone"
+                      value={form.phone}
+                      onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                      required
+                      maxLength={10}
+                      placeholder="Enter 10-digit number"
+                      className="flex-1 min-w-0 h-full bg-transparent px-3 text-[17px] text-ink placeholder:text-ink-faint outline-none"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <label htmlFor="otp-0" className="field-label">6-digit code</label>
+                  <div className="flex justify-between gap-2 sm:gap-3">
+                    {otp.map((digit, index) => (
+                      <input
+                        key={index}
+                        id={`otp-${index}`}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete={index === 0 ? "one-time-code" : "off"}
+                        aria-label={`Digit ${index + 1}`}
+                        maxLength={index === 0 ? 6 : 1}
+                        value={digit}
+                        onChange={(e) => handleOtpChange(index, e.target.value)}
+                        onKeyDown={(e) => handleKeyDown(index, e)}
+                        className="w-full min-w-0 h-14 lg:h-16 rounded-2xl border-2 border-line-strong bg-white text-center text-2xl font-bold text-ink outline-none focus:border-primary focus:ring-4 focus:ring-primary/10"
+                      />
+                    ))}
+                  </div>
+                  <p className="mt-3 text-[15px] text-ink-muted">
+                    Didn't get it?{' '}
+                    <button type="button" onClick={resendOtp} disabled={resendIn > 0} className="font-bold text-primary disabled:text-ink-faint">
+                      {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend code'}
+                    </button>
                   </p>
                 </div>
-              </motion.div>
-            </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading || (step === 1 ? form.phone.length !== 10 || (!isLogin && !form.name.trim()) : !otpComplete)}
+                className="btn-cta btn-lg w-full text-[17px]"
+              >
+                {loading ? 'Please wait…' : step === 1 ? 'Continue' : 'Verify and continue'}
+              </button>
+            </form>
+
+            {step === 1 && (
+              <p className="mt-5 text-center text-[15px] text-ink-muted">
+                {isLogin ? 'New to Carewellmart? ' : 'Already have an account? '}
+                <button type="button" onClick={() => setIsLogin(!isLogin)} className="font-bold text-primary">
+                  {isLogin ? 'Create an account' : 'Log in'}
+                </button>
+              </p>
+            )}
+
+            <p className="mt-8 text-center text-sm text-ink-muted leading-relaxed">
+              By continuing, you agree to our{' '}
+              <Link to="/terms-conditions" className="font-semibold text-primary">Terms of Use</Link> and{' '}
+              <Link to="/privacy-policy" className="font-semibold text-primary">Privacy Policy</Link>.
+            </p>
           </div>
         </div>
-        <AnimatePresence>
-          {notification && (
-            <motion.div
-              initial={{ opacity: 0, y: 50, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              className="fixed bottom-24 left-4 right-4 md:left-1/2 md:-translate-x-1/2 md:right-auto z-[1001] bg-white border-l-4 border-brand-gold shadow-2xl px-6 md:px-8 py-4 md:py-5 flex items-center gap-4 md:min-w-[400px]"
-            >
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center ${notification.type === 'error' ? 'bg-red-50 text-red-500' : 'bg-brand-pink/10 text-brand-pink'}`}>
-                {notification.type === 'error' ? '!' : <FiCheckCircle size={18} />}
-              </div>
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-brand-dark">{notification.type === 'error' ? 'Sanctuary Alert' : 'Ritual Success'}</p>
-                <p className="text-xs font-serif italic text-gray-500">{notification.msg}</p>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </>
+        <Notice notification={notification} />
+      </div>
     );
   }
 
+  /* ---------------------------------------------------------------- */
+  /* Admin: email + password                                           */
+  /* ---------------------------------------------------------------- */
   return (
-    <>
-      <div className="fixed inset-0 z-[999] w-full h-[100dvh] bg-[#5C2E3E] font-['Inter',_sans-serif] flex flex-col md:flex-row overflow-y-auto md:overflow-hidden !m-0 !p-0 select-none">
-
-        {/* 
-            TOP/LEFT PANEL (White background)
-          */}
-        <div className="bg-[#FAF7F8] md:w-[45%] lg:w-[40%] flex flex-col relative z-10 
-            rounded-br-[2.5rem] lg:rounded-br-[8rem] 
-            lg:rounded-none lg:rounded-tr-[5rem] lg:rounded-br-[5rem]
-            px-6 pt-3 pb-6 md:pt-4 md:pb-10 min-h-[35vh] md:min-h-[50vh] transition-all shadow-xl shrink-0"
-        >
-          {/* Header / Logo */}
-          <div className="flex items-center gap-3 mb-6 md:mb-8 md:px-6">
-            <img src="/logo.png" alt="Saundarya Shringar Logo" className="h-4 md:h-10 w-auto logo-blend" />
-            <div className="flex flex-col leading-none">
-              <h2 className="text-[10px] md:text-lg font-black text-[#5C2E3E] uppercase tracking-[0.12em]" style={{ fontFamily: "'Cinzel Decorative', serif" }}>
-                Saundarya
-              </h2>
-              <span className="text-[4px] md:text-[8px] text-[#5C2E3E]/70 font-bold uppercase tracking-[0.45em] mt-0.5" style={{ fontFamily: "'Cinzel', serif" }}>
-                Shringar
-              </span>
-            </div>
-          </div>
-
-          {/* Center Image Module */}
-          <div className="flex-1 flex flex-col items-center justify-center relative">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5 }}
-              className="relative inline-block"
-            >
-              <div className="w-24 h-24 md:w-56 md:h-56 lg:w-64 lg:h-64 rounded-2xl md:rounded-[2rem] overflow-hidden shadow-xl border-2 md:border-[3px] border-white bg-white/50">
-                <img src={leftPanelImage} alt="Brand Aesthetics" className="w-full h-full object-cover origin-center hover:scale-105 transition-transform duration-700" key={isAdminPath ? 'admin' : 'user'} />
-              </div>
-              <div className="absolute -bottom-1 -right-1 w-7 h-7 md:w-10 md:h-10 bg-[#92B89D] text-white rounded-full flex items-center justify-center shadow-md border-2 md:border-[3px] border-[#FAF7F8]">
-                <FiCheckCircle className="w-3 h-3 md:w-4 md:h-4" strokeWidth={3} />
-              </div>
-            </motion.div>
-          </div>
-
-          {/* Visit Site Footer */}
-          <div className="absolute bottom-3 left-6 md:absolute md:bottom-4 md:left-12">
-            <Link to="/" className="flex items-center gap-1.5 font-black text-[7px] md:text-[8px] uppercase tracking-widest text-[#5C2E3E] hover:text-brand-pink transition-colors">
-              <FiArrowUpRight size={10} className="opacity-70" /> Visit site
-            </Link>
-          </div>
+    <div className="fixed inset-0 z-[999] bg-surface overflow-y-auto flex">
+      <div className="hidden lg:flex lg:w-[44%] bg-gradient-to-br from-primary-deep via-primary-dark to-primary text-white flex-col justify-between p-12">
+        <div className="flex items-center gap-3">
+          <img src="/logo.png" alt="" className="w-12 h-12 object-contain bg-white rounded-2xl p-1" />
+          <span className="text-xl font-extrabold">Carewellmart Admin</span>
         </div>
+        <div>
+          <h2 className="text-[40px] font-extrabold leading-tight">Run your store<br />from one place.</h2>
+          <p className="mt-4 text-white/75 text-lg max-w-sm">Orders, products, customers, payments and support, all in the admin console.</p>
+        </div>
+        <p className="text-sm text-white/60">Authorised staff only</p>
+      </div>
 
-        {/* 
-            BOTTOM/RIGHT PANEL (Dark background)
-          */}
-        <div className="flex-1 flex flex-col justify-center px-8 md:px-12 lg:px-20 py-4 md:py-16 text-white min-h-[55vh] md:min-h-[50vh]">
-          <div className="w-full mx-auto max-w-sm md:max-w-[340px] lg:max-w-[360px]">
+      <div className="flex-1 flex items-center justify-center p-6">
+        <div className="w-full max-w-md">
+          <div className="lg:hidden flex items-center gap-3 mb-8">
+            <img src="/logo.png" alt="" className="w-12 h-12 object-contain" />
+            <span className="text-xl font-extrabold text-ink">Carewellmart Admin</span>
+          </div>
+          <div className="card p-6 sm:p-8 shadow-card">
+            <h1 className="text-[28px] font-extrabold text-ink">Log in</h1>
+            <p className="mt-1 text-[15px] text-ink-muted">Use your admin email and password.</p>
 
-            <motion.div
-              key="details"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-            >
-              <div className="flex items-end justify-between mb-4 md:mb-5">
-                <h1 className="text-2xl md:text-4xl font-bold tracking-tight text-white leading-none">
-                  Login
-                </h1>
-
-                <div className="flex gap-4">
-                  <button
-                    type="button"
-                    className="text-[8px] md:text-[8px] font-black uppercase tracking-widest transition-all pb-0.5 md:pb-1 relative text-[#92B89D]"
-                  >
-                    Sign In
-                    <span className="absolute bottom-0 left-0 w-full h-[1px] md:h-0.5 bg-[#92B89D] rounded-full" />
-                  </button>
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              <div>
+                <label htmlFor="admin-email" className="field-label">Email address</label>
+                <div className="relative">
+                  <FiMail className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-faint" size={18} />
+                  <input
+                    id="admin-email"
+                    type="email"
+                    name="email"
+                    autoComplete="username"
+                    value={form.email}
+                    onChange={handleInputChange}
+                    required
+                    placeholder="admin@company.com"
+                    className="field pl-11"
+                  />
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-3 md:space-y-3.5">
-
-                <div className="space-y-1 md:space-y-1">
-                  <label className="text-[8px] md:text-[9px] text-white/80 font-medium tracking-wide">Email Address</label>
-                  <div className="relative">
-                    <FiMail className="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 text-white/50 text-xs" />
-                    <input
-                      type="email"
-                      name="email"
-                      value={form.email}
-                      onChange={handleInputChange}
-                      required
-                      placeholder="admin@saundaryashringar.com"
-                      className="w-full bg-white/10 border border-white/5 pl-9 md:pl-10 pr-4 py-2 md:py-2.5 rounded-lg text-[10px] md:text-xs font-medium focus:bg-white/20 focus:border-white/20 outline-none transition-all text-white placeholder:text-white/30"
-                    />
-                  </div>
+              <div>
+                <label htmlFor="admin-password" className="field-label">Password</label>
+                <div className="relative">
+                  <FiLock className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-faint" size={18} />
+                  <input
+                    id="admin-password"
+                    type="password"
+                    name="password"
+                    autoComplete="current-password"
+                    value={form.password}
+                    onChange={handleInputChange}
+                    required
+                    placeholder="••••••••"
+                    className="field pl-11"
+                  />
                 </div>
+              </div>
 
-                <div className="space-y-1 md:space-y-1">
-                  <label className="text-[8px] md:text-[9px] text-white/80 font-medium tracking-wide">Password</label>
-                  <div className="relative">
-                    <FiLock className="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 text-white/50 text-xs" />
-                    <input
-                      type="password"
-                      name="password"
-                      value={form.password}
-                      onChange={handleInputChange}
-                      required
-                      placeholder="••••••••"
-                      className="w-full bg-white/10 border border-white/5 pl-9 md:pl-10 pr-4 py-2 md:py-2.5 rounded-lg text-[10px] md:text-xs font-medium focus:bg-white/20 focus:border-white/20 outline-none transition-all text-white placeholder:text-white/30"
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading || (!form.email || !form.password)}
-                  className="w-full bg-gradient-to-r from-[#82a88d] to-[#92B89D] text-white py-2.5 md:py-3 rounded-lg text-[9px] md:text-[10px] font-black uppercase tracking-[0.15em] text-center mt-3 md:mt-5 disabled:opacity-50 hover:brightness-110 transition-all shadow-lg active:scale-95"
-                >
-                  {loading ? 'Processing...' : 'Login to Portal'}
-                </button>
-              </form>
-            </motion.div>
-
-            <div className="mt-6 md:mt-10 text-center">
-              <p className="text-[5px] md:text-[6.5px] text-white/30 font-black uppercase tracking-[0.2em] flex items-center justify-center gap-1.5 md:gap-2">
-                &copy; Saundarya Module <span className="w-0.5 h-0.5 md:w-1 md:h-1 bg-white/20 rounded-full" /> Authorized Access
-              </p>
-            </div>
+              <button
+                type="submit"
+                disabled={loading || (!form.email || !form.password)}
+                className="btn-primary btn-md w-full !mt-6"
+              >
+                {loading ? 'Logging in…' : 'Log in to admin'}
+              </button>
+            </form>
           </div>
+          <Link to="/" className="mt-6 inline-flex items-center gap-1.5 text-[15px] font-semibold text-ink-muted hover:text-primary">
+            <FiArrowLeft size={16} /> Back to store
+          </Link>
         </div>
       </div>
-      <AnimatePresence>
-        {notification && (
-          <motion.div
-            initial={{ opacity: 0, y: 50, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            className="fixed bottom-24 left-4 right-4 md:left-1/2 md:-translate-x-1/2 md:right-auto z-[1001] bg-white border-l-4 border-brand-gold shadow-2xl px-6 md:px-8 py-4 md:py-5 flex items-center gap-4 md:min-w-[400px]"
-          >
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center ${notification.type === 'error' ? 'bg-red-50 text-red-500' : 'bg-brand-pink/10 text-brand-pink'}`}>
-              {notification.type === 'error' ? '!' : <FiCheckCircle size={18} />}
-            </div>
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-brand-dark">{notification.type === 'error' ? 'Sanctuary Alert' : 'Ritual Success'}</p>
-              <p className="text-xs font-serif italic text-gray-500">{notification.msg}</p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+      <Notice notification={notification} />
+    </div>
   );
 };
 

@@ -118,8 +118,9 @@ productSchema.pre('save', async function () {
         const base = this.isModified('price') && !this.isModified('basePrice') ? this.price : (this.basePrice || this.price);
 
         // 2. Normalize logic (All-Inclusive price: Round to nearest 100)
+        // No upper cap: medical equipment (wheelchairs, beds) costs well above ₹2,000.
         let normalized = Math.floor(base / 100) * 100;
-        normalized = Math.min(2000, Math.max(100, normalized));
+        normalized = Math.max(100, normalized);
 
         // 3. Set derived fields (Inclusive of GST & Shipping)
         this.basePrice = base;

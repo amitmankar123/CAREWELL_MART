@@ -36,24 +36,24 @@ const InvoiceTemplate = ({ order }) => {
   return (
     <div id="actual-pdf-invoice" className="w-[800px] h-[1131px] bg-white text-gray-800 p-6 font-sans relative overflow-hidden">
       {/* Outer Border */}
-      <div className="absolute inset-4 border border-[#C5A551]">
+      <div className="absolute inset-4 border border-[#C94A0C]">
         {/* Inner Border */}
-        <div className="absolute inset-1 border border-[#C5A551]">
+        <div className="absolute inset-1 border border-[#C94A0C]">
           {/* Corner Ornaments */}
-          <div className="absolute -top-1 -left-1 w-4 h-4 border-t-2 border-l-2 border-[#C5A551]"></div>
-          <div className="absolute -top-1 -right-1 w-4 h-4 border-t-2 border-r-2 border-[#C5A551]"></div>
-          <div className="absolute -bottom-1 -left-1 w-4 h-4 border-b-2 border-l-2 border-[#C5A551]"></div>
-          <div className="absolute -bottom-1 -right-1 w-4 h-4 border-b-2 border-r-2 border-[#C5A551]"></div>
-          <div className="absolute top-1 left-1 text-[#C5A551]">
+          <div className="absolute -top-1 -left-1 w-4 h-4 border-t-2 border-l-2 border-[#C94A0C]"></div>
+          <div className="absolute -top-1 -right-1 w-4 h-4 border-t-2 border-r-2 border-[#C94A0C]"></div>
+          <div className="absolute -bottom-1 -left-1 w-4 h-4 border-b-2 border-l-2 border-[#C94A0C]"></div>
+          <div className="absolute -bottom-1 -right-1 w-4 h-4 border-b-2 border-r-2 border-[#C94A0C]"></div>
+          <div className="absolute top-1 left-1 text-[#C94A0C]">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L9 9H2l5 5-2 7 7-4 7 4-2-7 5-5h-7z"/></svg>
           </div>
-          <div className="absolute top-1 right-1 text-[#C5A551]">
+          <div className="absolute top-1 right-1 text-[#C94A0C]">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L9 9H2l5 5-2 7 7-4 7 4-2-7 5-5h-7z"/></svg>
           </div>
-          <div className="absolute bottom-1 left-1 text-[#C5A551]">
+          <div className="absolute bottom-1 left-1 text-[#C94A0C]">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L9 9H2l5 5-2 7 7-4 7 4-2-7 5-5h-7z"/></svg>
           </div>
-          <div className="absolute bottom-1 right-1 text-[#C5A551]">
+          <div className="absolute bottom-1 right-1 text-[#C94A0C]">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L9 9H2l5 5-2 7 7-4 7 4-2-7 5-5h-7z"/></svg>
           </div>
 
@@ -62,21 +62,21 @@ const InvoiceTemplate = ({ order }) => {
             <div className="flex justify-between items-start mb-6">
               <div className="flex gap-4">
                 {/* Logo */}
-                <div className="w-28 h-28 border border-[#e0c48e] rounded-md overflow-hidden flex-shrink-0">
-                  <img src="/logo_s.jpg" onError={(e)=>{e.target.src="/logo_invoice.jpg"}} alt="Saundarya Shringar" className="w-full h-full object-cover" />
+                <div className="w-28 h-28 border border-[#F4A77F] rounded-md overflow-hidden flex-shrink-0">
+                  <img src="/logo_s.jpg" onError={(e)=>{e.target.src="/logo_invoice.jpg"}} alt="Carewellmart" className="w-full h-full object-cover" />
                 </div>
                 
                 <div className="flex flex-col justify-center pt-2">
-                  <h1 className="text-[26px] font-serif font-bold text-[#2b3a6b] leading-none mb-2">Saundarya Shringar Pvt Ltd</h1>
+                  <h1 className="text-[26px] font-serif font-bold text-[#2b3a6b] leading-none mb-2">Carewellmart Pvt Ltd</h1>
                   <div className="flex items-center gap-4 text-[10px] font-bold text-[#2b3a6b] mb-1">
                     <p>Pan No <span className="font-normal text-gray-500">ABSCS9405R</span></p>
                     <p>GSTIN <span className="font-normal text-gray-500">06ABSCS9405R1ZA</span></p>
                   </div>
                   <div className="flex items-center gap-4 text-[10px] text-gray-500 mb-1">
-                    <p className="flex items-center gap-1"><span className="text-[#d4af37]">📞</span> 9896472169</p>
-                    <p className="flex items-center gap-1"><span className="text-[#d4af37]">✉️</span> care@saundaryashringar.com, saundaryashringar02@gmail.com</p>
+                    <p className="flex items-center gap-1"><span className="text-[#C94A0C]">📞</span> 9896472169</p>
+                    <p className="flex items-center gap-1"><span className="text-[#C94A0C]">✉️</span> care@saundaryashringar.com, saundaryashringar02@gmail.com</p>
                   </div>
-                  <p className="text-[10px] text-gray-500 flex items-center gap-1 mb-1.5"><span className="text-[#d4af37]">📍</span> LAJPAT NAGAR NEAR RADHA, SWAMIBHAWAN, Fatehabad, Haryana, 125050</p>
+                  <p className="text-[10px] text-gray-500 flex items-center gap-1 mb-1.5"><span className="text-[#C94A0C]">📍</span> LAJPAT NAGAR NEAR RADHA, SWAMIBHAWAN, Fatehabad, Haryana, 125050</p>
                   <div className="flex items-center gap-4 text-[10px] text-[#2b3a6b] font-bold">
                     <p>Website: <span className="font-normal text-gray-500">www.saundaryashringar.com</span></p>
                     <p>Phone Number: <span className="font-normal text-gray-500">01667 454631</span></p>
@@ -91,7 +91,7 @@ const InvoiceTemplate = ({ order }) => {
             </div>
           </div>
 
-          <div className="border-t border-[#C5A551]"></div>
+          <div className="border-t border-[#C94A0C]"></div>
 
           {/* Invoice Info */}
           <div className="flex px-6 py-3">
@@ -105,7 +105,7 @@ const InvoiceTemplate = ({ order }) => {
             </div>
           </div>
 
-          <div className="border-t border-[#C5A551]"></div>
+          <div className="border-t border-[#C94A0C]"></div>
 
           {/* Address Details */}
           <div className="grid grid-cols-2 px-6 py-4">
@@ -117,7 +117,7 @@ const InvoiceTemplate = ({ order }) => {
               <p className="text-[11px] text-[#2b3a6b] font-bold mb-0.5">Mobile <span className="font-normal text-gray-600">{phone}</span></p>
               <p className="text-[11px] text-[#2b3a6b] font-bold">Place of Supply <span className="font-normal text-gray-600">{state}</span></p>
             </div>
-            <div className="border-l border-[#C5A551] pl-6">
+            <div className="border-l border-[#C94A0C] pl-6">
               <h3 className="text-[13px] font-bold text-[#2b3a6b] mb-2">Ship To</h3>
               <p className="text-[11px] font-bold text-gray-700 mb-1">MS .{customerName}</p>
               <p className="text-[11px] text-gray-600 leading-tight mb-0.5">{addressLine1}</p>
@@ -126,10 +126,10 @@ const InvoiceTemplate = ({ order }) => {
           </div>
 
           {/* Items Table */}
-          <div className="min-h-[250px] flex flex-col border-t border-[#C5A551]">
+          <div className="min-h-[250px] flex flex-col border-t border-[#C94A0C]">
             <table className="w-full text-left border-collapse text-[11px]">
               <thead>
-                <tr className="bg-[#F8F1E5] border-b border-gray-100">
+                <tr className="bg-[#F3F5F9] border-b border-gray-100">
                   <th className="py-2 px-4 font-bold text-[#2b3a6b] w-10">No</th>
                   <th className="py-2 px-2 font-bold text-[#2b3a6b]">Items</th>
                   <th className="py-2 px-2 font-bold text-[#2b3a6b] text-center w-24">HSN No.</th>
@@ -172,7 +172,7 @@ const InvoiceTemplate = ({ order }) => {
           </div>
 
           {/* Subtotal Footer */}
-          <div className="bg-[#F8F1E5] flex py-2 border-y border-[#C5A551]">
+          <div className="bg-[#F3F5F9] flex py-2 border-y border-[#C94A0C]">
               <div className="w-10"></div>
               <div className="font-bold text-[#2b3a6b] flex-1 text-[11px] px-2">SUBTOTAL</div>
               <div className="w-24"></div>
@@ -205,7 +205,7 @@ const InvoiceTemplate = ({ order }) => {
                   <h4 className="text-[11px] font-bold text-[#2b3a6b] mb-2">Bank Details</h4>
                   <div className="grid grid-cols-[80px_1fr] gap-y-1 text-[10px]">
                       <span className="font-bold text-[#2b3a6b]">Name</span>
-                      <span className="text-gray-600 uppercase">SAUNDARYA SHRINGAR PRIVATE LIMITED</span>
+                      <span className="text-gray-600 uppercase">CAREWELLMART PRIVATE LIMITED</span>
                       
                       <span className="font-bold text-[#2b3a6b]">IFSC</span>
                       <span className="text-gray-600 uppercase">CLBL0000191</span>
@@ -232,7 +232,7 @@ const InvoiceTemplate = ({ order }) => {
                   </div>
               </div>
 
-              <div className="border-t border-[#C5A551] mb-4"></div>
+              <div className="border-t border-[#C94A0C] mb-4"></div>
 
               <div className="flex justify-between text-[12px] font-bold text-[#2b3a6b] mb-4">
                   <span>Total Amount</span>
@@ -255,14 +255,14 @@ const InvoiceTemplate = ({ order }) => {
                   <p className="text-[11px] text-gray-600 capitalize">{numberToWords(totalAmount)}</p>
               </div>
 
-              <div className="mt-auto border border-[#C5A551] rounded-lg p-3 flex flex-col items-center justify-center text-center relative h-24">
+              <div className="mt-auto border border-[#C94A0C] rounded-lg p-3 flex flex-col items-center justify-center text-center relative h-24">
                   {/* Signature graphic placeholder */}
                   <img src="/admin_logo.png" className="h-10 w-auto object-contain opacity-70 absolute" alt="stamp" />
                   <div className="absolute font-signature text-xl text-[#2b3a6b] mt-2 opacity-90" style={{ fontFamily: "'Dancing Script', cursive" }}>
                       Sunil Kumar
                   </div>
                   <p className="text-[11px] font-bold text-[#2b3a6b] mt-10">Signature</p>
-                  <p className="text-[9px] text-gray-500">Saundarya Shringar Pvt Ltd</p>
+                  <p className="text-[9px] text-gray-500">Carewellmart Pvt Ltd</p>
               </div>
             </div>
           </div>

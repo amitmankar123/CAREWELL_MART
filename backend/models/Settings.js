@@ -46,6 +46,10 @@ const settingsSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
+    isDeekpayEnabled: {
+        type: Boolean,
+        default: false
+    },
     codCharge: {
         type: Number,
         default: 0

@@ -198,7 +198,7 @@ const AdminCoupons = () => {
                         <form onSubmit={handleAdd} className="space-y-4 font-sans">
                             <div className="space-y-1.5">
                                 <label className="text-[8px] font-black text-brand-dark/50 uppercase tracking-widest ml-1">Promo Code String</label>
-                                <input type="text" placeholder="e.g. SAUNDARYA10" className="w-full bg-gray-50 border border-gray-100 p-2.5 rounded-lg text-[10px] font-black uppercase tracking-wider outline-none focus:border-brand-pink/30 focus:bg-white transition-all shadow-inner" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} required />
+                                <input type="text" placeholder="e.g. CAREWELL10" className="w-full bg-gray-50 border border-gray-100 p-2.5 rounded-lg text-[10px] font-black uppercase tracking-wider outline-none focus:border-brand-pink/30 focus:bg-white transition-all shadow-inner" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} required />
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">

@@ -12,9 +12,17 @@ const getFrontendUrl = (req) => {
     // get redirected to a dead http://localhost:5173 link instead of the live site.
     const host = req?.get('host') || '';
     const isLocalRequest = host.includes('localhost') || host.includes('127.0.0.1');
-    // Canonical host is www: Airpay only whitelists www.saundaryashringar.com and
-    // rejects the apex with "Invalid Domain", so checkout must stay on www throughout.
-    if (process.env.NODE_ENV === 'production' || !isLocalRequest) return 'https://www.saundaryashringar.com';
+    if (process.env.NODE_ENV === 'production' || !isLocalRequest) {
+        // Live site = the first non-localhost origin in FRONTEND_URL (the same list CORS uses).
+        // Put the canonical host first (e.g. https://www.carewellmart.com) - gateways may
+        // whitelist only that exact domain.
+        const liveUrl = (process.env.FRONTEND_URL || '')
+            .split(',')
+            .map(u => u.trim().replace(/\/+$/, ''))
+            .find(u => u && !/localhost|127\.0\.0\.1/.test(u));
+        if (liveUrl) return liveUrl;
+        console.error('FRONTEND_URL has no live (non-localhost) domain - payment redirects will go to localhost. Set it in .env.');
+    }
     return process.env.LOCAL_FRONTEND_URL || 'http://localhost:5173';
 };
 
@@ -183,7 +191,7 @@ exports.initiatePayuPayment = async (req, res, next) => {
         const firstname = (orderDetails.shippingAddress?.name || req.user.name || 'User').split(' ')[0];
         const email = orderDetails.shippingAddress?.email || req.user.email;
         const phone = orderDetails.shippingAddress?.phone || req.user.phone || '9999999999';
-        const productinfo = 'Saundarya Shringar Order';
+        const productinfo = 'Carewellmart Order';
 
         // Create Pending Order in DB
         const newOrder = await Order.create({
@@ -976,13 +984,48 @@ exports.airpayCallback = async (req, res, next) => {
     }
 };
 
+// PhonePe PG V2 config, all from .env:
+// PHONEPE_MERCHANT_ID, PHONEPE_CLIENT_ID, PHONEPE_CLIENT_SECRET, PHONEPE_CLIENT_VERSION,
+// PHONEPE_ENV (SANDBOX | PROD), API_BASE_URL (optional, defaults per env)
+const getPhonePeConfig = () => {
+    const isProd = ['PROD', 'PRODUCTION'].includes((process.env.PHONEPE_ENV || '').toUpperCase());
+    const base = (process.env.API_BASE_URL || (isProd ? 'https://api.phonepe.com' : 'https://api-preprod.phonepe.com')).replace(/\/+$/, '');
+    const cfg = {
+        merchantId: process.env.PHONEPE_MERCHANT_ID,
+        clientId: process.env.PHONEPE_CLIENT_ID,
+        clientSecret: process.env.PHONEPE_CLIENT_SECRET || process.env.PHONEPE_SALT_KEY,
+        clientVersion: process.env.PHONEPE_CLIENT_VERSION || '1',
+        authHost: isProd ? `${base}/apis/identity-manager/v1/oauth/token` : `${base}/apis/pg-sandbox/v1/oauth/token`,
+        payHost: isProd ? `${base}/apis/pg/checkout/v2/pay` : `${base}/apis/pg-sandbox/checkout/v2/pay`,
+        statusHost: isProd ? `${base}/apis/pg/checkout/v2/order` : `${base}/apis/pg-sandbox/checkout/v2/order`,
+    };
+    if (!cfg.merchantId || !cfg.clientId || !cfg.clientSecret) {
+        throw new Error('PhonePe credentials (PHONEPE_MERCHANT_ID / PHONEPE_CLIENT_ID / PHONEPE_CLIENT_SECRET) are missing in Environment Variables (.env)');
+    }
+    return cfg;
+};
+
+const getPhonePeAccessToken = async (cfg) => {
+    const axios = require('axios');
+    const authResponse = await axios.post(cfg.authHost, new URLSearchParams({
+        client_id: cfg.clientId,
+        client_secret: cfg.clientSecret,
+        client_version: cfg.clientVersion,
+        grant_type: 'client_credentials'
+    }), { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    return authResponse.data.access_token;
+};
+exports.getPhonePeConfig = getPhonePeConfig;
+exports.getPhonePeAccessToken = getPhonePeAccessToken;
+
 // Customer: Initiate PhonePe Payment (PG V2)
 exports.initiatePhonePePayment = async (req, res, next) => {
     try {
         const { orderDetails } = req.body;
         if (!orderDetails) return res.status(400).json({ status: 'error', message: 'Missing order details' });
 
-        const clientId = process.env.PHONEPE_CLIENT_ID;
+        // Fail before creating an order if PhonePe isn't configured
+        const cfg = getPhonePeConfig();
 
         // Prices, discount and total are recomputed from the database; the client's
         // figures are ignored so a tampered cart cannot set its own price.
@@ -993,13 +1036,6 @@ exports.initiatePhonePePayment = async (req, res, next) => {
             claimedTotal: orderDetails.totalAmount,
             context: 'phonepe'
         });
-        const clientSecret = process.env.PHONEPE_SALT_KEY; // Mapped client secret here
-        const merchantId = process.env.PHONEPE_MERCHANT_ID;
-        const isProd = process.env.PHONEPE_ENV === 'PROD';
-
-        const authHost = isProd ? "https://api.phonepe.com/apis/identity-manager/v1/oauth/token" : "https://api-preprod.phonepe.com/apis/pg-sandbox/v1/oauth/token";
-        const payHost = isProd ? "https://api.phonepe.com/apis/pg/checkout/v2/pay" : "https://api-preprod.phonepe.com/apis/pg-sandbox/checkout/v2/pay";
-
         const crypto = require('crypto');
 
         const axios = require('axios');
@@ -1026,29 +1062,18 @@ exports.initiatePhonePePayment = async (req, res, next) => {
         const callbackUrl = `${getBackendOrigin(req)}${req.baseUrl}/phonepe/callback`;
 
         // 1. Get OAuth Token
-        const authData = new URLSearchParams({
-            client_id: clientId,
-            client_secret: clientSecret,
-            client_version: '1',
-            grant_type: 'client_credentials'
-        });
-
-        const authResponse = await axios.post(authHost, authData, {
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-        });
-
-        const accessToken = authResponse.data.access_token;
+        const accessToken = await getPhonePeAccessToken(cfg);
 
         // 2. Initiate Payment
         const payload = {
-            merchantId: merchantId,
+            merchantId: cfg.merchantId,
             merchantOrderId: transactionId,
             merchantUserId: req.user._id.toString(),
             mobileNumber: orderDetails.shippingAddress?.phone || req.user?.phone || '9999999999',
             amount: amount,
             paymentFlow: {
                 type: "PG_CHECKOUT",
-                message: "Saundarya Shringar Order",
+                message: "Carewellmart Order",
                 merchantUrls: {
                     redirectUrl: callbackUrl,
                     serverCallbackUrl: callbackUrl
@@ -1056,7 +1081,7 @@ exports.initiatePhonePePayment = async (req, res, next) => {
             }
         };
 
-        const response = await axios.post(payHost, payload, {
+        const response = await axios.post(cfg.payHost, payload, {
             headers: {
                 'Content-Type': 'application/json',
                 'Authorization': `O-Bearer ${accessToken}`
@@ -1107,29 +1132,13 @@ exports.phonepeCallback = async (req, res, next) => {
         const notificationService = require('../utils/notificationService');
         const axios = require('axios');
 
-        const clientId = process.env.PHONEPE_CLIENT_ID;
-        const clientSecret = process.env.PHONEPE_SALT_KEY;
-        const merchantIdEnv = process.env.PHONEPE_MERCHANT_ID;
-        const isProd = process.env.PHONEPE_ENV === 'PROD';
-
-        const authHost = isProd ? "https://api.phonepe.com/apis/identity-manager/v1/oauth/token" : "https://api-preprod.phonepe.com/apis/pg-sandbox/v1/oauth/token";
-        const statusHost = isProd ? "https://api.phonepe.com/apis/pg/checkout/v2/order" : "https://api-preprod.phonepe.com/apis/pg-sandbox/checkout/v2/order";
+        const cfg = getPhonePeConfig();
 
         // 1. Get OAuth Token for Status API
-        const authData = new URLSearchParams({
-            client_id: clientId,
-            client_secret: clientSecret,
-            client_version: '1',
-            grant_type: 'client_credentials'
-        });
-
-        const authResponse = await axios.post(authHost, authData, {
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-        });
-        const accessToken = authResponse.data.access_token;
+        const accessToken = await getPhonePeAccessToken(cfg);
 
         // 2. Check Status
-        const response = await axios.get(`${statusHost}/${txId}/status`, {
+        const response = await axios.get(`${cfg.statusHost}/${txId}/status`, {
             headers: {
                 'Authorization': `O-Bearer ${accessToken}`
             }
@@ -1247,7 +1256,7 @@ exports.initiateHdfcPayment = async (req, res, next) => {
             payment_page_client_id: paymentPageClientId,
             action: 'paymentPage',
             return_url: returnUrl,
-            description: 'Saundarya Shringar Order'
+            description: 'Carewellmart Order'
         };
 
         const sessionResponse = await axios.post(`${baseUrl}/session`, payload, {

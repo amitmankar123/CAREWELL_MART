@@ -66,7 +66,7 @@ const AdminReturns = () => {
                 animate={{ scale: 1, y: 0 }}
                 className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden"
             >
-                <div className="bg-[#5C2E3E] px-6 py-4 flex justify-between items-center text-white">
+                <div className="bg-[#0A3D91] px-6 py-4 flex justify-between items-center text-white">
                     <h3 className="text-xs font-black uppercase tracking-widest">Bank Ritual Details</h3>
                     <button onClick={onClose}><FiX size={20} /></button>
                 </div>
@@ -76,11 +76,11 @@ const AdminReturns = () => {
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest mb-1">Account Name</p>
-                                    <p className="text-[11px] font-bold text-[#5C2E3E]">{order.refundAccountDetails.accountName}</p>
+                                    <p className="text-[11px] font-bold text-[#0A3D91]">{order.refundAccountDetails.accountName}</p>
                                 </div>
                                 <div>
                                     <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest mb-1">Bank Name</p>
-                                    <p className="text-[11px] font-bold text-[#5C2E3E]">{order.refundAccountDetails.bankName}</p>
+                                    <p className="text-[11px] font-bold text-[#0A3D91]">{order.refundAccountDetails.bankName}</p>
                                 </div>
                                 <div>
                                     <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest mb-1">Account Number</p>
@@ -127,10 +127,10 @@ const AdminReturns = () => {
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                 <div>
-                    <h1 className="text-3xl lg:text-4xl font-serif text-[#5C2E3E] font-black uppercase tracking-tighter flex items-center gap-3">
+                    <h1 className="text-3xl lg:text-4xl font-serif text-[#0A3D91] font-black uppercase tracking-tighter flex items-center gap-3">
                         <FiRotateCcw className="text-brand-pink" /> RMA <span className="text-brand-gold italic">Centre</span>
                     </h1>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-[#5C2E3E]/40 mt-2">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-[#0A3D91]/40 mt-2">
                         Process Returns, Refunds & Replacements comprehensively
                     </p>
                 </div>
@@ -146,7 +146,7 @@ const AdminReturns = () => {
                             className="w-full bg-white border border-gray-100 pl-10 pr-4 py-2.5 text-[10px] font-bold uppercase tracking-widest outline-none focus:border-brand-pink transition-colors h-10 shadow-sm"
                         />
                     </div>
-                    <button onClick={fetchRequests} className="h-10 px-4 bg-[#5C2E3E] text-white flex items-center justify-center hover:bg-brand-pink transition-colors shadow-md">
+                    <button onClick={fetchRequests} className="h-10 px-4 bg-[#0A3D91] text-white flex items-center justify-center hover:bg-brand-pink transition-colors shadow-md">
                         <FiRefreshCw size={14} className={loading ? 'animate-spin' : ''} />
                     </button>
                 </div>
@@ -184,7 +184,7 @@ const AdminReturns = () => {
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="bg-[#FDFCFB] border-b border-gray-100">
+                                <tr className="bg-[#F3F5F9] border-b border-gray-100">
                                     <th className="px-6 py-4 text-[9px] font-black uppercase tracking-widest text-gray-400">Order ID</th>
                                     <th className="px-6 py-4 text-[9px] font-black uppercase tracking-widest text-gray-400">Customer</th>
                                     <th className="px-6 py-4 text-[9px] font-black uppercase tracking-widest text-gray-400">Issue Details</th>
@@ -204,7 +204,7 @@ const AdminReturns = () => {
                                             className={`group transition-colors ${order.returnStatus?.includes('Requested') ? 'bg-orange-50/50 hover:bg-orange-50' : 'hover:bg-gray-50'}`}
                                         >
                                             <td className="px-6 py-4">
-                                                <span className="text-[10px] font-black text-[#5C2E3E] tracking-widest uppercase">{order.orderId}</span>
+                                                <span className="text-[10px] font-black text-[#0A3D91] tracking-widest uppercase">{order.orderId}</span>
                                             </td>
                                             <td className="px-6 py-4">
                                                 <div className="flex flex-col">

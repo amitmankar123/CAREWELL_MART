@@ -83,7 +83,7 @@ const AdminOrders = () => {
         <div className="flex justify-between items-center">
           <button
             onClick={() => { setSelectedOrder(null); setTrackingInput(''); }}
-            className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-[#5C2E3E] hover:text-brand-pink transition-all"
+            className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-[#0A3D91] hover:text-brand-pink transition-all"
           >
             <FiArrowLeft size={10} /> Back to Logs
           </button>
@@ -105,7 +105,7 @@ const AdminOrders = () => {
                   <h2 className="text-xl font-serif font-black text-brand-dark leading-tight mb-1 uppercase tracking-tighter">{selectedOrder.orderId}</h2>
                   <p className="text-[9px] text-gray-400 font-bold uppercase tracking-[0.1em]">{new Date(selectedOrder.createdAt).toLocaleDateString()} • {selectedOrder.status}</p>
                   {/* For PDF Visibility */}
-                  <div className="mt-2 text-[10px] text-[#5C2E3E] font-black uppercase tracking-tight leading-normal">
+                  <div className="mt-2 text-[10px] text-[#0A3D91] font-black uppercase tracking-tight leading-normal">
                     <p>{selectedOrder.user?.name || selectedOrder.shippingAddress?.name || 'Valued Patron'}</p>
                     <p className="text-[8px] font-bold text-brand-pink lowercase tracking-normal">{selectedOrder.user?.email || 'Identity Confirmed'}</p>
                   </div>

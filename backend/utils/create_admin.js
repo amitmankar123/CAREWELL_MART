@@ -5,12 +5,18 @@ const User = require('../models/User');
 
 const createAdmin = async () => {
     try {
+        // Admin details come from .env: ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME
+        const email = process.env.ADMIN_EMAIL;
+        const password = process.env.ADMIN_PASSWORD;
+        const name = process.env.ADMIN_NAME || 'Carewellmart Admin';
+        if (!email || !password) {
+            console.error('Set ADMIN_EMAIL and ADMIN_PASSWORD in backend/.env first.');
+            process.exit(1);
+        }
+
         await mongoose.connect(process.env.MONGODB_URI);
         console.log('Connected to MongoDB.');
 
-        const email = 'customercare@saundaryashrinagar.com';
-        const password = '1234';
-        const name = 'Saundarya Admin';
         const role = 'admin';
 
         // Check if admin already exists

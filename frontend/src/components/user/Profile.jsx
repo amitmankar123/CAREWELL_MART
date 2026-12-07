@@ -1,8 +1,41 @@
 import React, { useState, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { FiUser, FiPhone, FiMail, FiMapPin, FiShoppingBag, FiHeart, FiLogOut, FiEdit2, FiMessageSquare, FiCheckCircle } from 'react-icons/fi';
+import {
+  FiPackage, FiHeart, FiTag, FiHelpCircle, FiMapPin, FiCreditCard, FiTruck, FiType,
+  FiFileText, FiInfo, FiPhone, FiBookOpen, FiLogOut, FiEdit2, FiCheckCircle, FiChevronRight
+} from 'react-icons/fi';
 import api from '../../utils/api';
+import { Sheet, Spinner, formatINR } from './app/ui';
+
+const Row = ({ icon: Icon, label, value, to, onClick, right }) => {
+  const inner = (
+    <>
+      <Icon className="text-ink-soft shrink-0" size={22} />
+      <span className="flex-1 min-w-0">
+        <span className="block text-base text-ink">{label}</span>
+        {value && <span className="block text-sm text-ink-muted truncate">{value}</span>}
+      </span>
+      {right ?? <FiChevronRight className="text-ink-faint shrink-0" size={20} />}
+    </>
+  );
+  const cls = 'w-full flex items-center gap-4 px-4 lg:px-5 py-4 text-left hover:bg-surface transition-colors';
+  if (to) return <Link to={to} className={cls}>{inner}</Link>;
+  return <button type="button" onClick={onClick} className={cls}>{inner}</button>;
+};
+
+const Toggle = ({ checked, onChange, label }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={label}
+    onClick={(e) => { e.stopPropagation(); onChange(!checked); }}
+    className={`relative w-14 h-8 shrink-0 rounded-full transition-colors ${checked ? 'bg-primary' : 'bg-line-strong'}`}
+  >
+    <span className={`absolute top-1 left-1 w-6 h-6 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-6' : ''}`} />
+  </button>
+);
 
 const Profile = () => {
   const { user, setUser, isAuthenticated, isAuthLoading, logout, wishlistCount } = useShop();
@@ -14,7 +47,12 @@ const Profile = () => {
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [isEditingAddress, setIsEditingAddress] = useState(false);
   const [isEditingBank, setIsEditingBank] = useState(false);
+  const [isPoliciesOpen, setIsPoliciesOpen] = useState(false);
   const [totalOrders, setTotalOrders] = useState(0);
+  const [saveError, setSaveError] = useState('');
+  const [largerText, setLargerText] = useState(() => {
+    try { return localStorage.getItem('cwm_larger_text') === '1'; } catch (e) { return false; }
+  });
   const [editForm, setEditForm] = useState({
     name: user?.name || '',
     email: user?.email || '',
@@ -58,13 +96,12 @@ const Profile = () => {
     }
   }, [isAuthenticated, isAuthLoading, navigate, user, paidOrderId]);
 
-  if (isAuthLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FDFCFB]">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#5C2E3E]"></div>
-      </div>
-    );
-  }
+  useEffect(() => {
+    document.documentElement.classList.toggle('text-larger', largerText);
+    try { localStorage.setItem('cwm_larger_text', largerText ? '1' : '0'); } catch (e) { /* ignore */ }
+  }, [largerText]);
+
+  if (isAuthLoading) return <Spinner className="min-h-[60vh]" />;
 
   if (!user) return null;
 
@@ -74,14 +111,15 @@ const Profile = () => {
   };
 
   const handleSave = async (section) => {
+    setSaveError('');
     if (section === 'profile') {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!editForm.email || !emailRegex.test(editForm.email)) {
-        alert("Please enter a valid email address.");
+        setSaveError("Enter a valid email address.");
         return;
       }
     }
-    
+
     try {
       const res = await api.patch('/users/update-me', editForm);
       setUser(res.data.data.user);
@@ -89,324 +127,207 @@ const Profile = () => {
       if (section === 'address') setIsEditingAddress(false);
       if (section === 'bank') setIsEditingBank(false);
     } catch (err) {
-      alert("Failed to update profile: " + (err.response?.data?.message || err.message));
+      setSaveError("Couldn't save your changes: " + (err.response?.data?.message || err.message));
     }
   };
 
-  return (
-    <div className="min-h-screen bg-[#FDFCFB] pt-4 md:pt-8 pb-12">
-      <div className="container mx-auto px-4 max-w-4xl">
-        {paymentSuccess && (
-          <div className="mb-6 rounded-xl border border-green-200 bg-green-50 px-5 py-4 text-green-800">
-            <div className="flex items-center gap-3">
-              <FiCheckCircle className="shrink-0" size={22} />
-              <p className="text-base font-bold">Payment Successful</p>
-            </div>
+  const closeSheets = () => {
+    setIsEditingProfile(false); setIsEditingAddress(false); setIsEditingBank(false); setSaveError('');
+  };
 
-            <dl className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-sm">
-              <div className="flex justify-between sm:block">
-                <dt className="text-green-700/70 font-medium">Order Number</dt>
-                <dd className="font-black tracking-wide">
-                  {paidOrder?.orderId || paidOrderId || '—'}
-                </dd>
+  const initials = (user.name || 'U').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
+  const displayName = user.name && user.name !== 'Valued Customer' ? user.name : 'Add your name';
+  const maskedPhone = user.phone ? `+91 ${user.phone.slice(0, 2)}XXX XXX${user.phone.slice(-2)}` : '';
+
+  const tiles = [
+    { to: '/orders', label: 'Orders', icon: FiPackage, meta: totalOrders ? `${totalOrders}` : null },
+    { to: '/wishlist', label: 'Wishlist', icon: FiHeart, meta: wishlistCount ? `${wishlistCount}` : null },
+    { to: '/shop?offers=true', label: 'Offers', icon: FiTag },
+    { to: '/support', label: 'Help centre', icon: FiHelpCircle },
+  ];
+
+  const policies = [
+    { to: '/return-policy', label: 'Returns & replacements' },
+    { to: '/shipping-policy', label: 'Shipping' },
+    { to: '/cancellation-policy', label: 'Cancellations' },
+    { to: '/privacy-policy', label: 'Privacy policy' },
+    { to: '/terms-conditions', label: 'Terms of use' },
+  ];
+
+  const bankSummary = user.bankDetails?.accountNumber
+    ? `${user.bankDetails.bankName || 'Bank'} •••• ${user.bankDetails.accountNumber.slice(-4)}`
+    : 'Used for refunds on returns';
+
+  return (
+    <div className="bg-white min-h-screen">
+      <div className="app-container max-w-5xl pt-6 lg:pt-10 pb-8">
+        {paymentSuccess && (
+          <div className="mb-6 rounded-2xl bg-ok-soft p-5" role="status">
+            <p className="flex items-center gap-2 text-lg font-extrabold text-ok"><FiCheckCircle size={22} /> Payment successful</p>
+            <dl className="mt-3 grid grid-cols-2 gap-4 text-[15px]">
+              <div>
+                <dt className="text-ink-muted">Order number</dt>
+                <dd className="font-bold text-ink">{paidOrder?.orderId || paidOrderId || '—'}</dd>
               </div>
-              <div className="flex justify-between sm:block">
-                <dt className="text-green-700/70 font-medium">Amount Paid</dt>
-                <dd className="font-black tracking-wide">
-                  {paidOrder ? `₹${paidOrder.totalAmount}` : '—'}
-                </dd>
+              <div>
+                <dt className="text-ink-muted">Amount paid</dt>
+                <dd className="font-bold text-ink">{paidOrder ? formatINR(paidOrder.totalAmount) : '—'}</dd>
               </div>
             </dl>
-
-            <p className="mt-3 text-sm">
-              Your order has been placed successfully.{' '}
-              <Link to="/orders" className="font-bold underline underline-offset-2">
-                View your orders
-              </Link>
-            </p>
+            <Link to="/orders" className="mt-4 btn-primary btn-sm">View your orders</Link>
           </div>
         )}
-        <h1 className="text-2xl md:text-3xl font-serif font-black text-[#5C2E3E] uppercase tracking-tighter mb-4 border-b border-gray-100 pb-2">
-          Your <span className="text-brand-pink italic">Sanctuary</span>
-        </h1>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Main User Card */}
-          <div className="md:col-span-1 space-y-4">
-            <div className="bg-white rounded-[1.5rem] p-6 text-center border border-gray-100 shadow-lg relative overflow-hidden group">
-              <div className="absolute top-0 inset-x-0 h-24 bg-brand-pink/10 -z-10 group-hover:bg-brand-pink/20 transition-colors"></div>
-
-              <div className="w-20 h-20 bg-white rounded-full border-4 border-white shadow-md mx-auto mb-3 flex items-center justify-center relative">
-                <div className="absolute inset-0 bg-[#5C2E3E] rounded-full flex items-center justify-center">
-                  <span className="text-2xl font-serif text-brand-gold italic">
-                    {editForm.name ? editForm.name.charAt(0).toUpperCase() : 'U'}
-                  </span>
-                </div>
-                {!isEditingProfile && (
-                  <button
-                    onClick={() => setIsEditingProfile(true)}
-                    className="absolute bottom-0 right-0 p-1 bg-brand-gold text-white rounded-full shadow-lg hover:scale-110 active:scale-95 transition-transform"
-                  >
-                    <FiEdit2 size={10} />
-                  </button>
-                )}
+        <div className="lg:grid lg:grid-cols-12 lg:gap-8 lg:items-start">
+          <div className="lg:col-span-5 lg:sticky lg:top-[96px]">
+            {/* Profile header */}
+            <div className="flex items-center gap-4">
+              <div className="w-[72px] h-[72px] lg:w-20 lg:h-20 shrink-0 rounded-full bg-gradient-to-br from-primary to-primary-dark text-white flex items-center justify-center text-2xl font-extrabold">
+                {initials}
               </div>
-
-              {isEditingProfile ? (
-                <div className="space-y-3 mb-3">
-                  <input
-                    type="text"
-                    value={editForm.name}
-                    onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                    className="w-full text-center font-serif font-bold text-[#5C2E3E] border-b border-brand-pink/30 focus:border-brand-pink outline-none bg-transparent py-1 text-sm"
-                    placeholder="Full Name"
-                  />
-                  <p className="text-[9px] font-black uppercase tracking-widest text-gray-400">Editing Profile</p>
-                </div>
-              ) : (
-                <>
-                  <h2 className="text-lg font-serif font-bold text-[#5C2E3E] mb-0.5">{user?.name}</h2>
-                  <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 mb-4">{user?.role === 'customer' ? 'VIP Member' : 'Admin'}</p>
-                </>
-              )}
-
-              <div className="space-y-3 text-left border-t border-gray-100 pt-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-7 h-7 rounded-full bg-[#F9F6F4] flex items-center justify-center text-[#5C2E3E]">
-                    <FiPhone size={12} />
-                  </div>
-                  <div className="flex-1">
-                    <span className="block text-[7px] font-black uppercase tracking-widest text-[#5C2E3E]/50">Mobile</span>
-                    {isEditingProfile ? (
-                      <input
-                        type="tel"
-                        maxLength={10}
-                        value={editForm.phone}
-                        onChange={(e) => setEditForm({ ...editForm, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
-                        className="text-[11px] font-bold text-brand-dark border-b border-brand-pink/20 focus:border-brand-pink outline-none bg-transparent w-full"
-                      />
-                    ) : (
-                      <span className="text-[11px] font-bold text-brand-dark">+91 {user?.phone}</span>
-                    )}
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-7 h-7 rounded-full bg-[#F9F6F4] flex items-center justify-center text-[#5C2E3E]">
-                    <FiMail size={12} />
-                  </div>
-                  <div className="flex-1">
-                    <span className="block text-[7px] font-black uppercase tracking-widest text-[#5C2E3E]/50">Email</span>
-                    {isEditingProfile ? (
-                      <input
-                        type="email"
-                        value={editForm.email}
-                        onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                        className="text-[11px] font-bold text-brand-dark border-b border-brand-pink/20 focus:border-brand-pink outline-none bg-transparent w-full"
-                      />
-                    ) : (
-                      <span className="text-[11px] font-bold text-brand-dark truncate block max-w-[140px]">{user?.email || 'Not Provided'}</span>
-                    )}
-                  </div>
-                </div>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-[22px] lg:text-[26px] font-extrabold text-ink truncate">{displayName}</h1>
+                <p className="text-[15px] text-ink-muted">{maskedPhone}</p>
               </div>
+              <button type="button" onClick={() => setIsEditingProfile(true)} aria-label="Edit profile" className="w-12 h-12 shrink-0 rounded-2xl border border-line-strong flex items-center justify-center text-ink hover:bg-surface">
+                <FiEdit2 size={20} />
+              </button>
+            </div>
 
-              {isEditingProfile ? (
-                <div className="grid grid-cols-2 gap-2 mt-6">
-                  <button
-                    onClick={() => setIsEditingProfile(false)}
-                    className="py-2.5 bg-gray-50 text-gray-400 rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-gray-100 transition-all"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={() => handleSave('profile')}
-                    className="py-2.5 bg-[#5C2E3E] text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-brand-pink shadow-lg shadow-brand-pink/20 transition-all"
-                  >
-                    Save
-                  </button>
-                </div>
-              ) : (
-                <button
-                  onClick={handleLogout}
-                  className="w-full mt-6 py-2.5 bg-red-50 text-red-500 rounded-lg text-[9px] font-black uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-red-500 hover:text-white transition-all shadow-sm"
-                >
-                  <FiLogOut /> Logout
-                </button>
-              )}
+            {/* Quick tiles */}
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              {tiles.map(({ to, label, icon: Icon, meta }) => (
+                <Link key={label} to={to} className="flex items-center gap-3 h-16 px-4 rounded-2xl border border-line hover:border-primary transition-colors">
+                  <Icon className="text-primary shrink-0" size={22} />
+                  <span className="flex-1 text-base font-bold text-ink">{label}</span>
+                  {meta && <span className="text-sm font-bold text-ink-muted">{meta}</span>}
+                </Link>
+              ))}
             </div>
           </div>
 
-          {/* Quick Stats & Details */}
-          <div className="md:col-span-2 space-y-4">
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-              <Link to="/orders" className="bg-white rounded-xl p-4 border border-gray-100 shadow-sm flex items-center gap-4 hover:border-brand-pink/30 hover:shadow-lg transition-all cursor-pointer group">
-                <div className="w-10 h-10 bg-brand-pink/10 rounded-full flex items-center justify-center text-brand-pink group-hover:bg-brand-pink group-hover:text-white transition-colors">
-                  <FiShoppingBag size={18} />
-                </div>
-                <div>
-                  <span className="block text-[8px] font-black uppercase tracking-widest text-gray-400">Total Orders</span>
-                  <span className="text-xl font-serif text-[#5C2E3E] font-bold">{totalOrders}</span>
-                </div>
-              </Link>
-              <Link to="/wishlist" className="bg-white rounded-xl p-4 border border-gray-100 shadow-sm flex items-center gap-4 hover:border-brand-pink/30 hover:shadow-lg transition-all cursor-pointer group">
-                <div className="w-10 h-10 bg-brand-gold/10 rounded-full flex items-center justify-center text-brand-gold group-hover:bg-brand-gold group-hover:text-white transition-colors">
-                  <FiHeart size={18} />
-                </div>
-                <div>
-                  <span className="block text-[8px] font-black uppercase tracking-widest text-gray-400">Wishlist</span>
-                  <span className="text-xl font-serif text-[#5C2E3E] font-bold">{wishlistCount || 0}</span>
-                </div>
-              </Link>
-              <Link to="/support" className="bg-white rounded-xl p-4 border border-gray-100 shadow-sm flex items-center gap-4 hover:border-brand-pink/30 hover:shadow-lg transition-all cursor-pointer group col-span-2 md:col-span-1">
-                <div className="w-10 h-10 bg-brand-dark/10 rounded-full flex items-center justify-center text-brand-dark group-hover:bg-brand-dark group-hover:text-white transition-colors">
-                  <FiMessageSquare size={18} />
-                </div>
-                <div>
-                  <span className="block text-[8px] font-black uppercase tracking-widest text-gray-400">Assistance</span>
-                  <span className="text-[12px] font-black uppercase tracking-[0.05em] text-[#5C2E3E]">Raise Ticket</span>
-                </div>
-              </Link>
-            </div>
+          <div className="lg:col-span-7 mt-8 lg:mt-0 -mx-4 sm:mx-0">
+            <div className="section-gap sm:hidden" />
+            <section className="lg:border lg:border-line lg:rounded-2xl lg:overflow-hidden" aria-label="Account settings">
+              <h2 className="px-4 lg:px-5 pt-5 pb-1 text-sm font-bold text-ink-muted">Account settings</h2>
+              <Row icon={FiMapPin} label="Saved address" value={user.address || 'Add a delivery address'} onClick={() => setIsEditingAddress(true)} />
+              <Row icon={FiCreditCard} label="Refund account" value={bankSummary} onClick={() => setIsEditingBank(true)} />
+              <Row icon={FiTruck} label="Track an order" to="/track-order" />
+              <Row
+                icon={FiType}
+                label="Larger text"
+                value="Easier reading across the app"
+                onClick={() => setLargerText((v) => !v)}
+                right={<Toggle checked={largerText} onChange={setLargerText} label="Larger text" />}
+              />
+            </section>
 
-            {/* Address Section */}
-            <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-[#5C2E3E] flex items-center gap-2">
-                  <FiMapPin /> Saved Addresses
-                </h3>
-                {!isEditingAddress && (
-                  <button
-                    onClick={() => setIsEditingAddress(true)}
-                    className="text-[9px] font-black uppercase tracking-widest text-[#5C2E3E] border-b border-[#5C2E3E] hover:text-brand-pink hover:border-brand-pink transition-colors"
-                  >
-                    Edit Address
-                  </button>
-                )}
-              </div>
+            <div className="section-gap sm:hidden" />
+            <section className="lg:mt-6 lg:border lg:border-line lg:rounded-2xl lg:overflow-hidden" aria-label="More">
+              <h2 className="px-4 lg:px-5 pt-5 pb-1 text-sm font-bold text-ink-muted">More</h2>
+              <Row icon={FiFileText} label="Terms & policies" onClick={() => setIsPoliciesOpen(true)} />
+              <Row icon={FiBookOpen} label="Health guides" to="/blog" />
+              <Row icon={FiInfo} label="About Carewellmart" to="/about" />
+              <Row icon={FiPhone} label="Contact us" to="/contact" />
+            </section>
 
-              <div className={`border rounded-xl p-4 relative transition-all ${isEditingAddress ? 'border-brand-pink bg-white shadow-inner' : 'border-brand-pink/20 bg-brand-pink/5'}`}>
-                {isEditingAddress ? (
-                  <div className="space-y-3">
-                    <div className="absolute top-4 right-4 text-[8px] font-black uppercase tracking-widest text-brand-pink">
-                      Editing
-                    </div>
-                    <h4 className="font-bold text-[#5C2E3E] text-xs uppercase tracking-widest">Primary Address</h4>
-                    <textarea
-                      value={editForm.address}
-                      onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
-                      className="w-full bg-white border border-gray-100 rounded-lg p-3 text-[11px] font-medium text-gray-600 focus:border-brand-pink outline-none min-h-[80px]"
-                      placeholder="Enter your full address..."
-                    />
-                    <div className="flex justify-end gap-2 mt-4">
-                      <button
-                        onClick={() => setIsEditingAddress(false)}
-                        className="px-4 py-2 bg-gray-50 text-gray-400 rounded-lg text-[8px] font-black uppercase tracking-widest hover:bg-gray-100 transition-all"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        onClick={() => handleSave('address')}
-                        className="px-4 py-2 bg-[#5C2E3E] text-white rounded-lg text-[8px] font-black uppercase tracking-widest hover:bg-brand-pink shadow-lg shadow-brand-pink/20 transition-all"
-                      >
-                        Save Address
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <div className="absolute top-4 right-4 text-[8px] font-black uppercase tracking-widest text-[#5C2E3E] bg-white px-2 py-0.5 rounded-full shadow-sm">
-                      Primary
-                    </div>
-                    <h4 className="font-bold text-[#5C2E3E] mb-1 text-sm">{user?.name}</h4>
-                    <p className="text-xs text-gray-600 font-medium leading-relaxed max-w-[280px]">
-                      {user?.address || 'No address saved.'}
-                    </p>
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-gray-400 border-t border-brand-pink/20 pt-2 w-max text-left mt-3 block w-full">+91 {user?.phone}</p>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* Refund Account Section */}
-            <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-brand-pink/5 rounded-full -mr-16 -mt-16 -z-10"></div>
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-[#5C2E3E] flex items-center gap-2">
-                  <FiShoppingBag /> Refund Account Details
-                </h3>
-                {!isEditingBank ? (
-                  <button onClick={() => setIsEditingBank(true)} className="text-[9px] font-black uppercase tracking-widest text-[#5C2E3E] border-b border-[#5C2E3E] hover:text-brand-pink hover:border-brand-pink transition-colors">
-                    Edit Details
-                  </button>
-                ) : (
-                  <div className="flex gap-2">
-                    <button onClick={() => setIsEditingBank(false)} className="text-[9px] font-black uppercase tracking-widest text-gray-400">Cancel</button>
-                    <button onClick={() => handleSave('bank')} className="text-[9px] font-black uppercase tracking-widest text-brand-pink">Save</button>
-                  </div>
-                )}
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-[7.5px] font-black uppercase tracking-[0.2em] text-gray-400">Account Holder Name</label>
-                  {isEditingBank ? (
-                    <input
-                      type="text"
-                      value={editForm.bankDetails.accountName}
-                      onChange={(e) => setEditForm({ ...editForm, bankDetails: { ...editForm.bankDetails, accountName: e.target.value } })}
-                      className="w-full bg-gray-50/50 border border-gray-100 rounded-lg px-3 py-2 text-[11px] font-bold text-brand-dark outline-none focus:border-brand-pink/30"
-                      placeholder="Name per records"
-                    />
-                  ) : (
-                    <p className="text-[11px] font-black text-brand-dark">{user?.bankDetails?.accountName || '---'}</p>
-                  )}
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-[7.5px] font-black uppercase tracking-[0.2em] text-gray-400">Account Number</label>
-                  {isEditingBank ? (
-                    <input
-                      type="text"
-                      value={editForm.bankDetails.accountNumber}
-                      onChange={(e) => setEditForm({ ...editForm, bankDetails: { ...editForm.bankDetails, accountNumber: e.target.value } })}
-                      className="w-full bg-gray-50/50 border border-gray-100 rounded-lg px-3 py-2 text-[11px] font-bold text-brand-dark outline-none focus:border-brand-pink/30"
-                      placeholder="000000000000"
-                    />
-                  ) : (
-                    <p className="text-[11px] font-black text-brand-dark">{user?.bankDetails?.accountNumber ? `•••• •••• ${user.bankDetails.accountNumber.slice(-4)}` : '---'}</p>
-                  )}
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-[7.5px] font-black uppercase tracking-[0.2em] text-gray-400">Bank Name</label>
-                  {isEditingBank ? (
-                    <input
-                      type="text"
-                      value={editForm.bankDetails.bankName}
-                      onChange={(e) => setEditForm({ ...editForm, bankDetails: { ...editForm.bankDetails, bankName: e.target.value } })}
-                      className="w-full bg-gray-50/50 border border-gray-100 rounded-lg px-3 py-2 text-[11px] font-bold text-brand-dark outline-none focus:border-brand-pink/30"
-                      placeholder="Bank Name"
-                    />
-                  ) : (
-                    <p className="text-[11px] font-black text-brand-dark">{user?.bankDetails?.bankName || '---'}</p>
-                  )}
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-[7.5px] font-black uppercase tracking-[0.2em] text-gray-400">IFSC Code</label>
-                  {isEditingBank ? (
-                    <input
-                      type="text"
-                      value={editForm.bankDetails.ifscCode}
-                      onChange={(e) => setEditForm({ ...editForm, bankDetails: { ...editForm.bankDetails, ifscCode: e.target.value.toUpperCase() } })}
-                      className="w-full bg-gray-50/50 border border-gray-100 rounded-lg px-3 py-2 text-[11px] font-bold text-brand-dark outline-none focus:border-brand-pink/30"
-                      placeholder="IFSC0000000"
-                    />
-                  ) : (
-                    <p className="text-[11px] font-black text-brand-dark">{user?.bankDetails?.ifscCode || '---'}</p>
-                  )}
-                </div>
-              </div>
+            <div className="section-gap sm:hidden" />
+            <div className="px-4 sm:px-0 pt-6">
+              <button type="button" onClick={handleLogout} className="btn btn-lg w-full border border-line-strong text-danger hover:bg-danger-soft">
+                <FiLogOut size={20} /> Log out
+              </button>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Edit profile */}
+      <Sheet
+        open={isEditingProfile}
+        onClose={closeSheets}
+        title="Edit profile"
+        footer={<button type="button" onClick={() => handleSave('profile')} className="btn-primary btn-md w-full">Save changes</button>}
+      >
+        <div className="space-y-4">
+          <div>
+            <label htmlFor="pf-name" className="field-label">Full name</label>
+            <input id="pf-name" type="text" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="field" autoComplete="name" />
+          </div>
+          <div>
+            <label htmlFor="pf-phone" className="field-label">Mobile number</label>
+            <input id="pf-phone" type="tel" inputMode="numeric" maxLength={10} value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })} className="field" autoComplete="tel-national" />
+          </div>
+          <div>
+            <label htmlFor="pf-email" className="field-label">Email</label>
+            <input id="pf-email" type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className="field" autoComplete="email" placeholder="For invoices and order updates" />
+          </div>
+          {saveError && <p className="field-error" role="alert">{saveError}</p>}
+        </div>
+      </Sheet>
+
+      {/* Address */}
+      <Sheet
+        open={isEditingAddress}
+        onClose={closeSheets}
+        title="Saved address"
+        footer={<button type="button" onClick={() => handleSave('address')} className="btn-primary btn-md w-full">Save address</button>}
+      >
+        <label htmlFor="pf-address" className="field-label">Full address with pincode</label>
+        <textarea
+          id="pf-address"
+          rows={4}
+          value={editForm.address}
+          onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
+          className="field h-auto py-3 resize-none"
+          placeholder="House no., street, area, city, pincode"
+        />
+        <p className="mt-2 text-sm text-ink-muted">We'll use this to fill in checkout for you.</p>
+        {saveError && <p className="field-error" role="alert">{saveError}</p>}
+      </Sheet>
+
+      {/* Bank */}
+      <Sheet
+        open={isEditingBank}
+        onClose={closeSheets}
+        title="Refund account"
+        footer={<button type="button" onClick={() => handleSave('bank')} className="btn-primary btn-md w-full">Save account</button>}
+      >
+        <p className="text-sm text-ink-muted mb-4">If you return a product, we'll send the refund to this account.</p>
+        <div className="space-y-4">
+          {[
+            ['accountName', 'Account holder name', 'Name on the account'],
+            ['accountNumber', 'Account number', 'Account number'],
+            ['bankName', 'Bank', 'Bank name'],
+            ['ifscCode', 'IFSC code', 'IFSC0000000'],
+          ].map(([key, label, ph]) => (
+            <div key={key}>
+              <label htmlFor={`pf-${key}`} className="field-label">{label}</label>
+              <input
+                id={`pf-${key}`}
+                type="text"
+                value={editForm.bankDetails[key]}
+                onChange={(e) => setEditForm({ ...editForm, bankDetails: { ...editForm.bankDetails, [key]: key === 'ifscCode' ? e.target.value.toUpperCase() : e.target.value } })}
+                className="field"
+                placeholder={ph}
+              />
+            </div>
+          ))}
+          {saveError && <p className="field-error" role="alert">{saveError}</p>}
+        </div>
+      </Sheet>
+
+      {/* Policies */}
+      <Sheet open={isPoliciesOpen} onClose={() => setIsPoliciesOpen(false)} title="Terms & policies">
+        <ul className="-mx-5 divide-y divide-line">
+          {policies.map((p) => (
+            <li key={p.to}>
+              <Link to={p.to} onClick={() => setIsPoliciesOpen(false)} className="flex items-center justify-between px-5 py-4 text-base text-ink hover:bg-surface">
+                {p.label} <FiChevronRight className="text-ink-faint" size={20} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
     </div>
   );
 };

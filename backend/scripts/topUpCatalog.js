@@ -36,7 +36,7 @@ const topUp = async () => {
 
             const categoryName = (p.category || 'Uncategorized').toLowerCase().trim();
             const subCategoryName = (p.subcategory || '').toLowerCase().trim();
-            const image = p.image || 'https://placehold.jp/24/5c2e3e/ffffff/500x500.png?text=Saundarya%0A%0AImage%20Coming%20Soon';
+            const image = p.image || 'https://placehold.jp/24/5c2e3e/ffffff/500x500.png?text=Carewellmart%0A%0AImage%20Coming%20Soon';
 
             // 3. Category handling
             await Category.findOneAndUpdate(

@@ -114,7 +114,7 @@ const AdminSettings = () => {
             className="bg-[#2D1B19] rounded-none border border-white/10 shadow-2xl p-6 text-white"
           >
             <div className="flex justify-between items-center mb-6 border-b border-white/5 pb-4">
-              <h3 className="text-[10px] font-serif font-bold uppercase tracking-[0.2em] text-[#E8B4B8] flex items-center gap-2">
+              <h3 className="text-[10px] font-serif font-bold uppercase tracking-[0.2em] text-[#9EC5F8] flex items-center gap-2">
                 <FiLock /> Change Master Password
               </h3>
               <button onClick={() => setActiveSecurityView(null)} className="text-white/40 hover:text-white transition-colors"><FiX size={18} /></button>
@@ -124,7 +124,7 @@ const AdminSettings = () => {
                 <label className="text-[8px] font-bold text-white/40 uppercase tracking-widest pl-1">Current Password</label>
                 <input
                   type="password"
-                  className="w-full bg-white/5 border border-white/10 p-3 text-xs outline-none focus:border-[#E8B4B8] transition-all"
+                  className="w-full bg-white/5 border border-white/10 p-3 text-xs outline-none focus:border-[#9EC5F8] transition-all"
                   value={passwordForm.current}
                   onChange={(e) => setPasswordForm({ ...passwordForm, current: e.target.value })}
                   required
@@ -133,16 +133,16 @@ const AdminSettings = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label className="text-[8px] font-bold text-white/40 uppercase tracking-widest pl-1">New Password</label>
-                  <input type="password" className="w-full bg-white/5 border border-white/10 p-3 text-xs outline-none focus:border-[#E8B4B8] transition-all" value={passwordForm.new} onChange={(e) => setPasswordForm({ ...passwordForm, new: e.target.value })} required />
+                  <input type="password" className="w-full bg-white/5 border border-white/10 p-3 text-xs outline-none focus:border-[#9EC5F8] transition-all" value={passwordForm.new} onChange={(e) => setPasswordForm({ ...passwordForm, new: e.target.value })} required />
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-[8px] font-bold text-white/40 uppercase tracking-widest pl-1">Confirm New</label>
-                  <input type="password" className="w-full bg-white/5 border border-white/10 p-3 text-xs outline-none focus:border-[#E8B4B8] transition-all" value={passwordForm.confirm} onChange={(e) => setPasswordForm({ ...passwordForm, confirm: e.target.value })} required />
+                  <input type="password" className="w-full bg-white/5 border border-white/10 p-3 text-xs outline-none focus:border-[#9EC5F8] transition-all" value={passwordForm.confirm} onChange={(e) => setPasswordForm({ ...passwordForm, confirm: e.target.value })} required />
                 </div>
               </div>
               <div className="flex items-center justify-end gap-5 pt-4">
                 <button type="button" onClick={() => setActiveSecurityView(null)} className="text-[9px] font-bold uppercase text-white/40 hover:text-white tracking-widest">Discard</button>
-                <button type="submit" className="bg-[#E8B4B8] text-brand-dark px-10 py-3 text-[9px] font-bold uppercase tracking-widest shadow-2xl shadow-[#E8B4B8]/10 hover:bg-white transition-all">Save Changes</button>
+                <button type="submit" className="bg-[#9EC5F8] text-brand-dark px-10 py-3 text-[9px] font-bold uppercase tracking-widest shadow-2xl shadow-[#9EC5F8]/10 hover:bg-white transition-all">Save Changes</button>
               </div>
             </form>
           </motion.div>

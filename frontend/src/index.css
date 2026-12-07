@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800;900&family=Cinzel+Decorative:wght@400;700;900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -9,107 +9,193 @@ html {
   overflow-x: hidden;
   width: 100%;
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* "Larger text" switch on the Account screen scales every rem-based size. */
+html.text-larger {
+  font-size: 112.5%;
 }
 
 @layer base {
   body {
-    @apply bg-brand-light font-sans text-brand-dark pb-16 lg:pb-0;
+    @apply bg-white font-sans text-ink antialiased;
     overflow-x: hidden;
     width: 100%;
     margin: 0;
     padding: 0;
     touch-action: manipulation;
+    font-feature-settings: 'cv11', 'ss01';
   }
-  
+
   h1, h2, h3, h4, h5, h6 {
-    @apply font-serif;
+    @apply font-sans tracking-tight;
+  }
+
+  :focus-visible {
+    outline: 2px solid #0B5ED7;
+    outline-offset: 2px;
+  }
+
+  input, textarea, select, button {
+    font: inherit;
   }
 }
 
+@layer components {
+  /* Shared app primitives */
+  .app-container {
+    @apply w-full max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl font-bold transition-colors duration-150 select-none
+      disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.99];
+  }
+  .btn-cta {
+    @apply btn bg-cta text-white hover:bg-cta-dark;
+  }
+  .btn-primary {
+    @apply btn bg-primary text-white hover:bg-primary-dark;
+  }
+  .btn-outline {
+    @apply btn border-2 border-primary text-primary bg-white hover:bg-primary-soft;
+  }
+  .btn-ghost {
+    @apply btn border border-line-strong text-ink bg-white hover:bg-surface;
+  }
+  .btn-lg { @apply h-14 px-6 text-base; }
+  .btn-md { @apply h-12 px-5 text-[15px]; }
+  .btn-sm { @apply h-9 px-3.5 text-sm rounded-xl; }
+
+  .field {
+    @apply w-full h-12 rounded-2xl border border-line-strong bg-white px-4 text-[15px] text-ink placeholder:text-ink-faint
+      outline-none transition-colors focus:border-primary focus:ring-4 focus:ring-primary/10;
+  }
+  .field-label {
+    @apply block text-sm font-semibold text-ink-soft mb-1.5;
+  }
+  .field-error {
+    @apply mt-1.5 text-[13px] font-medium text-danger;
+  }
+
+  .card {
+    @apply bg-white rounded-2xl border border-line;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap h-9 px-4 rounded-full border text-sm font-semibold transition-colors;
+  }
+  .chip-on {
+    @apply chip border-primary bg-primary-soft text-primary;
+  }
+  .chip-off {
+    @apply chip border-line-strong bg-white text-ink-soft hover:border-ink-faint;
+  }
+
+  .section-gap {
+    @apply h-2 bg-surface;
+  }
+}
+
+/* Utilities used across screens */
+.no-scrollbar, .scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar, .scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Space reserved for the mobile bottom tab bar / sticky action bars */
+.pb-tabbar {
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
+.pb-actionbar {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+  .pb-tabbar { padding-bottom: 0; }
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Legacy helpers still referenced by older screens and the admin panel */
 .brand-gradient {
-  background: linear-gradient(135deg, #F2EDED 0%, #F9E8E8 100%);
+  background: linear-gradient(135deg, #F3F5F9 0%, #EAF2FD 100%);
 }
 
 .gold-gradient {
-  background: linear-gradient(135deg, #D4AF37 0%, #C5A028 100%);
+  background: linear-gradient(135deg, #C94A0C 0%, #A93D08 100%);
 }
 
 .btn-premium {
-  @apply bg-brand-gold text-white px-8 py-3 rounded-full font-bold uppercase tracking-wider 
-  hover:bg-brand-dark transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1;
+  @apply bg-cta text-white px-8 py-3 rounded-2xl font-bold transition-colors duration-200 hover:bg-cta-dark;
 }
 
-/* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
+  height: 8px;
 }
-
 ::-webkit-scrollbar-track {
-  @apply bg-transparent;
+  background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
-  @apply bg-brand-pink/20 rounded-none;
+  background: rgba(15, 27, 45, 0.14);
+  border-radius: 8px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-brand-pink/40;
+  background: rgba(15, 27, 45, 0.28);
 }
 
-/* Performance optimization: lazy render below-the-fold sections */
-section {
-  content-visibility: auto;
-  contain-intrinsic-size: 500px;
-}
-
-/* Premium thin scrollbar for the sidebar */
 .custom-sidebar-scrollbar::-webkit-scrollbar {
   width: 6px;
 }
-
 .custom-sidebar-scrollbar::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.1);
+  background: transparent;
 }
-
 .custom-sidebar-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.18);
   border-radius: 10px;
 }
-
 .custom-sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.35);
 }
-
-/* Standard scrollbar support for modern browsers (Firefox etc) */
 .custom-sidebar-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }
 
-/* Ensure above-the-fold sections are immediate */
-section:first-of-type {
-  content-visibility: visible;
-}
-
-/* Blend logo image to match pink navbar background and create maroon effect */
 .logo-blend {
   mix-blend-mode: multiply !important;
   background-color: transparent;
 }
 
-/* Swiper Theme Overrides */
 :root {
-  --swiper-navigation-color: #D4AF37;
-  --swiper-pagination-color: #D4AF37;
+  --swiper-navigation-color: #0B5ED7;
+  --swiper-pagination-color: #0B5ED7;
+  --swiper-pagination-bullet-inactive-color: #C9D3E0;
+  --swiper-pagination-bullet-inactive-opacity: 1;
 }
 
-/* Scale down default swiper arrows slightly for a cleaner look */
 .swiper-button-next:after, .swiper-button-prev:after {
-  font-size: 24px !important;
+  font-size: 20px !important;
   font-weight: bold;
 }
 
-/* Fix overlapping dots in BestSellers slider */
 .bestseller-swiper .swiper-pagination {
   bottom: 6px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

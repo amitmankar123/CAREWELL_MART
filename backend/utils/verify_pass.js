@@ -7,8 +7,12 @@ const bcrypt = require('bcryptjs');
 const verifyAdminPassword = async () => {
     try {
         await mongoose.connect(process.env.MONGODB_URI);
-        const email = 'customercare@saundaryashrinagar.com';
-        const rawPassword = '1234';
+        const email = process.env.ADMIN_EMAIL;
+        const rawPassword = process.env.ADMIN_PASSWORD;
+        if (!email || !rawPassword) {
+            console.error('Set ADMIN_EMAIL and ADMIN_PASSWORD in backend/.env first.');
+            process.exit(1);
+        }
 
         const user = await User.findOne({ email }).select('+password');
         if (!user) {

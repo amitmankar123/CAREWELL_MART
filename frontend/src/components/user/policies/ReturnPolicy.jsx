@@ -1,26 +1,24 @@
 import React from 'react';
+import { PageHeader } from '../app/ui';
 import { FiRefreshCcw, FiPackage, FiSlash, FiTarget, FiBox, FiXCircle, FiCheckSquare, FiCreditCard, FiClock, FiDollarSign, FiTruck, FiBell, FiShield, FiMail } from 'react-icons/fi';
 
 const sectionStyle = 'space-y-4';
-const headingStyle = 'text-base md:text-lg font-bold uppercase tracking-widest text-brand-dark flex items-center gap-3';
-const paragraphStyle = 'text-gray-700 text-sm leading-relaxed';
-const bulletListStyle = 'list-disc pl-5 text-gray-700 text-sm leading-relaxed space-y-2';
-const iconStyle = 'text-brand-pink shrink-0';
+const headingStyle = 'text-[19px] font-extrabold text-ink flex items-center gap-3';
+const paragraphStyle = 'text-ink-soft text-[16px] leading-relaxed';
+const bulletListStyle = 'list-disc pl-5 text-ink-soft text-[16px] leading-relaxed space-y-2 marker:text-primary';
+const iconStyle = 'text-primary shrink-0';
 
 const ReturnPolicy = () => {
   return (
-    <div className="container mx-auto px-4 py-8 md:py-12 max-w-4xl">
-      <div className="text-center mb-10">
-        <h1 className="text-2xl md:text-4xl font-serif font-black text-brand-dark uppercase tracking-widest mb-3">Return & Refund Policy</h1>
-        <div className="h-1.5 w-20 bg-brand-pink mx-auto rounded-full mb-4" />
-        <p className="text-gray-500 text-xs uppercase tracking-[0.25em]">Effective Date: April 23, 2026</p>
-      </div>
+    <div className="min-h-screen bg-white pb-10">
+      <PageHeader title="Return & Refund Policy" subtitle="Effective 23 April 2026" />
+      <div className="app-container max-w-3xl pt-4 lg:pt-0">
 
-      <div className="space-y-10 bg-white/60 backdrop-blur-md p-6 md:p-10 rounded-3xl border border-brand-pink/10 shadow-2xl shadow-brand-pink/[0.03]">
+      <div className="space-y-10">
         {/* Introduction */}
         <section className={sectionStyle}>
-          <p className="text-gray-800 text-base md:text-lg leading-relaxed font-medium italic border-l-4 border-brand-pink pl-6 py-2 bg-brand-pink/[0.02] rounded-r-xl">
-            At Saundarya Shringar Private Limited, customer satisfaction is our priority. This Return
+          <p className="text-ink text-[17px] leading-relaxed rounded-2xl bg-primary-soft px-5 py-4">
+            At Carewellmart Private Limited, customer satisfaction is our priority. This Return
             & Refund Policy outlines the terms and conditions governing returns, exchanges,
             cancellations, and refunds for purchases made through <a href="https://www.saundaryashringar.com" className="text-brand-pink hover:underline">www.saundaryashringar.com</a>.
           </p>
@@ -35,19 +33,19 @@ const ReturnPolicy = () => {
             <FiShield className={iconStyle} size={20} />
             <h2>1. About Us</h2>
           </div>
-          <p className="text-sm font-bold uppercase tracking-widest text-brand-pink mb-3">
-            SAUNDARYA SHRINGAR PRIVATE LIMITED
+          <p className="text-sm font-bold text-brand-pink mb-3">
+            CAREWELLMART PRIVATE LIMITED
           </p>
           <p className={paragraphStyle}>
-            Saundarya Shringar Private Limited is a company incorporated under the laws of India.
+            Carewellmart Private Limited is a company incorporated under the laws of India.
           </p>
           <div className="p-4 bg-brand-pink/[0.02] rounded-xl border border-brand-pink/5 space-y-3">
             <div>
-              <p className="text-[10px] font-bold text-brand-pink uppercase tracking-widest mb-1">CIN</p>
+              <p className="text-[13px] font-bold text-brand-pink mb-1">CIN</p>
               <p className="text-sm font-semibold text-brand-dark">U47722HR2026PTC142451</p>
             </div>
             <div>
-              <p className="text-[10px] font-bold text-brand-pink uppercase tracking-widest mb-1">Registered Office</p>
+              <p className="text-[13px] font-bold text-brand-pink mb-1">Registered Office</p>
               <p className="text-sm font-semibold text-brand-dark">
                 Lajpat Nagar, Near Radha Swamibhawan, Fatehabad – 125050, Haryana, India
               </p>
@@ -99,7 +97,7 @@ const ReturnPolicy = () => {
             <h2>4. Special Category Returns</h2>
           </div>
           <ul className={bulletListStyle}>
-            <li>Cosmetics/personal care items cannot be returned once the safety seal is broken.</li>
+            <li>Personal care and hygiene items (such as bandages, dressings and other consumables) cannot be returned once the safety seal is broken.</li>
             <li>Products must be returned in their original sealed and unused condition.</li>
           </ul>
         </section>
@@ -125,14 +123,14 @@ const ReturnPolicy = () => {
           </div>
           <div className="grid md:grid-cols-2 gap-8">
             <div className="space-y-3 bg-gray-50/50 p-6 rounded-2xl border border-gray-100">
-              <h3 className="text-sm font-bold text-brand-dark uppercase tracking-wider">Before Dispatch</h3>
+              <h3 className="text-sm font-bold text-brand-dark">Before Dispatch</h3>
               <ul className={bulletListStyle}>
                 <li>Orders may be canceled fully or partially prior to dispatch.</li>
                 <li>Refunds will be initiated within 5–7 working days after approval.</li>
               </ul>
             </div>
             <div className="space-y-3 bg-gray-50/50 p-6 rounded-2xl border border-gray-100">
-              <h3 className="text-sm font-bold text-brand-dark uppercase tracking-wider">After Dispatch</h3>
+              <h3 className="text-sm font-bold text-brand-dark">After Dispatch</h3>
               <ul className={bulletListStyle}>
                 <li>Orders cannot be canceled once shipped.</li>
                 <li>Returns can be initiated after delivery as per this policy.</li>
@@ -166,7 +164,7 @@ const ReturnPolicy = () => {
             <li>The return request meets all eligibility criteria.</li>
           </ul>
           <div className="mt-4 p-4 bg-brand-pink/[0.03] rounded-xl border border-brand-pink/5">
-            <p className="text-xs font-bold text-brand-pink uppercase tracking-widest mb-2">Exclusions:</p>
+            <p className="text-xs font-bold text-brand-pink mb-2">Exclusions:</p>
             <ul className={bulletListStyle}>
               <li>Shipping and handling charges are non-refundable.</li>
               <li>Deductions may apply for missing items, accessories, or damages.</li>
@@ -248,25 +246,26 @@ const ReturnPolicy = () => {
           <p className={paragraphStyle}>For any queries related to returns, refunds, or support, please contact:</p>
           <div className="grid md:grid-cols-3 gap-6 bg-brand-pink/[0.02] p-6 rounded-2xl border border-brand-pink/5">
             <div>
-              <p className="text-[10px] font-bold text-brand-pink uppercase tracking-widest mb-1">Email</p>
+              <p className="text-[13px] font-bold text-brand-pink mb-1">Email</p>
               <a href="mailto:care@saundaryashringar.com,saundaryashringar02@gmail.com" className="text-sm text-brand-dark hover:text-brand-pink transition-colors">care@saundaryashringar.com, saundaryashringar02@gmail.com</a>
             </div>
             <div>
-              <p className="text-[10px] font-bold text-brand-pink uppercase tracking-widest mb-1">WhatsApp</p>
+              <p className="text-[13px] font-bold text-brand-pink mb-1">WhatsApp</p>
               <a href="https://api.whatsapp.com/send?phone=919896472169" target="_blank" rel="noreferrer" className="text-sm text-brand-dark hover:text-brand-pink transition-colors">+91-9896472169</a>
             </div>
             <div>
-              <p className="text-[10px] font-bold text-brand-pink uppercase tracking-widest mb-1">Address</p>
+              <p className="text-[13px] font-bold text-brand-pink mb-1">Address</p>
               <p className="text-sm text-brand-dark">Lajpat Nagar, Near Radha Swamibhawan, Fatehabad, Haryana</p>
             </div>
           </div>
         </section>
 
         <div className="pt-10 border-t border-brand-pink/10 text-center">
-          <p className="text-[10px] text-gray-400 font-bold uppercase tracking-[0.3em]">
-            © 2026 Saundarya Shringar Private Limited. Quality Uncompromised, Service Guaranteed.
+          <p className="text-[13px] text-ink-muted font-bold">
+            © 2026 Carewellmart Private Limited. Quality Uncompromised, Service Guaranteed.
           </p>
         </div>
+      </div>
       </div>
     </div>
   );

@@ -9,8 +9,18 @@ export const ShopProvider = ({ children }) => {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [banners, setBanners] = useState([]);
-  const [cart, setCart] = useState([]);
-  const [wishlist, setWishlist] = useState([]);
+  // Read saved items synchronously so the first render already has them;
+  // otherwise the sync effect below writes [] over the saved cart before it loads.
+  const readStored = (key) => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw && raw !== 'undefined' ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  };
+  const [cart, setCart] = useState(() => readStored('saundarya_cart'));
+  const [wishlist, setWishlist] = useState(() => readStored('saundarya_wishlist'));
   const [settings, setSettings] = useState({
     taxRate: 18,
     deliveryCharge: 50,
@@ -99,16 +109,6 @@ export const ShopProvider = ({ children }) => {
   useEffect(() => {
     fetchData();
     checkAuth();
-
-    // Load local storage items
-    try {
-      const savedCart = localStorage.getItem('saundarya_cart');
-      const savedWishlist = localStorage.getItem('saundarya_wishlist');
-      if (savedCart && savedCart !== "undefined") setCart(JSON.parse(savedCart));
-      if (savedWishlist && savedWishlist !== "undefined") setWishlist(JSON.parse(savedWishlist));
-    } catch (e) {
-      console.error("Local storage error:", e);
-    }
   }, [fetchData, checkAuth]);
 
   // Re-fetch data when authentication status changes to sync admin-specific data
