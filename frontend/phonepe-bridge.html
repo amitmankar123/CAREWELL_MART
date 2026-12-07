@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Payment</title>
+</head>
+<body>
+  <p>Redirecting to payment...</p>
+  <script>
+    var q = new URLSearchParams(location.search);
+    var u = q.get("url");
+    if (!u) {
+      document.body.textContent = "missing url";
+    } else {
+      try {
+        var h = new URL(u).hostname.toLowerCase();
+        if (h.indexOf("phonepe.com") >= 0 || h.indexOf("mercury") >= 0) {
+          location.replace(u);
+        } else {
+          document.body.textContent = "invalid url";
+        }
+      } catch (e) {
+        document.body.textContent = "invalid url";
+      }
+    }
+  </script>
+</body>
+</html>
