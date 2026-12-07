@@ -24,3 +24,7 @@ dist-ssr
 *.sw?
 
 .env
+
+# Generated files
+vite.config.js.timestamp-*
+eslint.json
