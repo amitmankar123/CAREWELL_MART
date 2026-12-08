@@ -101,7 +101,7 @@ const WelcomeSlide = () => (
     </div>
     <div className="relative h-full flex flex-col justify-center gap-2 lg:gap-4 px-5 lg:px-14 max-w-[64%]">
       <span className="text-[12px] lg:text-sm font-extrabold tracking-wider uppercase text-[#FFC48C]">Carewell Mart</span>
-      <h2 className="text-[22px] sm:text-[28px] lg:text-[48px] font-extrabold leading-[1.1] text-white">Your health. Your everyday needs.</h2>
+      <h2 className="text-[22px] sm:text-[28px] lg:text-[48px] font-extrabold leading-[1.1] text-white">Buy direct. Save more.</h2>
       <span className="mt-1 inline-flex w-fit items-center gap-1 h-10 lg:h-12 px-5 lg:px-7 rounded-full bg-[#F47B20] text-white text-[15px] lg:text-lg font-bold">
         Shop Now <FiChevronRight size={18} />
       </span>

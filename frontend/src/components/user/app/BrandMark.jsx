@@ -16,7 +16,7 @@ const BrandMark = ({ className = '', compact = false }) => (
         <span className="ml-0.5 -mt-0.5 text-[9px] font-bold text-[#1450B4]">®</span>
       </span>
       <span className={`block mt-1 font-medium text-ink whitespace-nowrap truncate ${compact ? 'text-[10.5px] max-[380px]:text-[8.8px]' : 'text-[11px] sm:text-[12.5px]'}`}>
-        Your Health. Your Everyday Needs.
+        Buy Direct. Save More.
       </span>
     </span>
   </Link>
