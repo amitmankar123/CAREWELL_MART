@@ -40,6 +40,7 @@ const getBackendOrigin = (req) => {
 const notificationService = require('../utils/notificationService');
 const Notification = require('../models/Notification');
 const { buildOrderPricing } = require('../utils/orderPricing');
+const { assertServiceable } = require('../utils/serviceZone');
 
 
 let razorpay;
@@ -72,6 +73,9 @@ exports.captureRazorpayOrder = async (req, res, next) => {
             claimedTotal: orderDetails?.totalAmount,
             context: 'razorpay'
         });
+
+        // Only pincodes in the admin's Service Locations list can receive orders.
+        await assertServiceable(orderDetails?.shippingAddress?.pincode);
 
         const options = {
             amount: Math.round(pricing.totalAmount * 100), // convert to paise
@@ -182,6 +186,9 @@ exports.initiatePayuPayment = async (req, res, next) => {
             claimedTotal: orderDetails.totalAmount,
             context: 'payu'
         });
+
+        // Only pincodes in the admin's Service Locations list can receive orders.
+        await assertServiceable(orderDetails.shippingAddress?.pincode);
 
         const key = process.env.PAYU_MERCHANT_KEY;
         const salt = process.env.PAYU_MERCHANT_SALT;
@@ -299,6 +306,9 @@ exports.createOrder = async (req, res, next) => {
             claimedTotal: req.body.totalAmount,
             context: 'cod'
         });
+
+        // Only pincodes in the admin's Service Locations list can receive orders.
+        await assertServiceable(shippingAddress?.pincode);
 
         const newOrder = await Order.create({
             user: req.user._id,
@@ -825,6 +835,9 @@ exports.initiateAirpayPayment = async (req, res, next) => {
             context: 'airpay'
         });
 
+        // Only pincodes in the admin's Service Locations list can receive orders.
+        await assertServiceable(orderDetails.shippingAddress?.pincode);
+
         const orderid = 'AP_' + crypto.randomBytes(6).toString('hex').toUpperCase();
         const amount = parseFloat(pricing.totalAmount).toFixed(2);
 
@@ -1036,6 +1049,9 @@ exports.initiatePhonePePayment = async (req, res, next) => {
             claimedTotal: orderDetails.totalAmount,
             context: 'phonepe'
         });
+
+        // Only pincodes in the admin's Service Locations list can receive orders.
+        await assertServiceable(orderDetails.shippingAddress?.pincode);
         const crypto = require('crypto');
 
         const axios = require('axios');
@@ -1222,6 +1238,9 @@ exports.initiateHdfcPayment = async (req, res, next) => {
             claimedTotal: orderDetails.totalAmount,
             context: 'hdfc'
         });
+
+        // Only pincodes in the admin's Service Locations list can receive orders.
+        await assertServiceable(orderDetails.shippingAddress?.pincode);
         const axios = require('axios');
         const crypto = require('crypto');
 

@@ -199,12 +199,15 @@ const AdminDashboard = () => {
         <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex flex-col gap-4">
           <h3 className="text-sm font-bold text-gray-800">Inventory Distribution</h3>
           <div className="flex-1 space-y-4 py-2 overflow-y-auto max-h-[220px]">
-            {categories.slice(0, 6).map(cat => {
-              const productCount = products.filter(p => p.category === cat.name || p.category?._id === cat._id).length;
+            {categories
+              .map(cat => ({ cat, productCount: products.filter(p => p.categoryCode === cat.code).length }))
+              .sort((a, b) => b.productCount - a.productCount)
+              .slice(0, 6)
+              .map(({ cat, productCount }) => {
               const percentage = products.length > 0 ? (productCount / products.length) * 100 : 0;
 
               return (
-                <div key={cat._id} className="space-y-1.5">
+                <div key={cat.code} className="space-y-1.5">
                   <div className="flex justify-between text-[9px] font-bold text-gray-600 uppercase tracking-widest">
                     <span>{cat.name}</span>
                     <span>{productCount} items</span>

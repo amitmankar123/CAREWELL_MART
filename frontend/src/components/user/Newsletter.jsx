@@ -36,7 +36,7 @@ const Newsletter = () => {
           <p className="text-[8px] md:text-[9px] text-gray-400 mb-6 font-bold uppercase tracking-widest">Get Instant Ritual Support & Organic Updates.</p>
           
           <a 
-            href="https://api.whatsapp.com/send?phone=919896472169" 
+            href="https://api.whatsapp.com/send?phone=919848488580" 
             target="_blank" 
             rel="noreferrer"
             className="inline-flex items-center gap-3 bg-brand-dark text-white px-10 py-3 rounded-none text-[10px] font-black uppercase tracking-[0.2em] hover:bg-[#25D366] transition-all active:scale-95 shadow-lg group"

@@ -11,7 +11,7 @@ const connectDB = async () => {
         const collections = await db.listCollections().toArray();
         console.log('Collections:', collections.map(c => c.name));
 
-        for (const coll of ['testimonials', 'instagramposts', 'blogs', 'users']) {
+        for (const coll of ['testimonials', 'blogs', 'users']) {
             const docs = await db.collection(coll).find({}).toArray();
             console.log(`- ${coll}: ${docs.length} docs`);
             docs.forEach(d => {

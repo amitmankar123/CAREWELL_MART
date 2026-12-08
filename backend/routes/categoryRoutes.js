@@ -9,6 +9,7 @@ router.get('/', categoryController.getAllCategories);
 router.use(protect, restrictTo('admin', 'super-admin'));
 router.get('/admin/all', categoryController.getAdminCategories);
 router.post('/', categoryController.createCategory);
+router.patch('/reorder', categoryController.reorderCategories);
 router.patch('/:id', categoryController.updateCategory);
 router.delete('/:id', categoryController.deleteCategory);
 router.patch('/:id/visibility', categoryController.toggleVisibility);

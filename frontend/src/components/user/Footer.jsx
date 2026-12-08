@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { FiPhone, FiMail, FiMapPin, FiInstagram, FiFacebook } from 'react-icons/fi';
+import { FiPhone, FiMail, FiMapPin } from 'react-icons/fi';
 import { FaWhatsapp } from 'react-icons/fa';
 
 /**
@@ -66,17 +66,21 @@ const Footer = () => {
             Mobility aids, health monitors and home care essentials, delivered to your door.
           </p>
           <ul className="mt-6 space-y-2.5 text-sm text-ink-soft">
-            <li className="flex items-start gap-2.5">
-              <FiMapPin className="mt-0.5 shrink-0 text-ink-muted" />
-              <span>Lajpat Nagar, Near Radha Swami Bhawan, Fatehabad 125050, Haryana</span>
-            </li>
             <li className="flex items-center gap-2.5">
-              <FiPhone className="shrink-0 text-ink-muted" />
-              <a href="tel:+919896472169" className="hover:text-primary">+91 98964 72169</a>
+              <FiMail className="shrink-0 text-ink-muted" />
+              <a href="mailto:carewellecom@gmail.com" className="hover:text-primary break-all">carewellecom@gmail.com</a>
             </li>
             <li className="flex items-center gap-2.5">
               <FiMail className="shrink-0 text-ink-muted" />
-              <a href="mailto:care@saundaryashringar.com" className="hover:text-primary break-all">care@saundaryashringar.com</a>
+              <a href="mailto:carewellmart.business@gmail.com" className="hover:text-primary break-all">carewellmart.business@gmail.com</a>
+            </li>
+            <li className="flex items-center gap-2.5">
+              <FiPhone className="shrink-0 text-ink-muted" />
+              <a href="tel:+919848488580" className="hover:text-primary">+91 98484 88580</a>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <FiMapPin className="shrink-0 text-ink-muted mt-0.5" />
+              <span>Plot No. 34, 4-291, Road No. 13, P.S. Rao Nagar, Near Sai Baba Temple, Dammaiguda, Medchal-Malkajgiri District, Hyderabad, Telangana – 500083, India</span>
             </li>
           </ul>
         </div>
@@ -99,9 +103,7 @@ const Footer = () => {
         <div className="app-container py-5 flex items-center justify-between gap-4 text-sm text-ink-muted">
           <p>© {year} Carewellmart Pvt Ltd</p>
           <div className="flex items-center gap-2">
-            <a href="https://api.whatsapp.com/send?phone=919896472169" target="_blank" rel="noreferrer" aria-label="WhatsApp" className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-white hover:text-primary"><FaWhatsapp size={18} /></a>
-            <a href="https://www.instagram.com/saundaryashringarpvtltd" target="_blank" rel="noreferrer" aria-label="Instagram" className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-white hover:text-primary"><FiInstagram size={18} /></a>
-            <a href="https://facebook.com/saundaryashringarpvtltd/" target="_blank" rel="noreferrer" aria-label="Facebook" className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-white hover:text-primary"><FiFacebook size={18} /></a>
+            <a href="https://api.whatsapp.com/send?phone=919848488580" target="_blank" rel="noreferrer" aria-label="WhatsApp" className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-white hover:text-primary"><FaWhatsapp size={18} /></a>
           </div>
         </div>
       </div>

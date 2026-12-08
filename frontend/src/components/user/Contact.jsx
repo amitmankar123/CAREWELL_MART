@@ -1,24 +1,17 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FiMail, FiPhone, FiMapPin, FiInstagram, FiFacebook, FiTwitter, FiChevronRight, FiMessageSquare } from 'react-icons/fi';
+import { FiMail, FiPhone, FiMapPin, FiChevronRight, FiMessageSquare } from 'react-icons/fi';
 import { FaWhatsapp } from 'react-icons/fa';
 import { PageHeader } from './app/ui';
 
-// Contact details are unchanged from the previous site; update them here when they change.
-const MAPS_URL = 'https://www.google.com/maps/place/Saundarya+Shringar+Pvt+Ltd/@29.513181,75.450953,17z/data=!3m1!4b1!4m6!3m5!1s0x391165f71de40eb9:0x4cb85d5df39475ff!8m2!3d29.513181!4d75.450953!16s%2Fg%2F11z3vht47m?entry=ttu';
+// Contact details: update them here when they change.
+const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=Plot%20No.%2034%2C%20Road%20No.%2013%2C%20P.S.%20Rao%20Nagar%2C%20Near%20Sai%20Baba%20Temple%2C%20Dammaiguda%2C%20Hyderabad%2C%20Telangana%20500083';
 
 const channels = [
-  { icon: FaWhatsapp, label: 'WhatsApp', value: '+91 98964 72169', href: 'https://api.whatsapp.com/send?phone=919896472169', note: 'Fastest reply' },
-  { icon: FiPhone, label: 'Call us', value: '+91 98964 72169', href: 'tel:+919896472169' },
-  { icon: FiPhone, label: 'Landline', value: '01667 454631', href: 'tel:01667454631' },
-  { icon: FiMail, label: 'Email', value: 'care@saundaryashringar.com', href: 'mailto:care@saundaryashringar.com' },
-  { icon: FiMail, label: 'Alternate email', value: 'saundaryashringar02@gmail.com', href: 'mailto:saundaryashringar02@gmail.com' },
-];
-
-const socials = [
-  { icon: FiInstagram, label: 'Instagram', href: 'https://www.instagram.com/saundaryashringarpvtltd/' },
-  { icon: FiFacebook, label: 'Facebook', href: 'https://www.facebook.com/saundaryashringarpvtltd/' },
-  { icon: FiTwitter, label: 'X (Twitter)', href: 'https://twitter.com/saundaryashringar' },
+  { icon: FaWhatsapp, label: 'WhatsApp', value: '+91 98484 88580', href: 'https://api.whatsapp.com/send?phone=919848488580', note: 'Fastest reply' },
+  { icon: FiPhone, label: 'Call us', value: '+91 98484 88580', href: 'tel:+919848488580' },
+  { icon: FiMail, label: 'Email', value: 'carewellecom@gmail.com', href: 'mailto:carewellecom@gmail.com' },
+  { icon: FiMail, label: 'Alternate email', value: 'carewellmart.business@gmail.com', href: 'mailto:carewellmart.business@gmail.com' },
 ];
 
 const Contact = () => (
@@ -54,23 +47,12 @@ const Contact = () => (
           </span>
           <FiChevronRight className="text-ink-faint" />
         </Link>
-
-        <div className="card px-5 py-4">
-          <p className="text-[13px] text-ink-muted">Follow us</p>
-          <div className="mt-2 flex gap-2">
-            {socials.map(({ icon: Icon, label, href }) => (
-              <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={label} className="w-11 h-11 rounded-full border border-line flex items-center justify-center text-ink-soft hover:bg-surface">
-                <Icon size={20} />
-              </a>
-            ))}
-          </div>
-        </div>
       </div>
 
       <section className="mt-4 lg:mt-0 lg:col-span-7 card overflow-hidden">
         <iframe
           title="Store location"
-          src="https://maps.google.com/maps?q=29.513181,75.450953&t=&z=16&ie=UTF8&iwloc=&output=embed"
+          src="https://maps.google.com/maps?q=Plot%20No.%2034%2C%20Road%20No.%2013%2C%20P.S.%20Rao%20Nagar%2C%20Near%20Sai%20Baba%20Temple%2C%20Dammaiguda%2C%20Hyderabad%2C%20Telangana%20500083&t=&z=16&ie=UTF8&iwloc=&output=embed"
           className="w-full h-[240px] lg:h-[380px] block"
           style={{ border: 0 }}
           loading="lazy"
@@ -81,7 +63,7 @@ const Contact = () => (
             <FiMapPin className="text-ink-muted mt-0.5 shrink-0" size={20} />
             <div>
               <p className="text-[15px] font-semibold text-ink">Visit our store</p>
-              <p className="text-[15px] text-ink-soft">Lajpat Nagar, Near Radha Swami Bhawan, Fatehabad 125050, Haryana</p>
+              <p className="text-[15px] text-ink-soft">Plot No. 34, 4-291, Road No. 13, P.S. Rao Nagar, Near Sai Baba Temple, Dammaiguda, Medchal-Malkajgiri District, Hyderabad, Telangana – 500083, India</p>
             </div>
           </div>
           <a href={MAPS_URL} target="_blank" rel="noreferrer" className="btn-outline btn-md shrink-0">Get directions</a>

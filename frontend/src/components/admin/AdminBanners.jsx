@@ -1,364 +1,564 @@
-import React, { useState, useEffect } from 'react';
-import AdminLayout from './AdminLayout';
-import { FiEdit2, FiPlus, FiTrash2, FiEye, FiImage, FiX, FiUploadCloud, FiPauseCircle, FiPlayCircle } from 'react-icons/fi';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  FiPlus, FiTrash2, FiEdit2, FiImage, FiX, FiUploadCloud, FiEye, FiEyeOff,
+  FiArrowUp, FiArrowDown, FiExternalLink, FiAlertTriangle, FiCheck, FiSmartphone,
+} from 'react-icons/fi';
 import api from '../../utils/api';
-import { motion, AnimatePresence } from 'framer-motion';
 import { uploadToCloudinary } from '../../utils/cloudinary';
+import { categoryLink } from '../../utils/categories';
 import { useShop } from '../../context/ShopContext';
 
-const AdminBanners = () => {
-  const [banners, setBanners] = useState([]);
-  const { fetchData: fetchPublicData } = useShop();
-  const [isAdding, setIsAdding] = useState(false);
-  const [editingBanner, setEditingBanner] = useState(null);
-  const [loading, setLoading] = useState(false);
+/* ------------------------------------------------------------------ */
+/* Placements: where a banner shows on the storefront                  */
+/* ------------------------------------------------------------------ */
 
-  const fetchAdminBanners = async () => {
-    try {
-      const res = await api.get('/banners/all');
-      setBanners(res.data.data.banners);
-    } catch (err) {
-      console.error('Failed to fetch admin banners');
-    }
-  };
+const PLACEMENTS = [
+  {
+    type: 'Main Slider',
+    name: 'Home hero slider',
+    where: 'Top of the home page, full width, slides automatically.',
+    size: '2400 × 1120 px',
+    ratio: 2416 / 1126,
+    crops: true,
+  },
+  {
+    type: 'Mid-Section',
+    name: 'Home promo strip',
+    where: 'Below "Shop by Category". Several banners become a carousel.',
+    size: '2250 × 770 px',
+    ratio: 2247 / 770,
+    crops: false,
+  },
+];
+const PLACEMENT_TYPES = PLACEMENTS.map((p) => p.type);
+const placementOf = (type) => PLACEMENTS.find((p) => p.type === type);
+
+const EMPTY_FORM = { title: '', image: '', link: '', type: 'Main Slider', status: 'Live', isVideo: false };
+
+const isLive = (b) => b.status === 'Live';
+
+/* ------------------------------------------------------------------ */
+/* Small pieces                                                        */
+/* ------------------------------------------------------------------ */
+
+const StatusPill = ({ status }) => {
+  const live = status === 'Live';
+  return (
+    <span className={`inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-bold ${live ? 'bg-ok-soft text-ok' : 'bg-surface text-ink-muted'}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${live ? 'bg-ok' : 'bg-ink-faint'}`} />
+      {live ? 'Live' : status === 'Archived' ? 'Archived' : 'Hidden'}
+    </span>
+  );
+};
+
+const IconButton = ({ label, onClick, disabled, tone = 'default', children }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    disabled={disabled}
+    aria-label={label}
+    title={label}
+    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
+      tone === 'danger' ? 'text-danger hover:bg-danger-soft' : 'text-ink-soft hover:bg-surface hover:text-ink'
+    }`}
+  >
+    {children}
+  </button>
+);
+
+/** Phone-sized sketch of the home page with the live banners in place. */
+const PhonePreview = ({ hero, promo }) => (
+  <div className="mx-auto w-[248px] rounded-[34px] border-[7px] border-ink bg-white shadow-raised overflow-hidden">
+    <div className="h-[460px] overflow-y-auto no-scrollbar">
+      <div className="flex items-center gap-1.5 px-3 h-11">
+        <img src="/logo.png" alt="" className="w-6 h-6 object-contain" />
+        <span className="text-[10px] font-extrabold"><span className="text-[#1450B4]">CAREWELL</span> <span className="text-[#F47B20]">MART</span></span>
+      </div>
+      <div className="bg-[#EDF4FC] px-3 pb-2">
+        <div className="h-3 w-24 rounded bg-white/80 mb-1.5" />
+        <div className="h-6 rounded-md bg-white border border-[#C9D6E6]" />
+      </div>
+      <div className="relative aspect-[2416/1126] bg-surface">
+        {hero[0] ? (
+          <img src={hero[0].image} alt="" className="w-full h-full object-cover" />
+        ) : (
+          <span className="absolute inset-0 flex items-center justify-center text-[10px] font-semibold text-ink-faint">No hero banner live</span>
+        )}
+        {hero.length > 1 && (
+          <span className="absolute bottom-1 inset-x-0 flex justify-center gap-0.5">
+            {hero.map((b, i) => <span key={b._id} className={`w-1 h-1 rounded-full ${i === 0 ? 'bg-[#1450B4]' : 'bg-white'}`} />)}
+          </span>
+        )}
+      </div>
+      <div className="mx-2 mt-2 h-8 rounded-lg border border-line" />
+      <div className="px-2 mt-2.5">
+        <div className="h-2.5 w-20 rounded bg-ink/80" />
+        <div className="mt-1.5 grid grid-cols-5 gap-1">
+          {Array.from({ length: 10 }).map((_, i) => <div key={i} className="aspect-square rounded-md bg-[#E9F2FC] border border-[#DCE7F4]" />)}
+        </div>
+      </div>
+      <div className="px-1.5 mt-2.5">
+        {promo[0] ? (
+          <img src={promo[0].image} alt="" className="w-full h-auto rounded-lg" />
+        ) : (
+          <div className="aspect-[2247/770] rounded-lg bg-surface flex items-center justify-center text-[10px] font-semibold text-ink-faint">No promo banner live</div>
+        )}
+      </div>
+      <div className="px-2 mt-2.5 pb-4">
+        <div className="h-2.5 w-16 rounded bg-ink/80" />
+        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+          <div className="aspect-square rounded-md bg-surface" />
+          <div className="aspect-square rounded-md bg-surface" />
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+/* ------------------------------------------------------------------ */
+/* Editor                                                              */
+/* ------------------------------------------------------------------ */
+
+const linkOptions = (categories) => [
+  { value: '/shop', label: 'All products' },
+  { value: '/offers', label: 'Offers page' },
+  { value: '/categories', label: 'All categories' },
+  ...categories.flatMap((c) => [
+    { value: categoryLink(c), label: `${c.code} · ${c.name}` },
+    ...(c.children || []).map((s) => ({ value: categoryLink(c, s), label: `↳ ${s.code} · ${s.name}` })),
+  ]),
+];
+
+const BannerEditor = ({ initial, editing, onClose, onSaved }) => {
+  const { categories } = useShop();
+  const [form, setForm] = useState(initial);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [dims, setDims] = useState(null);
+
+  const options = useMemo(() => linkOptions(categories), [categories]);
+  const knownLink = options.some((o) => o.value === form.link);
+  const [customLink, setCustomLink] = useState(Boolean(initial.link) && !linkOptions(categories).some((o) => o.value === initial.link));
+  const placement = placementOf(form.type);
 
   useEffect(() => {
-    fetchAdminBanners();
-  }, []);
-  const [isUploading, setIsUploading] = useState(false);
-  const [form, setForm] = useState({
-    title: '',
-    image: '',
-    link: '',
-    type: 'Main Slider',
-    description: '',
-    subtitle: '',
-    price: '',
-    btnText: 'SHOP NOW',
-    isVideo: false
-  });
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
-  const handleFileChange = async (e) => {
-    const file = e.target.files[0];
+  // Measure the artwork so we can warn when it doesn't fit the placement.
+  useEffect(() => {
+    if (!form.image || form.isVideo) { setDims(null); return; }
+    const img = new Image();
+    img.onload = () => setDims({ w: img.naturalWidth, h: img.naturalHeight });
+    img.src = form.image;
+  }, [form.image, form.isVideo]);
+
+  const ratioOff = dims && placement ? Math.abs(dims.w / dims.h - placement.ratio) / placement.ratio : 0;
+  const tooSmall = dims && dims.w < 1200;
+
+  const onFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-
-    setIsUploading(true);
+    if (!file.type.startsWith('image/')) { setError('Please choose an image file (JPG, PNG or WebP).'); return; }
+    if (file.size > 8 * 1024 * 1024) { setError('That image is over 8 MB. Please export a smaller file.'); return; }
+    setError('');
+    setUploading(true);
     try {
       const url = await uploadToCloudinary(file);
-      const isVideo = file.type.startsWith('video/');
-      setForm(prev => ({ ...prev, image: url, isVideo }));
+      setForm((f) => ({ ...f, image: url, isVideo: false, title: f.title || file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ') }));
     } catch (err) {
-      alert('Upload failed: ' + err.message);
+      setError(`Upload failed: ${err.message}`);
     } finally {
-      setIsUploading(false);
+      setUploading(false);
     }
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this asset?')) {
-      try {
-        await api.delete(`/banners/${id}`);
-        fetchAdminBanners();
-        fetchPublicData();
-      } catch (err) {
-        alert('Deletion failed');
-      }
-    }
-  };
-
-  const handleEdit = (banner) => {
-    setEditingBanner(banner);
-    setForm({
-      title: banner.title || '',
-      image: banner.image || '',
-      link: banner.link || '',
-      type: banner.type || 'Main Slider',
-      description: banner.description || '',
-      subtitle: banner.subtitle || '',
-      price: banner.price || '',
-      btnText: banner.btnText || 'SHOP NOW',
-      isVideo: banner.isVideo || false,
-      status: banner.status || 'Live'
-    });
-    setIsAdding(true);
-  };
-
-  const handleToggleStatus = async (banner) => {
-    try {
-      const newStatus = banner.status === 'Live' ? 'Draft' : 'Live';
-      await api.patch(`/banners/${banner._id}`, { status: newStatus });
-      fetchAdminBanners();
-      fetchPublicData();
-    } catch (err) {
-      alert('Failed to update banner status');
-    }
-  };
-
-  const handleSubmit = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    if (!form.image && form.type !== 'AppPromo') return alert('Please upload an asset.');
-
-    setLoading(true);
+    if (!form.image) { setError('Upload the banner image first.'); return; }
+    if (!form.title.trim()) { setError('Give the banner a name.'); return; }
+    setSaving(true);
+    setError('');
     try {
-      if (editingBanner) {
-        await api.patch(`/banners/${editingBanner._id}`, form);
-      } else {
-        await api.post('/banners', form);
-      }
-      setIsAdding(false);
-      setEditingBanner(null);
-      setForm({ title: '', image: '', link: '', type: 'Main Slider', description: '', subtitle: '', price: '', btnText: 'SHOP NOW', isVideo: false });
-      fetchAdminBanners();
-      fetchPublicData();
+      const payload = {
+        title: form.title.trim(),
+        image: form.image,
+        link: form.link.trim(),
+        type: form.type,
+        status: form.status,
+        isVideo: form.isVideo,
+        res: dims ? `${dims.w}x${dims.h}` : undefined,
+      };
+      if (editing) await api.patch(`/banners/${editing._id}`, payload);
+      else await api.post('/banners', payload);
+      onSaved();
     } catch (err) {
-      alert(err.response?.data?.message || 'Operation failed');
+      setError(err.response?.data?.message || 'Could not save the banner.');
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
-  const handleCancel = () => {
-    setIsAdding(false);
-    setEditingBanner(null);
-    setForm({ title: '', image: '', link: '', type: 'Main Slider', description: '', subtitle: '', price: '', btnText: 'SHOP NOW', isVideo: false });
+  const label = 'block text-[13px] font-bold text-ink mb-1.5';
+  const input = 'w-full h-11 rounded-xl border border-line-strong bg-white px-3.5 text-sm text-ink outline-none focus:border-primary focus:ring-4 focus:ring-primary/10';
+
+  return (
+    <div className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-label={editing ? 'Edit banner' : 'New banner'}>
+      <div className="absolute inset-0 bg-ink/50" onClick={onClose} />
+      <form onSubmit={submit} className="relative w-full sm:max-w-2xl max-h-[92dvh] flex flex-col bg-white rounded-t-3xl sm:rounded-3xl shadow-raised font-sans">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
+          <h2 className="text-lg font-extrabold text-ink">{editing ? 'Edit banner' : 'New banner'}</h2>
+          <IconButton label="Close" onClick={onClose}><FiX size={20} /></IconButton>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+          <div>
+            <span className={label}>Placement</span>
+            <div className="grid sm:grid-cols-2 gap-2.5">
+              {PLACEMENTS.map((p) => (
+                <label
+                  key={p.type}
+                  className={`flex gap-3 rounded-2xl border p-3.5 cursor-pointer transition-colors ${form.type === p.type ? 'border-primary bg-primary-soft' : 'border-line-strong hover:border-primary-line'}`}
+                >
+                  <input type="radio" name="placement" className="sr-only" checked={form.type === p.type} onChange={() => setForm({ ...form, type: p.type })} />
+                  <span className={`mt-0.5 w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center ${form.type === p.type ? 'border-primary bg-primary text-white' : 'border-line-strong'}`}>
+                    {form.type === p.type && <FiCheck size={12} strokeWidth={3} />}
+                  </span>
+                  <span>
+                    <span className="block text-sm font-bold text-ink">{p.name}</span>
+                    <span className="block text-[12.5px] text-ink-muted leading-snug">{p.size}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {!PLACEMENT_TYPES.includes(form.type) && (
+              <p className="mt-2 text-[13px] text-warn">This banner uses the old "{form.type}" slot, which the current storefront doesn't show. Pick a placement above to put it back on the site.</p>
+            )}
+          </div>
+
+          <div>
+            <span className={label}>Banner image</span>
+            <label
+              className="relative block rounded-2xl border-2 border-dashed border-line-strong bg-surface overflow-hidden cursor-pointer hover:border-primary transition-colors"
+              style={{ aspectRatio: placement ? String(placement.ratio) : '21 / 9' }}
+            >
+              <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={onFile} disabled={uploading} />
+              {form.image && !form.isVideo && (
+                <img src={form.image} alt="" className={`absolute inset-0 w-full h-full ${placement?.crops ? 'object-cover' : 'object-contain'}`} />
+              )}
+              {form.image && form.isVideo && (
+                <video src={form.image} className="absolute inset-0 w-full h-full object-cover" muted loop autoPlay playsInline />
+              )}
+              <span className={`absolute inset-0 flex flex-col items-center justify-center gap-2 text-center px-4 ${form.image ? 'bg-ink/0 hover:bg-ink/40 text-transparent hover:text-white' : 'text-ink-muted'} transition-colors`}>
+                {uploading ? (
+                  <><FiUploadCloud size={26} className="text-primary animate-bounce" /><span className="text-sm font-bold text-primary">Uploading…</span></>
+                ) : (
+                  <>
+                    {form.image ? <FiUploadCloud size={26} /> : <FiImage size={26} />}
+                    <span className="text-sm font-bold">{form.image ? 'Replace image' : 'Upload banner image'}</span>
+                    {!form.image && <span className="text-[12.5px]">Best size {placement?.size || '2400 × 1120 px'} · JPG, PNG or WebP</span>}
+                  </>
+                )}
+              </span>
+            </label>
+            {dims && (
+              <p className="mt-2 text-[12.5px] text-ink-muted">Uploaded image: {dims.w} × {dims.h} px</p>
+            )}
+            {placement && dims && (ratioOff > 0.12 || tooSmall) && (
+              <p className="mt-1.5 flex gap-2 text-[13px] text-warn">
+                <FiAlertTriangle className="shrink-0 mt-0.5" size={15} />
+                <span>
+                  {ratioOff > 0.12 && (placement.crops
+                    ? `This image's shape doesn't match the hero slot (${placement.size}), so its edges will be cut off. The preview above shows what stays visible.`
+                    : `This image's shape doesn't match the promo strip (${placement.size}). It will show in full, but taller or shorter than other banners.`)}
+                  {ratioOff > 0.12 && tooSmall && ' '}
+                  {tooSmall && 'The image is narrow (under 1200 px) and may look blurry on large screens.'}
+                </span>
+              </p>
+            )}
+            <p className="mt-2 text-[12.5px] text-ink-muted">Put the headline, offer and button inside the artwork, as in the AQUACARE and BIOCARE banners. The site shows the image as it is, without adding text.</p>
+          </div>
+
+          <div>
+            <label className={label} htmlFor="banner-title">Banner name</label>
+            <input id="banner-title" className={input} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Aquacare Adult Diapers" />
+            <p className="mt-1.5 text-[12.5px] text-ink-muted">Screen readers read this name aloud for shoppers who can't see the image.</p>
+          </div>
+
+          <div>
+            <label className={label} htmlFor="banner-link">When tapped, open</label>
+            <select
+              id="banner-link"
+              className={input}
+              value={customLink || (!knownLink && form.link) ? '__custom' : form.link}
+              onChange={(e) => {
+                if (e.target.value === '__custom') { setCustomLink(true); return; }
+                setCustomLink(false);
+                setForm({ ...form, link: e.target.value });
+              }}
+            >
+              <option value="">All products (default)</option>
+              {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              <option value="__custom">Custom link…</option>
+            </select>
+            {(customLink || (!knownLink && form.link)) && (
+              <input
+                className={`${input} mt-2`}
+                value={form.link}
+                onChange={(e) => setForm({ ...form, link: e.target.value })}
+                placeholder="/product/… or /shop?search=diapers or https://…"
+              />
+            )}
+          </div>
+
+          <label className="flex items-center justify-between gap-4 rounded-2xl border border-line-strong px-4 py-3.5 cursor-pointer">
+            <span>
+              <span className="block text-sm font-bold text-ink">Show on the website</span>
+              <span className="block text-[12.5px] text-ink-muted">Turn off to keep the banner saved but hidden.</span>
+            </span>
+            <input
+              type="checkbox"
+              className="sr-only peer"
+              checked={form.status === 'Live'}
+              onChange={(e) => setForm({ ...form, status: e.target.checked ? 'Live' : 'Draft' })}
+            />
+            <span className="relative w-11 h-6 shrink-0 rounded-full bg-line-strong peer-checked:bg-ok transition-colors after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5" />
+          </label>
+
+          {error && <p role="alert" className="rounded-xl bg-danger-soft text-danger text-sm font-semibold px-4 py-3">{error}</p>}
+        </div>
+
+        <div className="flex justify-end gap-2.5 px-6 py-4 border-t border-line">
+          <button type="button" onClick={onClose} className="h-11 px-5 rounded-xl text-sm font-bold text-ink-soft hover:bg-surface">Cancel</button>
+          <button type="submit" disabled={saving || uploading} className="h-11 px-6 rounded-xl bg-primary text-white text-sm font-bold hover:bg-primary-dark disabled:opacity-50">
+            {saving ? 'Saving…' : editing ? 'Save changes' : 'Publish banner'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* Page                                                                */
+/* ------------------------------------------------------------------ */
+
+const AdminBanners = () => {
+  const { fetchData: refreshStorefront } = useShop();
+  const [banners, setBanners] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [editor, setEditor] = useState(null); // { initial, editing }
+  const [busyId, setBusyId] = useState(null);
+  const [notice, setNotice] = useState('');
+
+  const load = async () => {
+    try {
+      const res = await api.get('/banners/all');
+      setBanners(res.data?.data?.banners || []);
+    } catch {
+      setNotice('Could not load banners. Refresh the page to try again.');
+    } finally {
+      setLoaded(true);
+    }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const afterChange = async () => {
+    await load();
+    refreshStorefront?.();
+  };
+
+  const byType = (type) => banners.filter((b) => b.type === type);
+  const legacy = banners.filter((b) => !PLACEMENT_TYPES.includes(b.type));
+  const heroLive = byType('Main Slider').filter((b) => isLive(b) && b.image && !b.isVideo);
+  const promoLive = byType('Mid-Section').filter((b) => isLive(b) && b.image && !b.isVideo);
+
+  const openNew = (type) => setEditor({ initial: { ...EMPTY_FORM, type }, editing: null });
+  const openEdit = (b) => setEditor({
+    initial: { title: b.title || '', image: b.image || '', link: b.link || '', type: b.type || 'Main Slider', status: b.status || 'Live', isVideo: !!b.isVideo },
+    editing: b,
+  });
+
+  const toggle = async (b) => {
+    setBusyId(b._id);
+    try {
+      await api.patch(`/banners/${b._id}`, { status: isLive(b) ? 'Draft' : 'Live' });
+      await afterChange();
+    } catch {
+      setNotice('Could not change the banner status.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const remove = async (b) => {
+    if (!window.confirm(`Delete "${b.title}"? This can't be undone.`)) return;
+    setBusyId(b._id);
+    try {
+      await api.delete(`/banners/${b._id}`);
+      await afterChange();
+    } catch {
+      setNotice('Could not delete the banner.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const move = async (type, index, dir) => {
+    const list = byType(type);
+    const target = index + dir;
+    if (target < 0 || target >= list.length) return;
+    const next = [...list];
+    [next[index], next[target]] = [next[target], next[index]];
+    const others = banners.filter((b) => b.type !== type);
+    setBanners([...others, ...next]); // optimistic
+    try {
+      await api.patch('/banners/reorder', { ids: next.map((b) => b._id) });
+      await afterChange();
+    } catch {
+      setNotice('Could not save the new order.');
+      load();
+    }
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4 min-h-screen">
-      <div className="flex justify-between items-end">
+    <div className="max-w-7xl mx-auto pb-12 font-sans text-ink">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-serif font-black text-brand-dark uppercase tracking-widest leading-none mb-1">
-            Store Banners
-          </h1>
-          <p className="text-[8px] text-gray-400 font-medium uppercase tracking-[0.2em]">Visual Merchandising Assets</p>
+          <h1 className="text-2xl font-extrabold text-ink">Banners</h1>
+          <p className="mt-1 text-sm text-ink-muted">Pick what shoppers see on the home page. Changes go live as soon as you save.</p>
         </div>
-        <button
-          onClick={() => setIsAdding(true)}
-          className="bg-brand-dark text-white px-5 py-2 rounded-none text-[9px] font-bold uppercase tracking-widest shadow-xl shadow-brand-dark/20 flex items-center gap-2 hover:bg-black transition-all"
-        >
-          <FiPlus /> New Banner
+        <button type="button" onClick={() => openNew('Main Slider')} className="h-11 px-5 rounded-xl bg-primary text-white text-sm font-bold flex items-center gap-2 hover:bg-primary-dark">
+          <FiPlus size={18} /> New banner
         </button>
       </div>
 
-      <AnimatePresence>
-        {isAdding && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}
-            className="bg-white border border-brand-pink/20 p-4 rounded-none shadow-sm space-y-4 font-sans"
-          >
-            <div className="flex justify-between items-center border-b border-gray-50 pb-2">
-              <h3 className="text-[10px] font-black uppercase tracking-widest text-brand-dark font-serif">
-                {editingBanner ? 'Edit Campaign Banner' : 'Create Campaign Banner'}
-              </h3>
-              <button onClick={handleCancel}><FiX size={14} /></button>
-            </div>
-            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="space-y-1">
-                <label className="text-[8px] font-black uppercase text-gray-400">Campaign Title</label>
-                <input type="text" required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} className="w-full bg-gray-50 border-none text-[10px] font-bold p-2 outline-none" placeholder="e.g. Summer Radiance" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[8px] font-black uppercase text-gray-400">Subtitle</label>
-                <input type="text" value={form.subtitle} onChange={e => setForm({ ...form, subtitle: e.target.value })} className="w-full bg-gray-50 border-none text-[10px] font-bold p-2 outline-none" placeholder="Seasonal Sale | 50% Off" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[8px] font-black uppercase text-gray-400">Display Type</label>
-                <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })} className="w-full bg-gray-50 border-none text-[10px] font-bold p-2 outline-none">
-                  <option>Main Slider</option>
-                  <option>Mid-Section</option>
-                  <option>Category Banner</option>
-                  <option>Trending</option>
-                  <option>Offers</option>
-                  <option>AppPromo</option>
-                </select>
-              </div>
-              <div className="space-y-1">
-                <label className="text-[8px] font-black uppercase text-gray-400">Starting Price / Badge</label>
-                <input type="text" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} className="w-full bg-gray-50 border-none text-[10px] font-bold p-2 outline-none" placeholder="₹300" />
-              </div>
+      {notice && (
+        <div role="alert" className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-danger-soft text-danger text-sm font-semibold px-4 py-3">
+          {notice}
+          <button type="button" onClick={() => setNotice('')} aria-label="Dismiss"><FiX /></button>
+        </div>
+      )}
 
-              <div className="space-y-1 md:col-span-2">
-                <label className="text-[8px] font-black uppercase text-gray-400">Description / Tagline</label>
-                <input type="text" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className="w-full bg-gray-50 border-none text-[10px] font-bold p-2 outline-none" placeholder="Grab the best deals on Skincare..." />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[8px] font-black uppercase text-gray-400">CTA Button Text</label>
-                <input type="text" value={form.btnText} onChange={e => setForm({ ...form, btnText: e.target.value })} className="w-full bg-gray-50 border-none text-[10px] font-bold p-2 outline-none" placeholder="SHOP NOW" />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[8px] font-black uppercase text-gray-400">Landing Path</label>
-                <input type="text" value={form.link} onChange={e => setForm({ ...form, link: e.target.value })} className="w-full bg-gray-50 border-none text-[10px] font-bold p-2 outline-none" placeholder="/shop/skincare" />
-              </div>
-
-              <div className="space-y-1 md:col-span-4">
-                <label className="text-[8px] font-black uppercase text-gray-400">Campaign Visual (Image or Video)</label>
-                <div
-                  onClick={() => document.getElementById('banner-upload').click()}
-                  className="relative aspect-[21/9] md:aspect-[32/9] bg-gray-50 border border-dashed border-gray-200 rounded-none flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-brand-pink/[0.02] hover:border-brand-pink/30 transition-all overflow-hidden"
-                >
-                  {isUploading ? (
-                    <div className="flex flex-col items-center gap-1 animate-pulse">
-                      <FiUploadCloud className="text-brand-pink animate-bounce" size={24} />
-                      <span className="text-[8px] font-black text-brand-pink uppercase tracking-widest">Uploading Asset...</span>
-                    </div>
-                  ) : form.image ? (
-                    <div className="w-full h-full relative group">
-                      {form.isVideo ? (
-                        <video src={form.image} className="w-full h-full object-cover" muted loop autoPlay />
-                      ) : (
-                        <img src={form.image} alt="Preview" className="w-full h-full object-cover" />
-                      )}
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <FiUploadCloud className="text-white" size={24} />
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center gap-2 text-gray-300">
-                      <FiImage size={24} />
-                      <span className="text-[8px] font-black uppercase tracking-widest">Select Visual Content</span>
-                    </div>
-                  )}
-                  <input
-                    id="banner-upload"
-                    type="file"
-                    className="hidden"
-                    accept={form.isVideo ? "video/*" : "image/*"}
-                    onChange={handleFileChange}
-                  />
-                </div>
-              </div>
-
-              <button type="submit" disabled={loading || isUploading} className="md:col-span-2 lg:col-span-4 bg-brand-gold text-white text-[9px] font-black uppercase py-4 tracking-[0.2em] shadow-lg shadow-brand-gold/10 hover:bg-brand-dark transition-all disabled:opacity-50">
-                {loading ? 'Saving Changes...' : (isUploading ? 'Finalizing Asset...' : (editingBanner ? 'Update Campaign' : 'Deploy Campaign'))}
-              </button>
-            </form>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div className="space-y-12">
-        {/* IMAGE BANNERS SECTION */}
-        <section>
-          <div className="flex items-center justify-between mb-4 border-b border-gray-100 pb-2">
-            <h2 className="text-sm font-black uppercase tracking-widest text-brand-dark">Image Banners</h2>
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">{banners.filter(b => !b.isVideo && !b.image?.match(/\.(mp4|webm|ogg)$/i)).length} Assets</span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-            {banners.filter(b => !b.isVideo && !b.image?.match(/\\.(mp4|webm|ogg)$/i)).map((banner) => (
-              <div key={banner._id} className="bg-white rounded-none border border-brand-pink/10 shadow-sm group relative overflow-hidden">
-                <div className="p-1">
-                  <div className="relative aspect-[21/9] bg-brand-light overflow-hidden rounded-none">
-                    <img src={banner.image || 'https://placehold.co/1920x800/2A1416/FFF?text=App+Promo+Banner'} alt={banner.title} className="w-full h-full object-cover grayscale-[20%] group-hover:grayscale-0 transition-all group-hover:scale-105" />
-                    <div className="absolute top-1 left-1 flex gap-1">
-                      <span className="bg-brand-dark/80 text-white text-[5px] font-black px-1 py-0.5 rounded-none uppercase tracking-widest backdrop-blur-sm">{banner.type}</span>
-                    </div>
+      <div className="mt-6 grid lg:grid-cols-[1fr_280px] gap-6 items-start">
+        <div className="space-y-6">
+          {PLACEMENTS.map((p) => {
+            const list = byType(p.type);
+            const live = list.filter(isLive).length;
+            return (
+              <section key={p.type} className="bg-white rounded-3xl border border-line shadow-card">
+                <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5 pb-4 border-b border-line">
+                  <div>
+                    <h2 className="text-[17px] font-extrabold text-ink">{p.name}</h2>
+                    <p className="mt-0.5 text-[13px] text-ink-muted">{p.where} Best size: <span className="font-semibold text-ink-soft">{p.size}</span>.</p>
                   </div>
-                </div>
+                  <span className="text-[13px] font-semibold text-ink-muted">{live} live · {list.length} total</span>
+                </header>
 
-                <div className="p-3 bg-white border-t border-brand-pink/5 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="min-w-0">
-                      <h3 className="text-[9px] font-black text-brand-dark uppercase tracking-widest mb-0.5 truncate">{banner.title}</h3>
-                      <span className="text-[7px] text-gray-400 font-bold uppercase tracking-tighter block">URL: {banner.link || 'Internal'}</span>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <div className={`w-1.5 h-1.5 rounded-full shadow-sm ${banner.status === 'Live' ? 'bg-green-500 shadow-green-500/50' : 'bg-yellow-500 shadow-yellow-500/50'}`} />
-                      <span className={`text-[7px] font-black uppercase tracking-tighter ${banner.status === 'Live' ? 'text-green-500' : 'text-yellow-500'}`}>{banner.status}</span>
-                    </div>
+                {!loaded ? (
+                  <div className="p-5"><div className="h-24 rounded-2xl bg-surface animate-pulse" /></div>
+                ) : list.length === 0 ? (
+                  <div className="px-5 py-8 text-center">
+                    <p className="text-sm font-semibold text-ink">No banners here yet</p>
+                    <p className="mt-1 text-[13px] text-ink-muted">
+                      {p.type === 'Main Slider' ? 'Until you add one, the home page shows a plain welcome banner.' : 'Until you add one, this strip is hidden.'}
+                    </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-gray-50/50">
-                    <button onClick={() => window.open(banner.image, '_blank')} className="flex items-center gap-1 text-[8px] font-black uppercase text-brand-dark hover:text-brand-pink transition-colors">
-                      <FiEye size={10} /> View
-                    </button>
-                    <span className="text-gray-100">|</span>
-                    <button onClick={() => handleToggleStatus(banner)} className="flex items-center gap-1 text-[8px] font-black uppercase text-brand-dark hover:text-blue-500 transition-colors">
-                      {banner.status === 'Live' ? <><FiPauseCircle size={10} /> Pause</> : <><FiPlayCircle size={10} /> Resume</>}
-                    </button>
-                    <span className="text-gray-100">|</span>
-                    <button onClick={() => handleEdit(banner)} className="flex items-center gap-1 text-[8px] font-black uppercase text-brand-dark hover:text-brand-gold transition-colors">
-                      <FiEdit2 size={10} /> Edit
-                    </button>
-                    <span className="text-gray-100">|</span>
-                    <button onClick={() => handleDelete(banner._id)} className="flex items-center gap-1 text-[8px] font-black uppercase text-red-400 hover:text-red-600 transition-colors">
-                      <FiTrash2 size={10} /> Del
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
+                ) : (
+                  <ol className="divide-y divide-line">
+                    {list.map((b, i) => (
+                      <li key={b._id} className={`flex flex-wrap sm:flex-nowrap items-center gap-4 px-5 py-4 ${busyId === b._id ? 'opacity-50 pointer-events-none' : ''}`}>
+                        <span className="w-6 text-center text-sm font-bold text-ink-faint tabular">{i + 1}</span>
+                        <div
+                          className={`w-40 sm:w-48 shrink-0 rounded-xl overflow-hidden bg-surface border border-line ${isLive(b) ? '' : 'opacity-50 grayscale'}`}
+                          style={{ aspectRatio: String(p.ratio) }}
+                        >
+                          {b.image && (b.isVideo
+                            ? <video src={b.image} className="w-full h-full object-cover" muted loop autoPlay playsInline />
+                            : <img src={b.image} alt="" className="w-full h-full object-cover" loading="lazy" />)}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-[15px] font-bold text-ink truncate">{b.title}</h3>
+                            <StatusPill status={b.status} />
+                            {b.isVideo && <span className="text-[11px] font-bold text-warn">Video: not shown on home</span>}
+                          </div>
+                          <p className="mt-1 text-[13px] text-ink-muted truncate">Opens {b.link || '/shop'}</p>
+                        </div>
+                        <div className="flex items-center gap-0.5 ml-auto">
+                          <IconButton label="Move up" onClick={() => move(p.type, i, -1)} disabled={i === 0}><FiArrowUp size={17} /></IconButton>
+                          <IconButton label="Move down" onClick={() => move(p.type, i, 1)} disabled={i === list.length - 1}><FiArrowDown size={17} /></IconButton>
+                          <IconButton label={isLive(b) ? 'Hide from website' : 'Show on website'} onClick={() => toggle(b)}>
+                            {isLive(b) ? <FiEyeOff size={17} /> : <FiEye size={17} />}
+                          </IconButton>
+                          <IconButton label="Open image" onClick={() => window.open(b.image, '_blank', 'noopener')}><FiExternalLink size={17} /></IconButton>
+                          <IconButton label="Edit" onClick={() => openEdit(b)}><FiEdit2 size={17} /></IconButton>
+                          <IconButton label="Delete" tone="danger" onClick={() => remove(b)}><FiTrash2 size={17} /></IconButton>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
 
-            <button
-              onClick={() => { setForm({ ...form, isVideo: false }); setIsAdding(true); }}
-              className="border border-dashed border-brand-pink/10 rounded-none min-h-[120px] flex flex-col items-center justify-center gap-1 text-gray-300 hover:border-brand-pink hover:text-brand-pink hover:bg-brand-pink/[0.02] transition-all group bg-white/40"
-            >
-              <FiImage size={16} className="group-hover:scale-110 transition-transform" />
-              <span className="text-[6px] font-bold uppercase tracking-widest">Add Image</span>
-            </button>
-          </div>
+                <div className="px-5 py-4 border-t border-line">
+                  <button type="button" onClick={() => openNew(p.type)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-dashed border-primary-line text-primary text-sm font-bold hover:bg-primary-soft">
+                    <FiPlus size={16} /> Add to {p.name.toLowerCase()}
+                  </button>
+                </div>
               </section>
+            );
+          })}
 
-        {/* VIDEO BANNERS SECTION */}
-        <section>
-          <div className="flex items-center justify-between mb-4 border-b border-gray-100 pb-2">
-            <h2 className="text-sm font-black uppercase tracking-widest text-brand-dark">Promotional Videos</h2>
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">{banners.filter(b => b.isVideo || b.image?.match(/\.(mp4|webm|ogg)$/i)).length} Assets</span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-            {banners.filter(b => b.isVideo || b.image?.match(/\.(mp4|webm|ogg)$/i)).map((banner) => (
-              <div key={banner._id} className="bg-white rounded-none border border-brand-pink/10 shadow-sm group relative overflow-hidden">
-                <div className="p-1">
-                  <div className="relative aspect-[21/9] bg-brand-light overflow-hidden rounded-none">
-                    <video src={banner.image} className="w-full h-full object-cover grayscale-[20%] group-hover:grayscale-0 transition-all group-hover:scale-105" autoPlay loop muted playsInline />
-                    <div className="absolute top-1 left-1 flex gap-1">
-                      <span className="bg-brand-dark/80 text-white text-[5px] font-black px-1 py-0.5 rounded-none uppercase tracking-widest backdrop-blur-sm">{banner.type}</span>
+          {legacy.length > 0 && (
+            <section className="bg-white rounded-3xl border border-line">
+              <header className="px-5 pt-5 pb-4 border-b border-line">
+                <h2 className="text-[17px] font-extrabold text-ink">Not shown on the website</h2>
+                <p className="mt-0.5 text-[13px] text-ink-muted">These use slots from the old store design. Edit one and choose a placement to show it again.</p>
+              </header>
+              <ul className="divide-y divide-line">
+                {legacy.map((b) => (
+                  <li key={b._id} className="flex items-center gap-4 px-5 py-3.5">
+                    <div className="w-28 aspect-[21/9] shrink-0 rounded-lg overflow-hidden bg-surface border border-line">
+                      {b.image && (b.isVideo
+                        ? <video src={b.image} className="w-full h-full object-cover" muted playsInline />
+                        : <img src={b.image} alt="" className="w-full h-full object-cover" loading="lazy" />)}
                     </div>
-                  </div>
-                </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-sm font-bold text-ink truncate">{b.title}</h3>
+                      <p className="text-[12.5px] text-ink-muted">Old slot: {b.type}</p>
+                    </div>
+                    <IconButton label="Edit" onClick={() => openEdit(b)}><FiEdit2 size={17} /></IconButton>
+                    <IconButton label="Delete" tone="danger" onClick={() => remove(b)}><FiTrash2 size={17} /></IconButton>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
 
-                <div className="p-3 bg-white border-t border-brand-pink/5 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="min-w-0">
-                      <h3 className="text-[9px] font-black text-brand-dark uppercase tracking-widest mb-0.5 truncate">{banner.title}</h3>
-                      <span className="text-[7px] text-gray-400 font-bold uppercase tracking-tighter block">URL: {banner.link || 'Internal'}</span>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <div className={`w-1.5 h-1.5 rounded-full shadow-sm ${banner.status === 'Live' ? 'bg-green-500 shadow-green-500/50' : 'bg-yellow-500 shadow-yellow-500/50'}`} />
-                      <span className={`text-[7px] font-black uppercase tracking-tighter ${banner.status === 'Live' ? 'text-green-500' : 'text-yellow-500'}`}>{banner.status}</span>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-gray-50/50">
-                    <button onClick={() => window.open(banner.image, '_blank')} className="flex items-center gap-1 text-[8px] font-black uppercase text-brand-dark hover:text-brand-pink transition-colors">
-                      <FiEye size={10} /> View
-                    </button>
-                    <span className="text-gray-100">|</span>
-                    <button onClick={() => handleToggleStatus(banner)} className="flex items-center gap-1 text-[8px] font-black uppercase text-brand-dark hover:text-blue-500 transition-colors">
-                      {banner.status === 'Live' ? <><FiPauseCircle size={10} /> Pause</> : <><FiPlayCircle size={10} /> Resume</>}
-                    </button>
-                    <span className="text-gray-100">|</span>
-                    <button onClick={() => handleEdit(banner)} className="flex items-center gap-1 text-[8px] font-black uppercase text-brand-dark hover:text-brand-gold transition-colors">
-                      <FiEdit2 size={10} /> Edit
-                    </button>
-                    <span className="text-gray-100">|</span>
-                    <button onClick={() => handleDelete(banner._id)} className="flex items-center gap-1 text-[8px] font-black uppercase text-red-400 hover:text-red-600 transition-colors">
-                      <FiTrash2 size={10} /> Del
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-            
-            <button
-              onClick={() => { setForm({ ...form, isVideo: true }); setIsAdding(true); }}
-              className="border border-dashed border-brand-pink/10 rounded-none min-h-[120px] flex flex-col items-center justify-center gap-1 text-gray-300 hover:border-brand-pink hover:text-brand-pink hover:bg-brand-pink/[0.02] transition-all group bg-white/40"
-            >
-              <FiImage size={16} className="group-hover:scale-110 transition-transform" />
-              <span className="text-[6px] font-bold uppercase tracking-widest">Add Video</span>
-            </button>
-          </div>
-        </section>
+        <aside className="lg:sticky lg:top-6 bg-white rounded-3xl border border-line shadow-card p-5">
+          <h2 className="flex items-center gap-2 text-[15px] font-extrabold text-ink"><FiSmartphone /> Home page preview</h2>
+          <p className="mt-1 mb-4 text-[12.5px] text-ink-muted">The first live banner in each placement.</p>
+          <PhonePreview hero={heroLive} promo={promoLive} />
+        </aside>
       </div>
+
+      {editor && (
+        <BannerEditor
+          initial={editor.initial}
+          editing={editor.editing}
+          onClose={() => setEditor(null)}
+          onSaved={async () => {
+            setEditor(null);
+            await afterChange();
+          }}
+        />
+      )}
     </div>
   );
 };

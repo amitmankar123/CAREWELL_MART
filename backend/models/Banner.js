@@ -38,7 +38,12 @@ const bannerSchema = new mongoose.Schema({
         default: 'SHOP NOW'
     },
     price: String,
-    link: String
+    link: String,
+    // Position within its placement (type); lower shows first.
+    sortOrder: {
+        type: Number,
+        default: 0
+    }
 }, { timestamps: true });
 
 const Banner = mongoose.model('Banner', bannerSchema);

@@ -1,0 +1,1336 @@
+{
+  "source": "Carewell_Mart_Category_Master.xlsx",
+  "mainCategories": [
+    {
+      "code": "CAT001",
+      "name": "Medical Equipment",
+      "sortOrder": 1,
+      "imageFile": "cat-ref-medical-equipment.webp"
+    },
+    {
+      "code": "CAT002",
+      "name": "Medical & Surgical Supplies",
+      "sortOrder": 2,
+      "imageFile": "cat-ref-medical-and-surgical-supplies.webp"
+    },
+    {
+      "code": "CAT003",
+      "name": "Adult Care",
+      "sortOrder": 3,
+      "imageFile": "cat-ref-adult-care.webp"
+    },
+    {
+      "code": "CAT004",
+      "name": "Health & Wellness",
+      "sortOrder": 4,
+      "imageFile": "cat-ref-health-and-wellness.webp"
+    },
+    {
+      "code": "CAT005",
+      "name": "Baby Care",
+      "sortOrder": 5,
+      "imageFile": "cat-ref-baby-care.webp"
+    },
+    {
+      "code": "CAT006",
+      "name": "Home Cleaning & Essentials",
+      "sortOrder": 6,
+      "imageFile": "cat-ref-home-cleaning.webp"
+    },
+    {
+      "code": "CAT007",
+      "name": "Mobiles & Accessories",
+      "sortOrder": 7,
+      "imageFile": "cat-ref-mobiles-and-accessories.webp"
+    },
+    {
+      "code": "CAT008",
+      "name": "Electronics",
+      "sortOrder": 8,
+      "imageFile": "cat-ref-electronics.webp"
+    },
+    {
+      "code": "CAT009",
+      "name": "Fashion & Clothing",
+      "sortOrder": 9
+    },
+    {
+      "code": "CAT010",
+      "name": "Beauty & Personal Care",
+      "sortOrder": 10
+    },
+    {
+      "code": "CAT011",
+      "name": "Home & Kitchen",
+      "sortOrder": 11,
+      "imageFile": "cat-ref-home-and-kitchen.webp"
+    },
+    {
+      "code": "CAT012",
+      "name": "Home Appliances",
+      "sortOrder": 12
+    },
+    {
+      "code": "CAT013",
+      "name": "Footwear",
+      "sortOrder": 13
+    },
+    {
+      "code": "CAT014",
+      "name": "Sports & Fitness",
+      "sortOrder": 14
+    },
+    {
+      "code": "CAT015",
+      "name": "Computers & Accessories",
+      "sortOrder": 15
+    },
+    {
+      "code": "CAT016",
+      "name": "Automotive Accessories",
+      "sortOrder": 16
+    },
+    {
+      "code": "CAT017",
+      "name": "Pet Supplies",
+      "sortOrder": 17
+    },
+    {
+      "code": "CAT018",
+      "name": "Office Supplies",
+      "sortOrder": 18
+    }
+  ],
+  "subCategories": [
+    {
+      "code": "SUB001",
+      "parentCode": "CAT001",
+      "name": "Nebulizers",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB002",
+      "parentCode": "CAT001",
+      "name": "Blood Pressure Monitors",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB003",
+      "parentCode": "CAT001",
+      "name": "Thermometers",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB004",
+      "parentCode": "CAT001",
+      "name": "Pulse Oximeters",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB005",
+      "parentCode": "CAT001",
+      "name": "Blood Glucose Monitors",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB006",
+      "parentCode": "CAT001",
+      "name": "Oxygen Equipment",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB007",
+      "parentCode": "CAT001",
+      "name": "Suction Machines",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB008",
+      "parentCode": "CAT001",
+      "name": "Weighing Scales",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB009",
+      "parentCode": "CAT001",
+      "name": "ECG & Patient Monitoring Devices",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB010",
+      "parentCode": "CAT001",
+      "name": "Physiotherapy Equipment",
+      "sortOrder": 10
+    },
+    {
+      "code": "SUB011",
+      "parentCode": "CAT001",
+      "name": "Hearing & Diagnostic Devices",
+      "sortOrder": 11
+    },
+    {
+      "code": "SUB012",
+      "parentCode": "CAT001",
+      "name": "Medical Equipment Accessories",
+      "sortOrder": 12
+    },
+    {
+      "code": "SUB013",
+      "parentCode": "CAT001",
+      "name": "Other Medical Devices",
+      "sortOrder": 13
+    },
+    {
+      "code": "SUB014",
+      "parentCode": "CAT002",
+      "name": "Medical Gloves",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB015",
+      "parentCode": "CAT002",
+      "name": "Surgical Caps",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB016",
+      "parentCode": "CAT002",
+      "name": "Face Masks",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB017",
+      "parentCode": "CAT002",
+      "name": "Wound Care & Dressings",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB018",
+      "parentCode": "CAT002",
+      "name": "Syringes & Needles",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB019",
+      "parentCode": "CAT002",
+      "name": "Protective Wear",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB020",
+      "parentCode": "CAT002",
+      "name": "IV & Infusion Supplies",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB021",
+      "parentCode": "CAT002",
+      "name": "Catheters & Drainage",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB022",
+      "parentCode": "CAT002",
+      "name": "Medical Cotton & Gauze",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB023",
+      "parentCode": "CAT002",
+      "name": "Surgical Instruments",
+      "sortOrder": 10
+    },
+    {
+      "code": "SUB024",
+      "parentCode": "CAT002",
+      "name": "Medical Disposable Supplies",
+      "sortOrder": 11
+    },
+    {
+      "code": "SUB025",
+      "parentCode": "CAT002",
+      "name": "Nebulizer Masks & Accessories",
+      "sortOrder": 12
+    },
+    {
+      "code": "SUB026",
+      "parentCode": "CAT002",
+      "name": "Medical Tubing & Connectors",
+      "sortOrder": 13
+    },
+    {
+      "code": "SUB027",
+      "parentCode": "CAT002",
+      "name": "Other Medical Supplies",
+      "sortOrder": 14
+    },
+    {
+      "code": "SUB028",
+      "parentCode": "CAT003",
+      "name": "Adult Diapers",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB029",
+      "parentCode": "CAT003",
+      "name": "Underpads & Bed Protectors",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB030",
+      "parentCode": "CAT003",
+      "name": "Rubber Sheets",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB031",
+      "parentCode": "CAT003",
+      "name": "Adult Wet Wipes",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB032",
+      "parentCode": "CAT003",
+      "name": "Adult Cleansing Products",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB033",
+      "parentCode": "CAT003",
+      "name": "Incontinence Care",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB034",
+      "parentCode": "CAT003",
+      "name": "Adult Hygiene Products",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB035",
+      "parentCode": "CAT003",
+      "name": "Disposable Bed Sheets",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB036",
+      "parentCode": "CAT003",
+      "name": "Other Adult Care Products",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB037",
+      "parentCode": "CAT004",
+      "name": "First Aid & Emergency Care",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB038",
+      "parentCode": "CAT004",
+      "name": "Pain Relief Products",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB039",
+      "parentCode": "CAT004",
+      "name": "Hot & Cold Therapy",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB040",
+      "parentCode": "CAT004",
+      "name": "Orthopaedic Supports",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB041",
+      "parentCode": "CAT004",
+      "name": "Health Support Belts",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB042",
+      "parentCode": "CAT004",
+      "name": "Acupressure Products",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB043",
+      "parentCode": "CAT004",
+      "name": "Massage & Relaxation Products",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB044",
+      "parentCode": "CAT004",
+      "name": "Women's Hygiene & Period Care",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB045",
+      "parentCode": "CAT004",
+      "name": "Sleep & Wellness Products",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB046",
+      "parentCode": "CAT004",
+      "name": "Health & Wellness Accessories",
+      "sortOrder": 10
+    },
+    {
+      "code": "SUB047",
+      "parentCode": "CAT004",
+      "name": "Nutrition & Health Supplements",
+      "sortOrder": 11
+    },
+    {
+      "code": "SUB048",
+      "parentCode": "CAT004",
+      "name": "Other Health & Wellness Products",
+      "sortOrder": 12
+    },
+    {
+      "code": "SUB049",
+      "parentCode": "CAT005",
+      "name": "Baby Diapers",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB050",
+      "parentCode": "CAT005",
+      "name": "Baby Wipes",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB051",
+      "parentCode": "CAT005",
+      "name": "Baby Bath Products",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB052",
+      "parentCode": "CAT005",
+      "name": "Baby Skin Care",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB053",
+      "parentCode": "CAT005",
+      "name": "Baby Feeding Accessories",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB054",
+      "parentCode": "CAT005",
+      "name": "Baby Clothing",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB055",
+      "parentCode": "CAT005",
+      "name": "Baby Bedding",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB056",
+      "parentCode": "CAT005",
+      "name": "Baby Safety Products",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB057",
+      "parentCode": "CAT005",
+      "name": "Baby Grooming",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB058",
+      "parentCode": "CAT005",
+      "name": "Other Baby Care Products",
+      "sortOrder": 10
+    },
+    {
+      "code": "SUB059",
+      "parentCode": "CAT006",
+      "name": "Floor Cleaners",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB060",
+      "parentCode": "CAT006",
+      "name": "Toilet Cleaners",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB061",
+      "parentCode": "CAT006",
+      "name": "Bathroom Cleaners",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB062",
+      "parentCode": "CAT006",
+      "name": "Dishwashing Products",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB063",
+      "parentCode": "CAT006",
+      "name": "Laundry Detergents",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB064",
+      "parentCode": "CAT006",
+      "name": "Surface Cleaners",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB065",
+      "parentCode": "CAT006",
+      "name": "Kitchen Cleaning Products",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB066",
+      "parentCode": "CAT006",
+      "name": "Cleaning Tools & Accessories",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB067",
+      "parentCode": "CAT006",
+      "name": "Garbage Bags & Waste Management",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB068",
+      "parentCode": "CAT006",
+      "name": "Air Fresheners",
+      "sortOrder": 10
+    },
+    {
+      "code": "SUB069",
+      "parentCode": "CAT006",
+      "name": "Household Disposables",
+      "sortOrder": 11
+    },
+    {
+      "code": "SUB070",
+      "parentCode": "CAT006",
+      "name": "Other Cleaning Products",
+      "sortOrder": 12
+    },
+    {
+      "code": "SUB071",
+      "parentCode": "CAT007",
+      "name": "Smartphones",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB072",
+      "parentCode": "CAT007",
+      "name": "Feature Phones",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB073",
+      "parentCode": "CAT007",
+      "name": "Mobile Covers & Cases",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB074",
+      "parentCode": "CAT007",
+      "name": "Screen Protectors",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB075",
+      "parentCode": "CAT007",
+      "name": "Mobile Chargers",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB076",
+      "parentCode": "CAT007",
+      "name": "Charging Cables",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB077",
+      "parentCode": "CAT007",
+      "name": "Power Banks",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB078",
+      "parentCode": "CAT007",
+      "name": "Earphones",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB079",
+      "parentCode": "CAT007",
+      "name": "Headphones",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB080",
+      "parentCode": "CAT007",
+      "name": "Mobile Holders & Stands",
+      "sortOrder": 10
+    },
+    {
+      "code": "SUB081",
+      "parentCode": "CAT007",
+      "name": "Mobile Batteries",
+      "sortOrder": 11
+    },
+    {
+      "code": "SUB082",
+      "parentCode": "CAT007",
+      "name": "Other Mobile Accessories",
+      "sortOrder": 12
+    },
+    {
+      "code": "SUB083",
+      "parentCode": "CAT008",
+      "name": "Speakers & Audio Systems",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB084",
+      "parentCode": "CAT008",
+      "name": "Smart Watches",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB085",
+      "parentCode": "CAT008",
+      "name": "Smart Home Devices",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB086",
+      "parentCode": "CAT008",
+      "name": "Cameras & Accessories",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB087",
+      "parentCode": "CAT008",
+      "name": "Television Accessories",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB088",
+      "parentCode": "CAT008",
+      "name": "Gaming Accessories",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB089",
+      "parentCode": "CAT008",
+      "name": "Batteries & Power Accessories",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB090",
+      "parentCode": "CAT008",
+      "name": "Networking Devices",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB091",
+      "parentCode": "CAT008",
+      "name": "Electronic Gadgets",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB092",
+      "parentCode": "CAT008",
+      "name": "Other Electronics",
+      "sortOrder": 10
+    },
+    {
+      "code": "SUB093",
+      "parentCode": "CAT009",
+      "name": "Men's Clothing",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB094",
+      "parentCode": "CAT009",
+      "name": "Women's Clothing",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB095",
+      "parentCode": "CAT009",
+      "name": "Kids' Clothing",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB096",
+      "parentCode": "CAT009",
+      "name": "Ethnic Wear",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB097",
+      "parentCode": "CAT009",
+      "name": "Western Wear",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB098",
+      "parentCode": "CAT009",
+      "name": "Innerwear",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB099",
+      "parentCode": "CAT009",
+      "name": "Nightwear",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB100",
+      "parentCode": "CAT009",
+      "name": "Winter Wear",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB101",
+      "parentCode": "CAT009",
+      "name": "Workwear",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB102",
+      "parentCode": "CAT009",
+      "name": "Fashion Accessories",
+      "sortOrder": 10
+    },
+    {
+      "code": "SUB103",
+      "parentCode": "CAT010",
+      "name": "Skin Care",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB104",
+      "parentCode": "CAT010",
+      "name": "Face Care",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB105",
+      "parentCode": "CAT010",
+      "name": "Hair Care",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB106",
+      "parentCode": "CAT010",
+      "name": "Body Care",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB107",
+      "parentCode": "CAT010",
+      "name": "Bath & Shower",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB108",
+      "parentCode": "CAT010",
+      "name": "Oral Care",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB109",
+      "parentCode": "CAT010",
+      "name": "Shaving & Grooming",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB110",
+      "parentCode": "CAT010",
+      "name": "Makeup & Cosmetics",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB111",
+      "parentCode": "CAT010",
+      "name": "Fragrances & Perfumes",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB112",
+      "parentCode": "CAT010",
+      "name": "Men's Grooming",
+      "sortOrder": 10
+    },
+    {
+      "code": "SUB113",
+      "parentCode": "CAT010",
+      "name": "Beauty Tools & Accessories",
+      "sortOrder": 11
+    },
+    {
+      "code": "SUB114",
+      "parentCode": "CAT010",
+      "name": "Other Personal Care Products",
+      "sortOrder": 12
+    },
+    {
+      "code": "SUB115",
+      "parentCode": "CAT011",
+      "name": "Kitchen & Dining",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB116",
+      "parentCode": "CAT011",
+      "name": "Cookware",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB117",
+      "parentCode": "CAT011",
+      "name": "Kitchen Storage",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB118",
+      "parentCode": "CAT011",
+      "name": "Kitchen Tools & Accessories",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB119",
+      "parentCode": "CAT011",
+      "name": "Home Storage & Organisation",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB120",
+      "parentCode": "CAT011",
+      "name": "Home Decor",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB121",
+      "parentCode": "CAT011",
+      "name": "Bedding & Bedsheets",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB122",
+      "parentCode": "CAT011",
+      "name": "Pillows & Cushions",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB123",
+      "parentCode": "CAT011",
+      "name": "Bathroom Accessories",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB124",
+      "parentCode": "CAT011",
+      "name": "Home Furnishing",
+      "sortOrder": 10
+    },
+    {
+      "code": "SUB125",
+      "parentCode": "CAT011",
+      "name": "Furniture",
+      "sortOrder": 11
+    },
+    {
+      "code": "SUB126",
+      "parentCode": "CAT011",
+      "name": "Other Home Essentials",
+      "sortOrder": 12
+    },
+    {
+      "code": "SUB127",
+      "parentCode": "CAT012",
+      "name": "Refrigerators",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB128",
+      "parentCode": "CAT012",
+      "name": "Washing Machines",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB129",
+      "parentCode": "CAT012",
+      "name": "Air Conditioners",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB130",
+      "parentCode": "CAT012",
+      "name": "Air Coolers",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB131",
+      "parentCode": "CAT012",
+      "name": "Fans",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB132",
+      "parentCode": "CAT012",
+      "name": "Water Purifiers",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB133",
+      "parentCode": "CAT012",
+      "name": "Water Heaters",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB134",
+      "parentCode": "CAT012",
+      "name": "Mixer Grinders",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB135",
+      "parentCode": "CAT012",
+      "name": "Induction Cooktops",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB136",
+      "parentCode": "CAT012",
+      "name": "Microwave Ovens",
+      "sortOrder": 10
+    },
+    {
+      "code": "SUB137",
+      "parentCode": "CAT012",
+      "name": "Vacuum Cleaners",
+      "sortOrder": 11
+    },
+    {
+      "code": "SUB138",
+      "parentCode": "CAT012",
+      "name": "Irons & Garment Steamers",
+      "sortOrder": 12
+    },
+    {
+      "code": "SUB139",
+      "parentCode": "CAT012",
+      "name": "Kitchen Appliances",
+      "sortOrder": 13
+    },
+    {
+      "code": "SUB140",
+      "parentCode": "CAT012",
+      "name": "Other Home Appliances",
+      "sortOrder": 14
+    },
+    {
+      "code": "SUB141",
+      "parentCode": "CAT013",
+      "name": "Men's Footwear",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB142",
+      "parentCode": "CAT013",
+      "name": "Women's Footwear",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB143",
+      "parentCode": "CAT013",
+      "name": "Kids' Footwear",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB144",
+      "parentCode": "CAT013",
+      "name": "Sports Shoes",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB145",
+      "parentCode": "CAT013",
+      "name": "Casual Shoes",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB146",
+      "parentCode": "CAT013",
+      "name": "Formal Shoes",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB147",
+      "parentCode": "CAT013",
+      "name": "Sandals",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB148",
+      "parentCode": "CAT013",
+      "name": "Slippers & Flip-Flops",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB149",
+      "parentCode": "CAT013",
+      "name": "School Shoes",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB150",
+      "parentCode": "CAT013",
+      "name": "Comfort & Orthopaedic Footwear",
+      "sortOrder": 10
+    },
+    {
+      "code": "SUB151",
+      "parentCode": "CAT014",
+      "name": "Gym Equipment",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB152",
+      "parentCode": "CAT014",
+      "name": "Fitness Accessories",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB153",
+      "parentCode": "CAT014",
+      "name": "Yoga Products",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB154",
+      "parentCode": "CAT014",
+      "name": "Exercise Mats",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB155",
+      "parentCode": "CAT014",
+      "name": "Sports Equipment",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB156",
+      "parentCode": "CAT014",
+      "name": "Outdoor Sports",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB157",
+      "parentCode": "CAT014",
+      "name": "Cycling Accessories",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB158",
+      "parentCode": "CAT014",
+      "name": "Fitness Clothing",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB159",
+      "parentCode": "CAT014",
+      "name": "Fitness Tracking Accessories",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB160",
+      "parentCode": "CAT014",
+      "name": "Recovery & Stretching Equipment",
+      "sortOrder": 10
+    },
+    {
+      "code": "SUB161",
+      "parentCode": "CAT015",
+      "name": "Laptops",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB162",
+      "parentCode": "CAT015",
+      "name": "Desktop Computers",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB163",
+      "parentCode": "CAT015",
+      "name": "Computer Monitors",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB164",
+      "parentCode": "CAT015",
+      "name": "Keyboards & Mouse",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB165",
+      "parentCode": "CAT015",
+      "name": "Printers & Scanners",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB166",
+      "parentCode": "CAT015",
+      "name": "Computer Cables & Connectors",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB167",
+      "parentCode": "CAT015",
+      "name": "Storage Devices",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB168",
+      "parentCode": "CAT015",
+      "name": "Computer Speakers",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB169",
+      "parentCode": "CAT015",
+      "name": "Laptop Bags & Stands",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB170",
+      "parentCode": "CAT015",
+      "name": "Computer Components",
+      "sortOrder": 10
+    },
+    {
+      "code": "SUB171",
+      "parentCode": "CAT015",
+      "name": "Networking Accessories",
+      "sortOrder": 11
+    },
+    {
+      "code": "SUB172",
+      "parentCode": "CAT015",
+      "name": "Other Computer Accessories",
+      "sortOrder": 12
+    },
+    {
+      "code": "SUB173",
+      "parentCode": "CAT016",
+      "name": "Car Accessories",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB174",
+      "parentCode": "CAT016",
+      "name": "Bike Accessories",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB175",
+      "parentCode": "CAT016",
+      "name": "Car Care & Cleaning",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB176",
+      "parentCode": "CAT016",
+      "name": "Bike Care & Cleaning",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB177",
+      "parentCode": "CAT016",
+      "name": "Car Electronics",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB178",
+      "parentCode": "CAT016",
+      "name": "Vehicle Lighting",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB179",
+      "parentCode": "CAT016",
+      "name": "Vehicle Covers",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB180",
+      "parentCode": "CAT016",
+      "name": "Tyre & Maintenance Accessories",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB181",
+      "parentCode": "CAT016",
+      "name": "Interior Accessories",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB182",
+      "parentCode": "CAT016",
+      "name": "Exterior Accessories",
+      "sortOrder": 10
+    },
+    {
+      "code": "SUB183",
+      "parentCode": "CAT016",
+      "name": "Other Automotive Products",
+      "sortOrder": 11
+    },
+    {
+      "code": "SUB184",
+      "parentCode": "CAT017",
+      "name": "Dog Supplies",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB185",
+      "parentCode": "CAT017",
+      "name": "Cat Supplies",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB186",
+      "parentCode": "CAT017",
+      "name": "Pet Food",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB187",
+      "parentCode": "CAT017",
+      "name": "Pet Grooming",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB188",
+      "parentCode": "CAT017",
+      "name": "Pet Beds & Bedding",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB189",
+      "parentCode": "CAT017",
+      "name": "Pet Toys",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB190",
+      "parentCode": "CAT017",
+      "name": "Pet Bowls & Feeders",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB191",
+      "parentCode": "CAT017",
+      "name": "Pet Leashes & Collars",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB192",
+      "parentCode": "CAT017",
+      "name": "Pet Hygiene & Cleaning",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB193",
+      "parentCode": "CAT017",
+      "name": "Pet Travel Accessories",
+      "sortOrder": 10
+    },
+    {
+      "code": "SUB194",
+      "parentCode": "CAT017",
+      "name": "Other Pet Supplies",
+      "sortOrder": 11
+    },
+    {
+      "code": "SUB195",
+      "parentCode": "CAT018",
+      "name": "Office Stationery",
+      "sortOrder": 1
+    },
+    {
+      "code": "SUB196",
+      "parentCode": "CAT018",
+      "name": "Writing Supplies",
+      "sortOrder": 2
+    },
+    {
+      "code": "SUB197",
+      "parentCode": "CAT018",
+      "name": "Paper Products",
+      "sortOrder": 3
+    },
+    {
+      "code": "SUB198",
+      "parentCode": "CAT018",
+      "name": "Files & Folders",
+      "sortOrder": 4
+    },
+    {
+      "code": "SUB199",
+      "parentCode": "CAT018",
+      "name": "Office Furniture",
+      "sortOrder": 5
+    },
+    {
+      "code": "SUB200",
+      "parentCode": "CAT018",
+      "name": "Office Electronics",
+      "sortOrder": 6
+    },
+    {
+      "code": "SUB201",
+      "parentCode": "CAT018",
+      "name": "Printing Supplies",
+      "sortOrder": 7
+    },
+    {
+      "code": "SUB202",
+      "parentCode": "CAT018",
+      "name": "Office Organisation",
+      "sortOrder": 8
+    },
+    {
+      "code": "SUB203",
+      "parentCode": "CAT018",
+      "name": "Desk Accessories",
+      "sortOrder": 9
+    },
+    {
+      "code": "SUB204",
+      "parentCode": "CAT018",
+      "name": "Packaging & Shipping Supplies",
+      "sortOrder": 10
+    },
+    {
+      "code": "SUB205",
+      "parentCode": "CAT018",
+      "name": "Other Office Supplies",
+      "sortOrder": 11
+    }
+  ]
+}

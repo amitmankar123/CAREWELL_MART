@@ -13,12 +13,14 @@ const Settings = require('../models/Settings');
  *
  * The arithmetic mirrors Checkout.jsx exactly, so the figure the customer is shown
  * is the figure they are charged:
- *   subTotal = sum(product.price * quantity)
+ *   subTotal = sum(unitPrice * quantity), unitPrice = the chosen size's price
+ *              from product.sizePrices, else product.price
  *   discount = percentage ? round(subTotal * value / 100) : value   (capped at subTotal)
  *   shipping = 0                       (delivery is priced into the product)
  *   codFee   = COD and enabled ? settings.codCharge : 0
  *   total    = max(0, subTotal - discount + shipping + codFee)
- *   taxAmount is display-only: the price is already tax inclusive.
+ *   taxAmount = round((subTotal - discount) × rate / (100 + rate)), display-only:
+ *              the GST already inside the tax-inclusive price.
  *
  * @returns {Promise<{items, subTotal, taxAmount, taxRate, shippingAmount,
  *                    actualShippingAmount, discount, couponCode, totalAmount}>}
@@ -52,7 +54,18 @@ const buildOrderPricing = async ({ items, couponCode, paymentMethod, claimedTota
 
         // Quantity is the only number the client gets to choose.
         const quantity = Math.max(1, Math.floor(Number(item.quantity) || 1));
-        const price = Number(product.price) || 0;
+
+        // A sized product may price each size differently (product.sizePrices);
+        // a size without its own price falls back to the main price.
+        const size = typeof item.size === 'string' && item.size.trim() ? item.size.trim() : undefined;
+        const sizes = Array.isArray(product.sizes) ? product.sizes : [];
+        if (size && sizes.length > 0 && !sizes.includes(size)) {
+            fail(`Size ${size} is no longer available for ${product.name}. Please remove it from your cart and choose again.`);
+        }
+        const sizeEntry = size && Array.isArray(product.sizePrices)
+            ? product.sizePrices.find((sp) => sp.size === size)
+            : null;
+        const price = Number(sizeEntry ? sizeEntry.price : product.price) || 0;
         subTotal += price * quantity;
 
         return {
@@ -61,7 +74,7 @@ const buildOrderPricing = async ({ items, couponCode, paymentMethod, claimedTota
             price,
             quantity,
             image: product.image,
-            size: typeof item.size === 'string' ? item.size : undefined
+            size
         };
     });
 
@@ -109,7 +122,9 @@ const buildOrderPricing = async ({ items, couponCode, paymentMethod, claimedTota
     return {
         items: pricedItems,
         subTotal,
-        taxAmount: Math.round(subTotal * (taxRate / 100)), // inclusive, shown on the invoice
+        // Prices already include GST, so the tax is the part inside the amount
+        // paid for goods: 1000 at 18% holds 1000 × 18/118 = 153, not 180.
+        taxAmount: Math.round((subTotal - discount) * taxRate / (100 + taxRate)),
         taxRate,
         shippingAmount,
         actualShippingAmount,

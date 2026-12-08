@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import api from '../utils/api';
+import { sizePriceFor } from '../utils/sizePricing';
 
 const ShopContext = createContext();
 
@@ -9,6 +10,8 @@ export const ShopProvider = ({ children }) => {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [banners, setBanners] = useState([]);
+  // Hand-picked product rows from Admin → Marketing Tools → Offer Sections.
+  const [offerSections, setOfferSections] = useState([]);
   // Read saved items synchronously so the first render already has them;
   // otherwise the sync effect below writes [] over the saved cart before it loads.
   const readStored = (key) => {
@@ -34,6 +37,8 @@ export const ShopProvider = ({ children }) => {
 
   // Order States
   const [lastOrder, setLastOrder] = useState(null);
+  // What the server charged for the last order (coupon and COD fee included).
+  const [lastOrderTotal, setLastOrderTotal] = useState(null);
   const [orderDetails, setOrderDetails] = useState(null);
   const [orderId, setOrderId] = useState(null);
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
@@ -64,14 +69,17 @@ export const ShopProvider = ({ children }) => {
         ]);
       }
 
-      const [banRes, setRes] = await Promise.all([
+      const [banRes, setRes, offRes] = await Promise.all([
         api.get('/banners'),
-        api.get('/settings')
+        api.get('/settings'),
+        // Optional: the store still works if sections cannot be loaded.
+        api.get('/offer-sections').catch(() => null)
       ]);
 
       setProducts(prodRes.data?.data?.products || []);
       setCategories(catRes.data?.data?.categories || []);
       setBanners(banRes.data?.data?.banners || []);
+      setOfferSections(offRes?.data?.data?.sections || []);
       if (setRes.data?.data?.settings) {
         setSettings(setRes.data.data.settings);
       }
@@ -118,6 +126,64 @@ export const ShopProvider = ({ children }) => {
     }
   }, [isAuthenticated, fetchData]);
 
+  // Quiet product refresh (no loading spinner), so a price changed in the admin
+  // shows up in tabs that are already open instead of only after a reload.
+  const lastProductRefresh = useRef(0);
+  const refreshProducts = useCallback(async () => {
+    lastProductRefresh.current = Date.now();
+    try {
+      const isAdminScope = window.location.pathname.startsWith('/admin');
+      let res;
+      try {
+        res = await api.get(isAdminScope ? '/products/admin/all' : '/products');
+      } catch {
+        res = await api.get('/products');
+      }
+      const list = res.data?.data?.products;
+      if (Array.isArray(list)) setProducts(list);
+    } catch (err) {
+      console.error('Failed to refresh products:', err.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    // When the tab comes back into view (at most every 15 s), and every 60 s while it is visible.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastProductRefresh.current > 15000) refreshProducts();
+    };
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') refreshProducts();
+    }, 60000);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, [refreshProducts]);
+
+  // Keep cart prices equal to the catalogue. The cart lives in localStorage, so
+  // without this an item added at ₹200 kept showing ₹200 after the admin set
+  // ₹299, while the server (which always prices from the database) charged ₹299.
+  useEffect(() => {
+    if (products.length === 0) return;
+    const byId = new Map(products.map((p) => [p._id, p]));
+    setCart((prev) => {
+      let changed = false;
+      const next = prev.map((item) => {
+        const p = byId.get(item._id);
+        if (!p) return item; // hidden or deleted: checkout will say so
+        const price = sizePriceFor(p, item.selectedSize);
+        const oldPrice = p.oldPrice;
+        if (item.price === price && item.oldPrice === oldPrice && item.name === p.name && item.image === p.image) return item;
+        changed = true;
+        return { ...item, price, oldPrice, name: p.name, image: p.image };
+      });
+      return changed ? next : prev;
+    });
+  }, [products]);
+
   // Sync Cart/Wishlist back to local storage
   useEffect(() => {
     localStorage.setItem('saundarya_cart', JSON.stringify(cart));
@@ -161,6 +227,7 @@ export const ShopProvider = ({ children }) => {
       setOrderId(newId);
       setOrderDetails(details);
       setLastOrder([...cart]);
+      setLastOrderTotal(res.data.data.order.totalAmount ?? null);
       setCart([]);
       return newId;
     } catch (err) {
@@ -202,6 +269,7 @@ export const ShopProvider = ({ children }) => {
       setOrderId(newId);
       setOrderDetails(details);
       setLastOrder([...cart]);
+      setLastOrderTotal(res.data.data.order.totalAmount ?? null);
       setCart([]);
       return newId;
     } catch (err) {
@@ -212,14 +280,16 @@ export const ShopProvider = ({ children }) => {
   };
 
   const addToCart = (product) => {
+    // The product page passes the quantity the customer picked; cards add one.
+    const qty = Math.max(1, Math.floor(Number(product.quantity) || 1));
     setCart(prev => {
       const existing = prev.find(item => item._id === product._id && item.selectedSize === product.selectedSize);
       if (existing) {
         return prev.map(item =>
-          (item._id === product._id && item.selectedSize === product.selectedSize) ? { ...item, quantity: item.quantity + 1 } : item
+          (item._id === product._id && item.selectedSize === product.selectedSize) ? { ...item, quantity: item.quantity + qty } : item
         );
       }
-      return [...prev, { ...product, quantity: 1 }];
+      return [...prev, { ...product, quantity: qty }];
     });
     setIsCartDrawerOpen(true);
   };
@@ -263,9 +333,11 @@ export const ShopProvider = ({ children }) => {
   return (
     <ShopContext.Provider value={{
       fetchData,
+      refreshProducts,
       products,
       categories,
       banners,
+      offerSections,
       cart,
       wishlist,
       loading,
@@ -283,6 +355,7 @@ export const ShopProvider = ({ children }) => {
       toggleWishlist,
       isInWishlist,
       lastOrder,
+      lastOrderTotal,
       orderId,
       setOrderId,
       orderDetails,

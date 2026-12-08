@@ -1,228 +1,347 @@
-import React, { useState } from 'react';
-import { FiPlus, FiEdit2, FiTrash2, FiMoreVertical, FiX, FiImage, FiArrowLeft, FiGrid, FiSmile, FiUploadCloud } from 'react-icons/fi';
+import React, { useMemo, useState } from 'react';
+import {
+  FiPlus, FiEdit2, FiTrash2, FiX, FiImage, FiUploadCloud, FiChevronDown, FiChevronRight,
+  FiArrowUp, FiArrowDown, FiEye, FiEyeOff, FiSearch, FiLayers
+} from 'react-icons/fi';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useShop } from '../../context/ShopContext';
 import api from '../../utils/api';
 import { uploadToCloudinary } from '../../utils/cloudinary';
 
-const AdminCategories = () => {
-  const { categories, products, fetchData } = useShop();
-  const [isAdding, setIsAdding] = useState(false);
-  const [editingCat, setEditingCat] = useState(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
+// Category tree from the Category Master: main categories (CAT001…) each with
+// their subcategories (SUB001…). Codes are given by the server and never change.
 
-  const [form, setForm] = useState({ name: '', image: '' });
+const errorText = (err, fallback) => err.response?.data?.message || err.message || fallback;
 
-  const handleFileChange = async (e) => {
+const IconButton = ({ title, onClick, disabled, tone = 'default', children }) => {
+  const tones = {
+    default: 'text-gray-500 hover:text-brand-dark hover:bg-gray-100',
+    danger: 'text-red-500 hover:bg-red-50',
+    ok: 'text-green-600 hover:bg-green-50',
+  };
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      onClick={(e) => { e.stopPropagation(); onClick(); }}
+      disabled={disabled}
+      className={`p-1.5 rounded-md transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${tones[tone]}`}
+    >
+      {children}
+    </button>
+  );
+};
+
+const CodeBadge = ({ code }) => (
+  <span className="shrink-0 font-mono text-[10px] font-bold text-brand-dark bg-gray-100 border border-gray-200 rounded px-1.5 py-0.5">{code}</span>
+);
+
+const HiddenBadge = ({ reason }) => (
+  <span className="shrink-0 text-[9px] font-black uppercase tracking-widest text-white bg-gray-800 rounded px-1.5 py-0.5" title={reason}>Hidden</span>
+);
+
+/* ------------------------------------------------------------------ */
+/* Add / edit form                                                     */
+/* ------------------------------------------------------------------ */
+
+const CategoryForm = ({ mode, category, parent, onClose, onSaved }) => {
+  const isMain = mode === 'main';
+  const [form, setForm] = useState({
+    name: category?.name || '',
+    image: category?.image || '',
+  });
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  const handleFile = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
-    setIsUploading(true);
+    setUploading(true);
     try {
       const url = await uploadToCloudinary(file);
-      setForm(prev => ({ ...prev, image: url }));
+      setForm((f) => ({ ...f, image: url }));
     } catch (err) {
       alert('Upload failed: ' + err.message);
     } finally {
-      setIsUploading(false);
+      setUploading(false);
     }
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm('Securely remove this category from the store hierarchy?')) {
-      try {
-        await api.delete(`/categories/${id}`);
-        fetchData();
-      } catch (err) {
-        alert('Failed to delete category');
-      }
-    }
-  };
-
-  const handleAdd = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    if (form.name && form.image) {
-      setIsSubmitting(true);
-      try {
-        if (editingCat) {
-          await api.patch(`/categories/${editingCat._id}`, form);
-        } else {
-          await api.post('/categories', form);
-        }
-        fetchData();
-        setIsAdding(false);
-        setForm({ name: '', image: '' });
-        setEditingCat(null);
-      } catch (err) {
-        alert('Failed to save category');
-      } finally {
-        setIsSubmitting(false);
-      }
-    } else {
-      alert('Please provide a name and an image.');
+    if (!form.name.trim()) return;
+    setSaving(true);
+    try {
+      const body = { name: form.name.trim(), image: form.image };
+      if (category) await api.patch(`/categories/${category._id}`, body);
+      else await api.post('/categories', isMain ? body : { ...body, parentCode: parent.code });
+      onSaved();
+    } catch (err) {
+      alert(errorText(err, 'Could not save the category.'));
+    } finally {
+      setSaving(false);
     }
   };
 
-  const startEdit = (cat) => {
-    setEditingCat(cat);
-    setForm({ name: cat.name, image: cat.image || '' });
-    setIsAdding(true);
+  const title = category
+    ? `Edit ${isMain ? 'main category' : 'subcategory'}`
+    : isMain ? 'New main category' : 'New subcategory';
+
+  return (
+    <div className="fixed inset-0 z-[1000] bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
+      <motion.form
+        initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }}
+        onSubmit={submit}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-5 space-y-4"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-black text-brand-dark">{title}</h2>
+            <p className="text-[11px] text-gray-500 mt-0.5">
+              {category ? <>Code <span className="font-mono font-bold">{category.code}</span> stays the same.</> : 'The code is given automatically.'}
+              {parent && <> Under <span className="font-semibold">{parent.code} · {parent.name}</span>.</>}
+            </p>
+          </div>
+          <button type="button" onClick={onClose} className="p-1.5 rounded-lg bg-gray-50 hover:bg-gray-100" aria-label="Close"><FiX size={14} /></button>
+        </div>
+
+        <label className="block space-y-1">
+          <span className="text-[11px] font-bold text-gray-600">Name</span>
+          <input
+            autoFocus
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            placeholder={isMain ? 'e.g. Medical Equipment' : 'e.g. Nebulizers'}
+            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand-dark"
+            required
+          />
+        </label>
+
+        <div className="space-y-1">
+          <span className="text-[11px] font-bold text-gray-600">Picture <span className="font-normal text-gray-400">(optional)</span></span>
+          <label className="relative h-28 border border-dashed border-gray-300 rounded-xl flex items-center justify-center cursor-pointer hover:bg-gray-50 overflow-hidden">
+            {uploading ? (
+              <span className="flex flex-col items-center gap-1 text-brand-pink text-[11px] font-bold"><FiUploadCloud className="animate-bounce" size={20} />Uploading…</span>
+            ) : form.image ? (
+              <img src={form.image} alt="" className="w-full h-full object-contain p-2" />
+            ) : (
+              <span className="flex flex-col items-center gap-1 text-gray-400 text-[11px]"><FiImage size={20} />Choose a picture</span>
+            )}
+            <input type="file" accept="image/*" className="hidden" onChange={handleFile} />
+          </label>
+          {form.image && (
+            <button type="button" onClick={() => setForm({ ...form, image: '' })} className="text-[11px] text-red-500 hover:underline">Remove picture</button>
+          )}
+        </div>
+
+        <button
+          type="submit"
+          disabled={saving || uploading}
+          className="w-full bg-brand-dark text-white py-2.5 rounded-lg text-xs font-bold uppercase tracking-widest hover:bg-black disabled:opacity-50"
+        >
+          {saving ? 'Saving…' : category ? 'Save changes' : 'Create'}
+        </button>
+      </motion.form>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* Page                                                                */
+/* ------------------------------------------------------------------ */
+
+const AdminCategories = () => {
+  const { categories, products, fetchData } = useShop();
+  const [open, setOpen] = useState(() => new Set());
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState(null);
+  const [formState, setFormState] = useState(null); // { mode, category?, parent? }
+
+  const counts = useMemo(() => {
+    const byCode = {};
+    products.forEach((p) => {
+      if (p.categoryCode) byCode[p.categoryCode] = (byCode[p.categoryCode] || 0) + 1;
+      if (p.subCategoryCode) byCode[p.subCategoryCode] = (byCode[p.subCategoryCode] || 0) + 1;
+    });
+    return byCode;
+  }, [products]);
+
+  const subTotal = categories.reduce((n, c) => n + (c.children?.length || 0), 0);
+
+  // Search keeps a main category when it or any of its subcategories match.
+  const q = query.trim().toLowerCase();
+  const hit = (c) => c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q);
+  const shown = q
+    ? categories
+      .map((c) => ({ ...c, children: hit(c) ? c.children : (c.children || []).filter(hit) }))
+      .filter((c) => hit(c) || c.children.length)
+    : categories;
+
+  const toggleOpen = (code) => setOpen((prev) => {
+    const next = new Set(prev);
+    if (next.has(code)) next.delete(code); else next.add(code);
+    return next;
+  });
+
+  const run = async (key, fn, fallback) => {
+    setBusy(key);
+    try {
+      await fn();
+      await fetchData();
+    } catch (err) {
+      alert(errorText(err, fallback));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const move = (siblings, index, delta) => {
+    const codes = siblings.map((s) => s.code);
+    const [item] = codes.splice(index, 1);
+    codes.splice(index + delta, 0, item);
+    run(`move-${item}`, () => api.patch('/categories/reorder', { codes }), 'Could not change the order.');
+  };
+
+  const toggleVisible = (cat) => run(
+    `vis-${cat.code}`,
+    () => api.patch(`/categories/${cat._id}/visibility`, { isVisible: !cat.isVisible }),
+    'Could not change visibility.'
+  );
+
+  const remove = (cat) => {
+    if (!window.confirm(`Delete ${cat.code} · ${cat.name}? This cannot be undone.`)) return;
+    run(`del-${cat.code}`, () => api.delete(`/categories/${cat._id}`), 'Could not delete the category.');
+  };
+
+  const saved = async () => {
+    setFormState(null);
+    await fetchData();
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4 min-h-screen">
-      <AnimatePresence mode="wait">
-        {!isAdding ? (
-          <motion.div
-            key="list"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="space-y-4"
+    <div className="max-w-6xl mx-auto space-y-4 min-h-screen">
+      <div className="flex flex-wrap justify-between items-end gap-3">
+        <div>
+          <h1 className="text-xl font-serif font-black text-brand-dark uppercase tracking-widest leading-none mb-1">Store Categories</h1>
+          <p className="text-[11px] text-gray-500">
+            {categories.length} main categories · {subTotal} subcategories. Every product sits in one main category and one subcategory.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="relative">
+            <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={13} />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search name or code"
+              className="pl-8 pr-3 py-2 w-56 border border-gray-200 rounded-lg text-xs outline-none focus:border-brand-dark bg-white"
+            />
+          </label>
+          <button
+            onClick={() => setFormState({ mode: 'main' })}
+            className="bg-brand-dark text-white px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest flex items-center gap-2 hover:bg-black"
           >
-            <div className="flex justify-between items-end">
-              <div>
-                <h1 className="text-xl font-serif font-black text-brand-dark uppercase tracking-widest leading-none mb-1">
-                  Store Categories
-                </h1>
-                <p className="text-[8px] text-gray-400 font-medium uppercase tracking-[0.2em]">Manage your product hierarchy</p>
-              </div>
-              <button
-                onClick={() => { setEditingCat(null); setForm({ name: '', image: '' }); setIsAdding(true); }}
-                className="bg-brand-dark text-white px-5 py-2 rounded-none text-[9px] font-bold uppercase tracking-widest shadow-xl shadow-brand-dark/20 flex items-center gap-2 hover:bg-black transition-all"
-              >
-                <FiPlus /> Add New Category
-              </button>
-            </div>
+            <FiPlus /> Main category
+          </button>
+        </div>
+      </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-3">
-              {categories.map((cat, i) => {
-                const productCount = products.filter(p => p.category === cat.name || p.category?._id === cat._id).length;
-                return (
+      {shown.length === 0 && (
+        <div className="bg-white border border-gray-100 rounded-2xl p-10 text-center text-sm text-gray-500">
+          {q ? 'No category matches your search.' : 'No categories yet.'}
+        </div>
+      )}
+
+      <ul className="space-y-2">
+        {shown.map((cat, i) => {
+          const expanded = open.has(cat.code) || Boolean(q);
+          const subs = cat.children || [];
+          return (
+            <li key={cat.code} className={`bg-white border rounded-xl shadow-sm overflow-hidden ${cat.isVisible ? 'border-gray-100' : 'border-gray-300 bg-gray-50'}`}>
+              <div
+                className="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-gray-50"
+                onClick={() => toggleOpen(cat.code)}
+              >
+                <span className="text-gray-400">{expanded ? <FiChevronDown size={16} /> : <FiChevronRight size={16} />}</span>
+                <span className="w-10 h-10 shrink-0 rounded-lg bg-gray-50 border border-gray-100 overflow-hidden flex items-center justify-center">
+                  {cat.image ? <img src={cat.image} alt="" className="w-full h-full object-contain" /> : <FiLayers className="text-gray-300" />}
+                </span>
+                <CodeBadge code={cat.code} />
+                <div className="min-w-0 flex-1">
+                  <p className={`text-sm font-bold truncate ${cat.isVisible ? 'text-brand-dark' : 'text-gray-500'}`}>{cat.name}</p>
+                  <p className="text-[11px] text-gray-500">
+                    {subs.length} subcategor{subs.length === 1 ? 'y' : 'ies'} · {counts[cat.code] || 0} product{counts[cat.code] === 1 ? '' : 's'}
+                  </p>
+                </div>
+                {!cat.isVisible && <HiddenBadge reason="Hidden from customers, with all its products" />}
+                <div className="flex items-center">
+                  {!q && <IconButton title="Move up" onClick={() => move(categories, i, -1)} disabled={i === 0 || Boolean(busy)}><FiArrowUp size={14} /></IconButton>}
+                  {!q && <IconButton title="Move down" onClick={() => move(categories, i, 1)} disabled={i === categories.length - 1 || Boolean(busy)}><FiArrowDown size={14} /></IconButton>}
+                  <IconButton title={cat.isVisible ? 'Hide from customers' : 'Show to customers'} tone={cat.isVisible ? 'default' : 'ok'} onClick={() => toggleVisible(cat)} disabled={Boolean(busy)}>
+                    {cat.isVisible ? <FiEyeOff size={14} /> : <FiEye size={14} />}
+                  </IconButton>
+                  <IconButton title="Edit" onClick={() => setFormState({ mode: 'main', category: cat })}><FiEdit2 size={14} /></IconButton>
+                  <IconButton title="Delete" tone="danger" onClick={() => remove(cat)} disabled={Boolean(busy)}><FiTrash2 size={14} /></IconButton>
+                </div>
+              </div>
+
+              <AnimatePresence initial={false}>
+                {expanded && (
                   <motion.div
-                    key={cat._id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.05 }}
-                    className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden group cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+                    initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                    className="border-t border-gray-100 bg-gray-50/60"
                   >
-                    <div className="h-16 bg-brand-light/10 relative overflow-hidden">
-                      <img
-                        src={cat.image || 'https://via.placeholder.com/150?text=NO+IMAGE'}
-                        alt={cat.name}
-                        className="w-full h-full object-contain grayscale-[20%] group-hover:grayscale-0 transition-all duration-700 p-1 bg-white"
-                      />
-                    </div>
-                    <div className="p-2 border-t border-gray-50">
-                      <h3 className="text-[9px] font-black text-brand-dark uppercase tracking-wider leading-none mb-1 group-hover:text-brand-pink transition-colors truncate">{cat.name}</h3>
-                      <div className="flex items-center justify-between">
-                        <span className="text-[7px] text-brand-pink font-black uppercase tracking-tighter">{productCount} Items</span>
-                        <div className="flex items-center gap-0.5">
-                          <button onClick={(e) => { e.stopPropagation(); startEdit(cat); }} className="p-1 text-brand-dark hover:bg-brand-pink/10 transition-all"><FiEdit2 size={10} /></button>
-                          <button onClick={(e) => { e.stopPropagation(); handleDelete(cat._id); }} className="p-1 text-red-500 hover:bg-red-50 transition-all"><FiTrash2 size={10} /></button>
-                        </div>
-                      </div>
+                    <ul className="divide-y divide-gray-100">
+                      {subs.map((sub, j) => {
+                        const hidden = !sub.isVisible || !cat.isVisible;
+                        return (
+                          <li key={sub.code} className="flex items-center gap-3 pl-12 pr-3 py-2">
+                            <CodeBadge code={sub.code} />
+                            <span className={`flex-1 min-w-0 truncate text-[13px] ${hidden ? 'text-gray-400' : 'text-gray-800'}`}>{sub.name}</span>
+                            <span className="text-[11px] text-gray-500 w-20 text-right">{counts[sub.code] || 0} product{counts[sub.code] === 1 ? '' : 's'}</span>
+                            {!sub.isVisible && <HiddenBadge reason="Hidden from customers, with its products" />}
+                            {sub.isVisible && !cat.isVisible && <span className="text-[10px] text-gray-400" title="Shown again when the main category is shown">via parent</span>}
+                            <div className="flex items-center">
+                              {!q && <IconButton title="Move up" onClick={() => move(subs, j, -1)} disabled={j === 0 || Boolean(busy)}><FiArrowUp size={13} /></IconButton>}
+                              {!q && <IconButton title="Move down" onClick={() => move(subs, j, 1)} disabled={j === subs.length - 1 || Boolean(busy)}><FiArrowDown size={13} /></IconButton>}
+                              <IconButton title={sub.isVisible ? 'Hide from customers' : 'Show to customers'} tone={sub.isVisible ? 'default' : 'ok'} onClick={() => toggleVisible(sub)} disabled={Boolean(busy)}>
+                                {sub.isVisible ? <FiEyeOff size={13} /> : <FiEye size={13} />}
+                              </IconButton>
+                              <IconButton title="Edit" onClick={() => setFormState({ mode: 'sub', category: sub, parent: cat })}><FiEdit2 size={13} /></IconButton>
+                              <IconButton title="Delete" tone="danger" onClick={() => remove(sub)} disabled={Boolean(busy)}><FiTrash2 size={13} /></IconButton>
+                            </div>
+                          </li>
+                        );
+                      })}
+                      {subs.length === 0 && <li className="pl-12 pr-3 py-3 text-[12px] text-gray-500">No subcategories yet.</li>}
+                    </ul>
+                    <div className="pl-12 pr-3 py-2">
+                      <button
+                        type="button"
+                        onClick={() => setFormState({ mode: 'sub', parent: cat })}
+                        className="inline-flex items-center gap-1.5 text-[11px] font-bold text-brand-dark hover:underline"
+                      >
+                        <FiPlus size={12} /> Add subcategory to {cat.name}
+                      </button>
                     </div>
                   </motion.div>
-                );
-              })}
+                )}
+              </AnimatePresence>
+            </li>
+          );
+        })}
+      </ul>
 
-              <button
-                onClick={() => { setEditingCat(null); setForm({ name: '', image: '' }); setIsAdding(true); }}
-                className="h-full min-h-[90px] border-2 border-dashed border-gray-100 rounded-xl flex flex-col items-center justify-center gap-1 text-gray-400 hover:border-brand-pink/30 hover:text-brand-pink hover:bg-brand-pink/[0.02] transition-all group bg-white"
-              >
-                <FiPlus size={14} className="group-hover:scale-110 transition-transform" />
-                <span className="text-[7px] font-black uppercase tracking-[0.1em]">Divine New</span>
-              </button>
-            </div>
-          </motion.div>
-        ) : (
-          <motion.div
-            key="add"
-            initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }}
-            className="max-w-md mx-auto bg-white rounded-2xl border border-brand-pink/10 shadow-2xl p-5 relative overflow-hidden font-sans"
-          >
-            <div className="absolute top-0 left-0 w-full h-1 bg-brand-dark" />
-            <button
-              onClick={() => setIsAdding(false)}
-              className="absolute top-4 right-4 p-1.5 bg-gray-50 text-brand-dark rounded-lg hover:bg-brand-pink/10 transition-all font-bold"
-            >
-              <FiX size={12} />
-            </button>
-
-            <div className="mb-5 text-center pt-1 font-serif">
-              <div className="w-10 h-10 bg-brand-light rounded-xl flex items-center justify-center text-brand-dark mx-auto mb-2 border border-brand-pink/5 shadow-inner">
-                <FiGrid size={18} />
-              </div>
-              <h2 className="text-lg font-serif font-black text-brand-dark uppercase tracking-widest leading-none mb-1">
-                {editingCat ? 'Edit Category' : 'New Category'}
-              </h2>
-              <p className="text-[7px] text-gray-400 font-black uppercase tracking-[0.2em] opacity-60">Store hierarchy hub</p>
-            </div>
-
-            <form onSubmit={handleAdd} className="space-y-3.5">
-              <div className="space-y-1">
-                <label className="text-[8px] font-black text-brand-dark/40 uppercase tracking-widest ml-1">Title</label>
-                <div className="relative">
-                  <FiEdit2 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-300" size={12} />
-                  <input
-                    type="text"
-                    placeholder="e.g. Organic Soaps"
-                    className="w-full bg-gray-50 border border-gray-100 p-2.5 pl-10 rounded-lg text-[10px] font-black uppercase tracking-wider outline-none focus:border-brand-pink/30 focus:bg-white transition-all shadow-inner"
-                    value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[8px] font-black text-brand-dark/40 uppercase tracking-widest ml-1">Category Visual</label>
-                <div
-                  onClick={() => document.getElementById('category-upload').click()}
-                  className="relative h-24 bg-gray-50 border border-dashed border-gray-200 rounded-xl flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-brand-pink/[0.02] hover:border-brand-pink/30 transition-all overflow-hidden"
-                >
-                  {isUploading ? (
-                    <div className="flex flex-col items-center gap-1 animate-pulse">
-                      <FiUploadCloud className="text-brand-pink animate-bounce" size={20} />
-                      <span className="text-[7px] font-black text-brand-pink uppercase">Uploading...</span>
-                    </div>
-                  ) : form.image ? (
-                    <div className="w-full h-full p-2">
-                      <img src={form.image} alt="Preview" className="w-full h-full object-contain" />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <FiUploadCloud className="text-white" size={20} />
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <FiImage className="text-gray-300" size={20} />
-                      <span className="text-[7px] font-black text-gray-400 uppercase tracking-widest">Select Visual Asset</span>
-                    </>
-                  )}
-                  <input
-                    id="category-upload"
-                    type="file"
-                    className="hidden"
-                    accept="image/*"
-                    onChange={handleFileChange}
-                  />
-                </div>
-              </div>
-
-              <div className="pt-1">
-                <button
-                  type="submit"
-                  disabled={isSubmitting || isUploading}
-                  className="w-full bg-brand-dark text-white py-3 rounded-lg text-[9px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-brand-dark/20 flex items-center justify-center gap-2 hover:bg-black transition-all active:scale-[0.98] group disabled:opacity-50 font-serif"
-                >
-                  {isSubmitting ? 'Syncing...' : (isUploading ? 'Waiting for Upload...' : (editingCat ? 'Save Hierarchy' : 'Create Category'))}
-                  <FiX size={10} className="rotate-45 group-hover:rotate-90 transition-transform" />
-                </button>
-              </div>
-            </form>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {formState && (
+        <CategoryForm
+          key={formState.category?.code || `${formState.mode}-${formState.parent?.code || 'new'}`}
+          {...formState}
+          onClose={() => setFormState(null)}
+          onSaved={saved}
+        />
+      )}
     </div>
   );
 };

@@ -2,7 +2,7 @@ const axios = require('axios');
 
 const checkAPI = async () => {
     try {
-        const endpoints = ['/blogs', '/testimonials', '/instagram'];
+        const endpoints = ['/blogs', '/testimonials'];
         for (const ep of endpoints) {
             const res = await axios.get(`http://localhost:5001/api${ep}`);
             console.log(`${ep}: Status ${res.status}`);

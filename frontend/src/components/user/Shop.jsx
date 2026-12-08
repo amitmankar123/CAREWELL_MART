@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { FiChevronLeft, FiShoppingCart, FiSliders, FiCheck, FiStar } from 'react-icons/fi';
 import { LuArrowDownUp } from 'react-icons/lu';
@@ -6,6 +6,7 @@ import ProductCard from './ProductCard';
 import { useShop } from '../../context/ShopContext';
 import SearchField from './app/SearchField';
 import { Sheet, EmptyState, Spinner } from './app/ui';
+import { findCategory, findSubCategory, inCategory as isInCategory, inSubCategory } from '../../utils/categories';
 
 const SORTS = ['Relevance', 'Top Rated', 'Price: Low to High', 'Price: High to Low', 'Biggest discount', 'New Arrivals'];
 
@@ -91,15 +92,22 @@ const Shop = () => {
 
   const toggleBrand = (b) => setBrands((prev) => (prev.includes(b) ? prev.filter((x) => x !== b) : [...prev, b]));
 
+  // The URL holds a slug (or a code / name from older links); resolve it in the tree.
+  const currentCat = useMemo(() => findCategory(categories, activeCategory), [categories, activeCategory]);
+  const currentSub = useMemo(() => findSubCategory(currentCat, activeSubCategory), [currentCat, activeSubCategory]);
+  const matchesCat = useCallback((p) => activeCategory === 'all' || isInCategory(p, currentCat), [activeCategory, currentCat]);
+
   // Options that depend on the current category
   const inCategory = useMemo(
-    () => products.filter((p) => activeCategory === 'all' || p.category === activeCategory),
-    [products, activeCategory]
+    () => products.filter(matchesCat),
+    [products, matchesCat]
   );
-  const subOptions = useMemo(
-    () => [...new Set(inCategory.map((p) => p.subCategory).filter(Boolean))].slice(0, 20),
-    [inCategory]
-  );
+  // The category's subcategories; ones with products come first.
+  const subOptions = useMemo(() => {
+    const subs = currentCat?.children || [];
+    const count = (s) => inCategory.filter((p) => inSubCategory(p, s)).length;
+    return subs.map((s) => ({ ...s, count: count(s) })).sort((a, b) => (b.count > 0) - (a.count > 0));
+  }, [currentCat, inCategory]);
   const brandOptions = useMemo(() => {
     const counts = {};
     inCategory.forEach((p) => { if (p.brand) counts[p.brand] = (counts[p.brand] || 0) + 1; });
@@ -111,9 +119,9 @@ const Shop = () => {
     const q = searchQuery.trim().toLowerCase();
     const band = PRICE_BANDS.find((b) => b.id === priceBand) || PRICE_BANDS[0];
     const list = products.filter((p) => {
-      if (showOffersOnly && !p.discount && !p.flashSale && !(p.oldPrice > p.price)) return false;
-      const matchesCategory = activeCategory === 'all' || p.category === activeCategory;
-      const matchesSubCategory = !activeSubCategory || p.subCategory === activeSubCategory;
+      if (showOffersOnly && !p.flashSale && !(p.oldPrice > p.price)) return false;
+      const matchesCategory = matchesCat(p);
+      const matchesSubCategory = !activeSubCategory || inSubCategory(p, currentSub);
       const matchesSearch = !q
         || p.name?.toLowerCase().includes(q)
         || p.subCategory?.toLowerCase().includes(q)
@@ -131,7 +139,7 @@ const Shop = () => {
       if (sortBy === 'New Arrivals') return b._id > a._id ? 1 : -1;
       return 0;
     });
-  }, [products, showOffersOnly, activeCategory, activeSubCategory, searchQuery, brands, minRating, priceBand, sortBy]);
+  }, [products, showOffersOnly, matchesCat, activeSubCategory, currentSub, searchQuery, brands, minRating, priceBand, sortBy]);
 
   const activeFilterCount = (activeSubCategory ? 1 : 0) + brands.length + (minRating ? 1 : 0) + (priceBand !== 'all' ? 1 : 0) + (showOffersOnly ? 1 : 0);
 
@@ -144,14 +152,14 @@ const Shop = () => {
 
   const title = searchQuery
     ? `“${searchQuery}”`
-    : activeCategory !== 'all' ? activeCategory : showOffersOnly ? 'Offers' : 'All products';
+    : activeCategory !== 'all' ? (currentSub?.name || currentCat?.name || activeCategory) : showOffersOnly ? 'Offers' : 'All products';
 
   const filterPanel = (
     <div>
       <FilterGroup title="Category">
         <OptionRow onClick={() => handleCategoryChange('all')} control={<Radio checked={activeCategory === 'all'} />}>All categories</OptionRow>
         {categories.map((c) => (
-          <OptionRow key={c._id || c.name} onClick={() => handleCategoryChange(c.name)} control={<Radio checked={activeCategory === c.name} />}>
+          <OptionRow key={c.code} onClick={() => handleCategoryChange(c.slug)} control={<Radio checked={currentCat?.code === c.code} />}>
             {c.name}
           </OptionRow>
         ))}
@@ -160,8 +168,8 @@ const Shop = () => {
         <FilterGroup title="Type">
           <OptionRow onClick={() => handleSubChange(null)} control={<Radio checked={!activeSubCategory} />}>All types</OptionRow>
           {subOptions.map((s) => (
-            <OptionRow key={s} onClick={() => handleSubChange(s)} control={<Radio checked={activeSubCategory === s} />}>
-              <span className="capitalize">{s}</span>
+            <OptionRow key={s.code} onClick={() => handleSubChange(s.slug)} control={<Radio checked={currentSub?.code === s.code} />}>
+              {s.name}{s.count > 0 && <span className="text-ink-muted"> ({s.count})</span>}
             </OptionRow>
           ))}
         </FilterGroup>
@@ -192,7 +200,10 @@ const Shop = () => {
   );
 
   const quickChips = [
-    ...subOptions.slice(0, 6).map((s) => ({ key: `sub-${s}`, label: s, on: activeSubCategory === s, onClick: () => handleSubChange(activeSubCategory === s ? null : s) })),
+    ...subOptions.slice(0, 6).map((s) => {
+      const on = currentSub?.code === s.code;
+      return { key: `sub-${s.code}`, label: s.name, on, onClick: () => handleSubChange(on ? null : s.slug) };
+    }),
     { key: 'rating', label: '4★ & above', on: minRating === 4, onClick: () => setMinRating(minRating === 4 ? 0 : 4) },
     { key: 'offers', label: 'On offer', on: showOffersOnly, onClick: () => updateParams({ offers: !showOffersOnly }) },
     { key: 'u1000', label: 'Under ₹1,000', on: priceBand === '500-1000' || priceBand === 'u500', onClick: () => setPriceBand(priceBand === 'u500' || priceBand === '500-1000' ? 'all' : '500-1000') },
@@ -211,7 +222,7 @@ const Shop = () => {
           >
             <FiChevronLeft size={24} />
           </button>
-          <SearchField className="flex-1" placeholder={activeCategory !== 'all' ? `Search in ${activeCategory}` : 'Search products'} />
+          <SearchField className="flex-1" placeholder={activeCategory !== 'all' ? `Search in ${currentCat?.name || activeCategory}` : 'Search products'} />
           <Link to="/bag" aria-label={`Cart, ${cartCount} items`} className="relative w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-ink hover:bg-surface">
             <FiShoppingCart size={22} />
             {cartCount > 0 && (
@@ -276,7 +287,7 @@ const Shop = () => {
 
           <p className="lg:hidden text-sm text-ink-muted pb-3">
             Showing <span className="font-bold text-ink">{filteredProducts.length} result{filteredProducts.length === 1 ? '' : 's'}</span>
-            {searchQuery ? <> for <span className="text-ink">“{searchQuery}”</span></> : activeCategory !== 'all' ? <> in <span className="text-ink">{activeCategory}</span></> : null}
+            {searchQuery ? <> for <span className="text-ink">“{searchQuery}”</span></> : activeCategory !== 'all' ? <> in <span className="text-ink">{currentSub?.name || currentCat?.name || activeCategory}</span></> : null}
           </p>
 
           {loading && products.length === 0 ? (

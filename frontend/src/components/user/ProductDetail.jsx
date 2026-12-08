@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   FiStar, FiHeart, FiShare2, FiShoppingCart, FiChevronLeft, FiChevronRight,
@@ -6,6 +6,9 @@ import {
 } from 'react-icons/fi';
 import { useShop } from '../../context/ShopContext';
 import api from '../../utils/api';
+import { sizePriceFor, sizePriceRange } from '../../utils/sizePricing';
+import { PENDING_COUPON_KEY } from '../../utils/pendingCoupon';
+import { productCategoryLinks } from '../../utils/categories';
 import ProductCard from './ProductCard';
 import { ProductImage, RatingPill, QtyStepper, Sheet, Spinner, EmptyState, formatINR, estimateDelivery, InlineToast } from './app/ui';
 import { deliveryLabel } from './app/delivery';
@@ -59,8 +62,9 @@ const PolicySheet = ({ open, onClose, initialTab = 'Genuine', settings }) => {
 const ProductDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { products, addToCart, toggleWishlist, isInWishlist, loading, isAuthenticated, user, setIsCartDrawerOpen, cartCount, settings } = useShop();
+  const { products, categories, addToCart, toggleWishlist, isInWishlist, loading, isAuthenticated, user, setIsCartDrawerOpen, cartCount, settings } = useShop();
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const swipeStartX = useRef(null);
   const [isAdded, setIsAdded] = useState(false);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [selectedSize, setSelectedSize] = useState(null);
@@ -153,7 +157,7 @@ const ProductDetail = () => {
   const similar = useMemo(() => {
     if (!product) return [];
     return products
-      .filter((p) => p._id !== product._id && p.image && p.category === product.category)
+      .filter((p) => p._id !== product._id && p.image && p.categoryCode === product.categoryCode)
       .slice(0, 10);
   }, [products, product]);
 
@@ -170,17 +174,22 @@ const ProductDetail = () => {
     );
   }
 
+  // Price of the chosen size; before a size is picked, the lowest size price.
+  const priceRange = sizePriceRange(product);
+  const unitPrice = selectedSize ? sizePriceFor(product, selectedSize) : priceRange.min;
+  const showFrom = priceRange.varies && !selectedSize;
+
   const calculateDiscountedPrice = () => {
-    if (!appliedCoupon) return product.price;
+    if (!appliedCoupon) return unitPrice;
     if (appliedCoupon.discountType === 'percentage') {
-      return Math.round(product.price * (1 - appliedCoupon.discountValue / 100));
+      return Math.round(unitPrice * (1 - appliedCoupon.discountValue / 100));
     }
-    return Math.max(0, product.price - appliedCoupon.discountValue);
+    return Math.max(0, unitPrice - appliedCoupon.discountValue);
   };
 
   const finalPrice = calculateDiscountedPrice();
 
-  const mrp = product.oldPrice && product.oldPrice > product.price ? product.oldPrice : null;
+  const mrp = product.oldPrice && product.oldPrice > unitPrice ? product.oldPrice : null;
   const discountPct = mrp ? Math.round(((mrp - finalPrice) / mrp) * 100) : 0;
 
   const validSizes = Array.isArray(product.sizes) ? product.sizes : [];
@@ -192,7 +201,10 @@ const ProductDetail = () => {
       return;
     }
 
-    addToCart({ ...product, price: finalPrice, quantity, couponApplied: appliedCoupon?.code, selectedSize });
+    // The cart holds the real price; the coupon is applied once, on the whole
+    // order, in the bag and at checkout (where the server re-checks it).
+    addToCart({ ...product, price: unitPrice, quantity, selectedSize });
+    if (appliedCoupon?.code) sessionStorage.setItem(PENDING_COUPON_KEY, appliedCoupon.code);
     setIsAdded(true);
     setTimeout(() => setIsAdded(false), 2000);
   };
@@ -206,13 +218,14 @@ const ProductDetail = () => {
 
     const directProductData = {
       ...product,
-      price: finalPrice,
+      price: unitPrice,
       quantity: quantity,
-      couponApplied: appliedCoupon?.code,
       selectedSize,
     };
     setIsCartDrawerOpen(false);
-    navigate('/checkout', { state: { directProduct: directProductData } });
+    // Checkout re-validates this code and sends it to the server with the order,
+    // so the discount shown here is the discount charged.
+    navigate('/checkout', { state: { directProduct: directProductData, couponApplied: appliedCoupon?.code || null } });
   };
 
   const handleShare = async () => {
@@ -238,18 +251,31 @@ const ProductDetail = () => {
   }));
   const maxBucket = Math.max(1, ...distribution.map((d) => d.count));
 
-  const gallery = (Array.isArray(product.gallery) && product.gallery.filter(Boolean).length > 0)
-    ? [product.image, ...product.gallery.filter((g) => g && g !== product.image)].slice(0, 6)
-    : [product.image];
+  // Main photo first, then up to 9 extra photos.
+  const gallery = [...new Set([product.image, ...(Array.isArray(product.gallery) ? product.gallery : [])].filter(Boolean))].slice(0, 10);
+  if (!gallery.length) gallery.push(product.image);
+  const showPhoto = (i) => setSelectedImageIndex((i + gallery.length) % gallery.length);
+  const swipeHandlers = gallery.length > 1 ? {
+    onTouchStart: (e) => { swipeStartX.current = e.touches[0].clientX; },
+    onTouchEnd: (e) => {
+      if (swipeStartX.current === null) return;
+      const dx = e.changedTouches[0].clientX - swipeStartX.current;
+      swipeStartX.current = null;
+      if (Math.abs(dx) > 40) showPhoto(selectedImageIndex + (dx < 0 ? 1 : -1));
+    },
+  } : {};
   const currentImage = gallery[selectedImageIndex] || product.image;
   const liked = isInWishlist(product._id);
   const delivery = estimateDelivery(settings);
   const label = deliveryLabel(user);
 
+  // Links come from the live tree, so a renamed category still links correctly.
+  const { mainLink, subLink } = productCategoryLinks(categories, product);
+
   const details = [
     ['Brand', product.brand],
     ['Category', product.category],
-    ['Type', product.subCategory],
+    ['Subcategory', product.subCategory],
     ['Availability', typeof product.stock === 'number' ? (product.stock > 0 ? 'In stock' : 'Out of stock') : null],
   ].filter(([, v]) => v);
 
@@ -281,11 +307,11 @@ const ProductDetail = () => {
       <nav aria-label="Breadcrumb" className="hidden lg:block app-container pt-6 pb-4 text-sm text-ink-muted">
         <Link to="/" className="hover:text-primary">Home</Link>
         <FiChevronRight className="inline mx-1.5" size={14} />
-        <Link to={`/shop?category=${encodeURIComponent(product.category)}`} className="hover:text-primary">{product.category}</Link>
+        {mainLink ? <Link to={mainLink} className="hover:text-primary">{product.category}</Link> : <span>{product.category}</span>}
         {product.subCategory && (
           <>
             <FiChevronRight className="inline mx-1.5" size={14} />
-            <Link to={`/shop?category=${encodeURIComponent(product.category)}&sub=${encodeURIComponent(product.subCategory)}`} className="hover:text-primary capitalize">{product.subCategory}</Link>
+            {subLink ? <Link to={subLink} className="hover:text-primary">{product.subCategory}</Link> : <span>{product.subCategory}</span>}
           </>
         )}
       </nav>
@@ -293,8 +319,22 @@ const ProductDetail = () => {
       <div className="lg:app-container lg:grid lg:grid-cols-12 lg:gap-12 lg:items-start">
         {/* Gallery */}
         <div className="lg:col-span-6 lg:sticky lg:top-[96px]">
-          <div className="relative bg-surface lg:rounded-3xl aspect-square overflow-hidden">
-            <ProductImage key={currentImage} src={currentImage} alt={product.name} loading="eager" imgClassName="object-contain mix-blend-multiply p-6 lg:p-10" />
+          <div className="relative bg-surface lg:rounded-3xl aspect-square overflow-hidden group/photo" {...swipeHandlers}>
+            <ProductImage key={currentImage} src={currentImage} alt={`${product.name}, photo ${selectedImageIndex + 1} of ${gallery.length}`} loading="eager" imgClassName="object-contain mix-blend-multiply p-6 lg:p-10" />
+
+            {gallery.length > 1 && (
+              <>
+                <span className="absolute left-3 bottom-3 lg:left-5 lg:bottom-5 h-7 px-2.5 rounded-full bg-ink/70 text-white text-[12px] font-bold tabular flex items-center" aria-live="polite">
+                  {selectedImageIndex + 1} / {gallery.length}
+                </span>
+                <button type="button" onClick={() => showPhoto(selectedImageIndex - 1)} aria-label="Previous photo" className="hidden lg:flex absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/95 shadow-card items-center justify-center text-ink opacity-0 group-hover/photo:opacity-100 focus:opacity-100 transition-opacity">
+                  <FiChevronLeft size={22} />
+                </button>
+                <button type="button" onClick={() => showPhoto(selectedImageIndex + 1)} aria-label="Next photo" className="hidden lg:flex absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/95 shadow-card items-center justify-center text-ink opacity-0 group-hover/photo:opacity-100 focus:opacity-100 transition-opacity">
+                  <FiChevronRight size={22} />
+                </button>
+              </>
+            )}
 
             {/* Mobile overlay controls */}
             <div className="lg:hidden absolute inset-x-0 top-0 flex items-center justify-between p-3">
@@ -345,7 +385,7 @@ const ProductDetail = () => {
         <div className="lg:col-span-6 mt-4 lg:mt-0">
           <div className="app-container lg:px-0">
             <p className="text-sm font-semibold text-primary lg:hidden">
-              {product.category}{product.subCategory ? <span className="capitalize"> · {product.subCategory}</span> : null}
+              {product.category}{product.subCategory ? <span> · {product.subCategory}</span> : null}
             </p>
             {product.brand && <p className="hidden lg:block text-sm font-bold text-primary">{product.brand}</p>}
             <h1 className="mt-1 text-[22px] lg:text-[32px] font-extrabold text-ink leading-tight">{product.name}</h1>
@@ -362,8 +402,9 @@ const ProductDetail = () => {
             <div className="mt-4 flex items-baseline flex-wrap gap-x-3 gap-y-1">
               {discountPct > 0 && <span className="text-xl font-extrabold text-ok">↓{discountPct}%</span>}
               {(mrp || appliedCoupon) && (
-                <span className="text-lg text-ink-faint line-through tabular">{formatINR(mrp || product.price)}</span>
+                <span className="text-lg text-ink-faint line-through tabular">{formatINR(mrp || unitPrice)}</span>
               )}
+              {showFrom && <span className="text-lg font-bold text-ink-soft">From</span>}
               <span className="text-[32px] font-extrabold text-ink tabular leading-none">{formatINR(finalPrice)}</span>
             </div>
             <p className="mt-1 text-sm text-ink-muted">Inclusive of all taxes</p>
@@ -394,7 +435,10 @@ const ProductDetail = () => {
                       aria-pressed={selectedSize === size}
                       className={`min-h-[56px] rounded-2xl border-2 px-4 py-2 text-left text-[15px] font-bold transition-colors ${selectedSize === size ? 'border-primary bg-primary-soft text-primary-dark' : 'border-line-strong text-ink hover:border-ink-faint'}`}
                     >
-                      {size}
+                      <span className="block">{size}</span>
+                      {priceRange.varies && (
+                        <span className="block text-sm font-medium text-ink-muted tabular">{formatINR(sizePriceFor(product, size))}</span>
+                      )}
                     </button>
                   ))}
                 </div>

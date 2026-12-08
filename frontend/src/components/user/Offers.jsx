@@ -4,26 +4,20 @@ import { FiTag, FiCopy, FiCheck } from 'react-icons/fi';
 import ProductCard from './ProductCard';
 import { useShop } from '../../context/ShopContext';
 import api from '../../utils/api';
-import { PageHeader, EmptyState, SectionTitle, discountPercent, formatShortDate } from './app/ui';
+import { PageHeader, EmptyState, SectionTitle, formatShortDate } from './app/ui';
+import { sectionsFor } from '../../utils/offerSections';
 
 const couponLabel = (c) =>
   c.discountType === 'percentage' ? `${c.discountValue}% off` : `₹${Number(c.discountValue).toLocaleString('en-IN')} off`;
 
 const Offers = () => {
-  const { products, loading } = useShop();
+  const { products, offerSections, loading } = useShop();
   const [coupons, setCoupons] = useState([]);
   const [loadingCoupons, setLoadingCoupons] = useState(true);
   const [copiedCode, setCopiedCode] = useState(null);
 
-  // Biggest discounts first; flash-sale items count as offers too.
-  const offerProducts = useMemo(
-    () => products
-      .filter((p) => p.discount || p.flashSale || (p.oldPrice && p.oldPrice > p.price))
-      .map((p) => ({ p, pct: discountPercent(p.price, p.oldPrice, p.discount) || 0 }))
-      .sort((a, b) => b.pct - a.pct)
-      .map(({ p }) => p),
-    [products]
-  );
+  // Hand-picked sections from Admin → Marketing Tools → Offer Sections.
+  const sections = useMemo(() => sectionsFor(offerSections, 'offers', products), [offerSections, products]);
 
   useEffect(() => {
     (async () => {
@@ -101,29 +95,30 @@ const Offers = () => {
           )}
         </section>
 
-        {/* Discounted products */}
-        <section className="mt-8">
-          <SectionTitle
-            title={`On sale${offerProducts.length ? ` (${offerProducts.length})` : ''}`}
-            action={<Link to="/shop?offers=true" className="text-[15px] font-semibold text-primary">Filter all</Link>}
-          />
-          {loading ? (
+        {/* Offer sections */}
+        {loading && sections.length === 0 ? (
+          <section className="mt-8">
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 lg:gap-5">
               {[...Array(5)].map((_, i) => <div key={i} className="aspect-[3/4] rounded-2xl bg-surface animate-pulse" />)}
             </div>
-          ) : offerProducts.length === 0 ? (
+          </section>
+        ) : sections.length === 0 ? (
+          <section className="mt-8">
             <EmptyState
               icon={<FiTag size={30} />}
-              title="No products on sale today"
+              title="No offers right now"
               body="Check back soon, or browse the full range."
               action={<Link to="/categories" className="btn-cta btn-md">Browse categories</Link>}
             />
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-6 lg:gap-x-5 lg:gap-y-8">
-              {offerProducts.map((product) => <ProductCard key={product._id} product={product} />)}
+          </section>
+        ) : sections.map((section) => (
+          <section key={section._id} className="mt-8" aria-label={section.title}>
+            <SectionTitle title={section.title} />
+            <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-6 lg:gap-x-5 lg:gap-y-8">
+              {section.items.map((product) => <ProductCard key={product._id} product={product} />)}
             </div>
-          )}
-        </section>
+          </section>
+        ))}
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { FiHeart, FiShoppingCart, FiUser, FiMapPin, FiChevronDown } from 'react-
 import { useShop } from '../../context/ShopContext';
 import NotificationBell from './app/NotificationBell';
 import SearchField from './app/SearchField';
+import BrandMark from './app/BrandMark';
 import { deliveryLabel } from './app/delivery';
 
 /**
@@ -20,7 +21,7 @@ const Navbar = () => {
   const label = deliveryLabel(user);
   const links = [
     { to: '/categories', label: 'Categories' },
-    { to: '/shop?offers=true', label: 'Offers', match: 'offers=true' },
+    { to: '/offers', label: 'Offers' },
     { to: '/orders', label: 'My orders' },
     { to: '/support', label: 'Help' },
   ];
@@ -28,12 +29,7 @@ const Navbar = () => {
   return (
     <header className="hidden lg:block sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-line">
       <div className="app-container h-[72px] flex items-center gap-6">
-        <Link to="/" className="flex items-center gap-2.5 shrink-0" aria-label="Carewellmart home">
-          <img src="/logo.png" alt="" className="h-11 w-11 object-contain" />
-          <span className="text-[19px] font-extrabold tracking-tight text-ink">
-            Carewell<span className="text-primary">mart</span>
-          </span>
-        </Link>
+        <BrandMark className="shrink-0" compact />
 
         <Link
           to={isAuthenticated ? '/profile' : '/login'}
@@ -48,7 +44,7 @@ const Navbar = () => {
           </span>
         </Link>
 
-        <SearchField className="flex-1 min-w-[240px] max-w-2xl" />
+        <SearchField className="flex-1 min-w-[240px] max-w-2xl" variant="outline" voice placeholder="Search for products, brands and more..." />
 
         <nav className="hidden xl:flex items-center gap-1 shrink-0" aria-label="Main">
           {links.map((l) => {

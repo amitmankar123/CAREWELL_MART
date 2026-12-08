@@ -49,10 +49,12 @@ module.exports = {
       keyframes: {
         'sheet-in': { from: { transform: 'translateY(100%)' }, to: { transform: 'translateY(0)' } },
         'fade-in': { from: { opacity: 0 }, to: { opacity: 1 } },
+        'drawer-in': { from: { transform: 'translateX(-100%)' }, to: { transform: 'translateX(0)' } },
       },
       animation: {
         'sheet-in': 'sheet-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1)',
         'fade-in': 'fade-in 200ms ease-out',
+        'drawer-in': 'drawer-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1)',
       },
     },
   },

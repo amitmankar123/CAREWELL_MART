@@ -699,9 +699,9 @@
 //                         </li>
 //                         <li>
 //                           अगर ऐसा कोई मैसेज/कॉल मिले, जानकारी शेयर न करें। हमसे संपर्क करें:
-//                           <span className="font-black"> +91 9896472169 </span>
+//                           <span className="font-black"> +91 9848488580 </span>
 //                           या
-//                           <span className="font-black"> care@saundaryashringar.com, saundaryashringar02@gmail.com</span>
+//                           <span className="font-black"> carewellecom@gmail.com, carewellmart.business@gmail.com</span>
 //                           ।
 //                         </li>
 //                       </ul>
@@ -719,9 +719,9 @@
 //                         </li>
 //                         <li>
 //                           If you receive such communication, do not share details. Contact us at
-//                           <span className="font-black"> +91 9896472169 </span>
+//                           <span className="font-black"> +91 9848488580 </span>
 //                           or
-//                           <span className="font-black"> care@saundaryashringar.com, saundaryashringar02@gmail.com</span>
+//                           <span className="font-black"> carewellecom@gmail.com, carewellmart.business@gmail.com</span>
 //                           . You may also report scams to DoT.
 //                         </li>
 //                       </ul>
@@ -920,9 +920,10 @@ import { FiChevronLeft, FiTruck, FiShield, FiMinus, FiPlus, FiTrash2, FiCheck, F
 import { useShop } from '../../context/ShopContext';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
+import { sizePriceFor } from '../../utils/sizePricing';
 
 const Checkout = () => {
-  const { cart, removeFromCart, updateQuantity, cartTotal, cartCount, clearCart, verifyAndClearCart, orderId, user, isAuthenticated, isAuthLoading, settings, lastOrder } = useShop();
+  const { cart, products, removeFromCart, updateQuantity, cartTotal, cartCount, clearCart, verifyAndClearCart, orderId, user, isAuthenticated, isAuthLoading, settings, lastOrder, lastOrderTotal } = useShop();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -951,7 +952,6 @@ const Checkout = () => {
   }, [location.state]);
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
-  const [discountAmount, setDiscountAmount] = useState(0);
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState('');
   const [isDisclaimerAccepted, setIsDisclaimerAccepted] = useState(false);
@@ -1040,35 +1040,40 @@ const Checkout = () => {
         try {
           const res = await api.post('/coupons/validate', { code: passedCouponCode });
           const coupon = res.data.data.coupon;
-          setAppliedCoupon(coupon);
-          // Calculate initial discount
-          const st = directProduct ? (directProduct.originalPrice || directProduct.price) * (directProduct.quantity || 1) : cartTotal;
-          if (coupon.discountType === 'percentage') {
-            setDiscountAmount(Math.round(st * (coupon.discountValue / 100)));
-          } else {
-            setDiscountAmount(coupon.discountValue);
-          }
+          setAppliedCoupon(coupon); // the discount itself is derived from the subtotal below
         } catch (err) {
           console.error("Initial coupon validation failed", err);
         }
       }
     };
     initCoupon();
-  }, [passedCouponCode, cartTotal, directProduct]);
+  }, [passedCouponCode]);
 
-  const displayItems = directProduct ? [directProduct] : cart;
+  // "Buy now" carries a copy of the product in router state; re-price it from the
+  // latest catalogue so an admin price change since then shows here too.
+  const liveDirect = directProduct && products.find((p) => p._id === directProduct._id);
+  const directItem = directProduct
+    ? (liveDirect
+      ? { ...directProduct, price: sizePriceFor(liveDirect, directProduct.selectedSize), oldPrice: liveDirect.oldPrice, name: liveDirect.name, image: liveDirect.image }
+      : directProduct)
+    : null;
+  const displayItems = directItem ? [directItem] : cart;
 
-  // Dynamic Logistics Math
-  const subtotal = directProduct
-    ? (directProduct.originalPrice || directProduct.price) * (directProduct.quantity || 1)
-    : cartTotal;
+  // Dynamic Logistics Math (mirrors backend/utils/orderPricing.js)
+  const subtotal = directItem ? directItem.price * (directItem.quantity || 1) : cartTotal;
+
+  const discountAmount = appliedCoupon
+    ? Math.min(subtotal, Math.max(0, appliedCoupon.discountType === 'percentage'
+      ? Math.round(subtotal * (appliedCoupon.discountValue / 100))
+      : Number(appliedCoupon.discountValue) || 0))
+    : 0;
 
   const currentTaxRate = settings?.taxRate || 18;
   const shippingValue = 0; // Forced to zero as per user requirement to show internal price in invoice but not charge here.
   const actualShipping = (settings?.deliveryCharge || 50);
 
-  // Display Tax calculated as percentage of subtotal, but it is INCLUSIVE (already in main price)
-  const taxAmount = Math.round(subtotal * (currentTaxRate / 100));
+  // Prices include GST: the tax is the part already inside what is paid for the goods.
+  const taxAmount = Math.round((subtotal - discountAmount) * currentTaxRate / (100 + currentTaxRate));
   const codFee = (selectedPayment === 'cod' && settings?.isCodEnabled) ? (settings?.codCharge || 0) : 0;
   const total = Math.max(0, subtotal - discountAmount + shippingValue + codFee);
 
@@ -1353,15 +1358,7 @@ const Checkout = () => {
     try {
       const res = await api.post('/coupons/validate', { code: couponCode.trim().toUpperCase() });
       const coupon = res.data.data.coupon;
-      setAppliedCoupon(coupon);
-
-      let discount = 0;
-      if (coupon.discountType === 'percentage') {
-        discount = Math.round(subtotal * (coupon.discountValue / 100));
-      } else {
-        discount = coupon.discountValue;
-      }
-      setDiscountAmount(discount);
+      setAppliedCoupon(coupon); // discountAmount is derived from it
       setCouponCode('');
     } catch (err) {
       setCouponError(err.response?.data?.message || 'This coupon code is not valid.');
@@ -1375,7 +1372,22 @@ const Checkout = () => {
       if (displayItems.length === 0) return;
       setStep(2);
     } else if (step === 2) {
-      if (validateDetails()) setStep(3);
+      if (!validateDetails()) return;
+      // Only pincodes the admin has added under Service Locations can receive orders.
+      const pin = formData.pincode.trim();
+      setIsPaymentLoading(true);
+      try {
+        const res = await api.get(`/locations/check/${pin}`);
+        if (res.data?.data?.serviceable) {
+          setStep(3);
+        } else {
+          setErrors(prev => ({ ...prev, pincode: `Sorry, we do not deliver to pincode ${pin} yet.` }));
+        }
+      } catch {
+        setErrors(prev => ({ ...prev, pincode: 'Could not check delivery for this pincode. Please try again.' }));
+      } finally {
+        setIsPaymentLoading(false);
+      }
     } else if (step === 3) {
       // MANDATORY: User MUST log in before they can finalize the order
       if (!isAuthenticated) {
@@ -1439,8 +1451,10 @@ const Checkout = () => {
   const fmt = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 
   if (isSuccess) {
-    const successItems = directProduct ? [directProduct] : (lastOrder || []);
-    const paidTotal = Math.max(0, successItems.reduce((acc, i) => acc + i.price * (i.quantity || 1), 0) - discountAmount + codFee);
+    const successItems = directItem ? [directItem] : (lastOrder || []);
+    // Use the server's total: by now the cart is cleared, so the coupon discount
+    // recomputed from it is 0.
+    const paidTotal = lastOrderTotal ?? Math.max(0, successItems.reduce((acc, i) => acc + i.price * (i.quantity || 1), 0) - discountAmount + codFee);
     return (
       <div className="min-h-[100dvh] bg-white flex flex-col">
         <div className="flex-1 app-container max-w-xl pt-16 lg:pt-20 pb-8 flex flex-col items-center text-center">
@@ -1539,7 +1553,7 @@ const Checkout = () => {
           <div className="flex justify-between items-center">
             <dt className="text-ink-soft flex items-center gap-1.5">
               Coupon ({appliedCoupon.code})
-              <button type="button" onClick={() => { setAppliedCoupon(null); setDiscountAmount(0); }} aria-label="Remove coupon" className="text-ink-faint hover:text-danger">
+              <button type="button" onClick={() => setAppliedCoupon(null)} aria-label="Remove coupon" className="text-ink-faint hover:text-danger">
                 <FiTrash2 size={13} />
               </button>
             </dt>
@@ -1833,9 +1847,9 @@ const Checkout = () => {
                           </li>
                           <li>
                             अगर ऐसा कोई मैसेज/कॉल मिले, जानकारी शेयर न करें। हमसे संपर्क करें:
-                            <span className="font-bold"> +91 9896472169 </span>
+                            <span className="font-bold"> +91 9848488580 </span>
                             या
-                            <span className="font-bold"> care@saundaryashringar.com, saundaryashringar02@gmail.com</span>
+                            <span className="font-bold"> carewellecom@gmail.com, carewellmart.business@gmail.com</span>
                             ।
                           </li>
                         </ul>
@@ -1850,9 +1864,9 @@ const Checkout = () => {
                           </li>
                           <li>
                             If you receive such communication, do not share details. Contact us at
-                            <span className="font-bold"> +91 9896472169 </span>
+                            <span className="font-bold"> +91 9848488580 </span>
                             or
-                            <span className="font-bold"> care@saundaryashringar.com, saundaryashringar02@gmail.com</span>
+                            <span className="font-bold"> carewellecom@gmail.com, carewellmart.business@gmail.com</span>
                             . You may also report scams to DoT.
                           </li>
                         </ul>

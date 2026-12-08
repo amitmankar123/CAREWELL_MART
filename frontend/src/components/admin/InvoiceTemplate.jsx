@@ -73,14 +73,10 @@ const InvoiceTemplate = ({ order }) => {
                     <p>GSTIN <span className="font-normal text-gray-500">06ABSCS9405R1ZA</span></p>
                   </div>
                   <div className="flex items-center gap-4 text-[10px] text-gray-500 mb-1">
-                    <p className="flex items-center gap-1"><span className="text-[#C94A0C]">📞</span> 9896472169</p>
-                    <p className="flex items-center gap-1"><span className="text-[#C94A0C]">✉️</span> care@saundaryashringar.com, saundaryashringar02@gmail.com</p>
+                    <p className="flex items-center gap-1"><span className="text-[#C94A0C]">📞</span> 9848488580</p>
+                    <p className="flex items-center gap-1"><span className="text-[#C94A0C]">✉️</span> carewellecom@gmail.com, carewellmart.business@gmail.com</p>
                   </div>
-                  <p className="text-[10px] text-gray-500 flex items-center gap-1 mb-1.5"><span className="text-[#C94A0C]">📍</span> LAJPAT NAGAR NEAR RADHA, SWAMIBHAWAN, Fatehabad, Haryana, 125050</p>
-                  <div className="flex items-center gap-4 text-[10px] text-[#2b3a6b] font-bold">
-                    <p>Website: <span className="font-normal text-gray-500">www.saundaryashringar.com</span></p>
-                    <p>Phone Number: <span className="font-normal text-gray-500">01667 454631</span></p>
-                  </div>
+                  <p className="text-[10px] text-gray-500 flex items-center gap-1 mb-1.5"><span className="text-[#C94A0C]">📍</span> PLOT NO. 34, 4-291, ROAD NO. 13, P.S. RAO NAGAR, NEAR SAI BABA TEMPLE, DAMMAIGUDA, MEDCHAL-MALKAJGIRI DISTRICT, HYDERABAD, TELANGANA – 500083, INDIA</p>
                 </div>
               </div>
               
@@ -197,7 +193,7 @@ const InvoiceTemplate = ({ order }) => {
                       <p>3. Cancellation allowed only before dispatch (online orders).</p>
                       <p>4. These products do not cover any Warranty; seller not liable for any damages.</p>
                       <p>5. Goods remain seller's property until full payment.</p>
-                      <p>6. All disputes are subject to Fatehabad, Haryana jurisdiction only.</p>
+                      <p>6. All disputes are subject to Hyderabad, Telangana jurisdiction only.</p>
                   </div>
               </div>
 

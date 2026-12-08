@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { FiSearch, FiShoppingCart, FiChevronRight, FiGrid } from 'react-icons/fi';
 import { useShop } from '../../context/ShopContext';
 import { PageHeader, ProductImage, EmptyState, Spinner } from './app/ui';
+import { findCategory, categoryLink, inCategory as isInCategory, inSubCategory } from '../../utils/categories';
 
 const CartIconLink = () => {
   const { cartCount } = useShop();
@@ -22,32 +23,30 @@ const CategoriesPage = () => {
   const [active, setActive] = useState(params.get('c') || '');
 
   useEffect(() => {
-    if (!active && categories.length) setActive(categories[0].name);
+    if (!active && categories.length) setActive(categories[0].slug);
   }, [categories, active]);
 
-  const select = (name) => {
-    setActive(name);
-    setParams({ c: name }, { replace: true });
+  const select = (slug) => {
+    setActive(slug);
+    setParams({ c: slug }, { replace: true });
     window.scrollTo({ top: 0 });
   };
 
-  const current = categories.find((c) => c.name === active) || categories[0];
+  const current = findCategory(categories, active) || categories[0];
 
+  // The category's subcategories in their set order, each with its product
+  // count and a picture (its own, else its first product's).
   const { inCategory, types, brands } = useMemo(() => {
-    const list = products.filter((p) => p.category === current?.name);
-    const typeMap = new Map();
+    const list = products.filter((p) => isInCategory(p, current));
     const brandMap = new Map();
-    list.forEach((p) => {
-      if (p.subCategory) {
-        const t = typeMap.get(p.subCategory) || { name: p.subCategory, image: p.image, count: 0 };
-        t.count += 1;
-        typeMap.set(p.subCategory, t);
-      }
-      if (p.brand) brandMap.set(p.brand, (brandMap.get(p.brand) || 0) + 1);
+    list.forEach((p) => { if (p.brand) brandMap.set(p.brand, (brandMap.get(p.brand) || 0) + 1); });
+    const subs = (current?.children || []).map((s) => {
+      const items = list.filter((p) => inSubCategory(p, s));
+      return { ...s, count: items.length, picture: s.image || items[0]?.image || '' };
     });
     return {
       inCategory: list,
-      types: [...typeMap.values()].sort((a, b) => b.count - a.count),
+      types: subs,
       brands: [...brandMap.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name).slice(0, 12),
     };
   }, [products, current]);
@@ -84,7 +83,7 @@ const CategoriesPage = () => {
     );
   }
 
-  const shopLink = `/shop?category=${encodeURIComponent(current.name)}`;
+  const shopLink = categoryLink(current);
 
   return (
     <div className="bg-white">
@@ -98,12 +97,12 @@ const CategoriesPage = () => {
         >
           <ul className="lg:p-2">
             {categories.map((c) => {
-              const on = c.name === current.name;
+              const on = c.code === current.code;
               return (
-                <li key={c._id || c.name}>
+                <li key={c.code}>
                   <button
                     type="button"
-                    onClick={() => select(c.name)}
+                    onClick={() => select(c.slug)}
                     aria-current={on ? 'true' : undefined}
                     className={`relative w-full flex flex-col lg:flex-row items-center gap-1.5 lg:gap-3 px-1.5 py-3.5 lg:px-3 lg:py-2.5 lg:rounded-xl text-center lg:text-left transition-colors ${on ? 'bg-white lg:bg-primary-soft' : 'hover:bg-white/60 lg:hover:bg-surface'}`}
                   >
@@ -143,18 +142,19 @@ const CategoriesPage = () => {
 
           {types.length > 0 && (
             <div className="mt-7">
-              <h3 className="text-[17px] lg:text-xl font-extrabold text-ink">Shop by type</h3>
+              <h3 className="text-[17px] lg:text-xl font-extrabold text-ink">Subcategories</h3>
               <ul className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-5">
                 {types.map((t) => (
-                  <li key={t.name}>
+                  <li key={t.code}>
                     <Link
-                      to={`/shop?category=${encodeURIComponent(current.name)}&sub=${encodeURIComponent(t.name)}`}
+                      to={categoryLink(current, t)}
                       className="group flex flex-col items-center text-center gap-2"
                     >
                       <span className="w-full aspect-square max-w-[120px] rounded-full bg-surface overflow-hidden ring-1 ring-line group-hover:ring-primary transition">
-                        <ProductImage src={t.image} alt="" imgClassName="object-contain mix-blend-multiply p-3" />
+                        <ProductImage src={t.picture || current.image} alt="" imgClassName="object-contain mix-blend-multiply p-3" />
                       </span>
-                      <span className="text-sm lg:text-[15px] font-semibold text-ink leading-tight capitalize">{t.name}</span>
+                      <span className="text-sm lg:text-[15px] font-semibold text-ink leading-tight">{t.name}</span>
+                      {t.count > 0 && <span className="-mt-1.5 text-xs text-ink-muted">{t.count} item{t.count === 1 ? '' : 's'}</span>}
                     </Link>
                   </li>
                 ))}
@@ -169,7 +169,7 @@ const CategoriesPage = () => {
                 {brands.map((b) => (
                   <li key={b}>
                     <Link
-                      to={`/shop?category=${encodeURIComponent(current.name)}&brand=${encodeURIComponent(b)}`}
+                      to={`${categoryLink(current)}&brand=${encodeURIComponent(b)}`}
                       className="flex items-center justify-center h-14 px-3 rounded-2xl border border-line-strong text-[15px] font-bold text-ink-soft hover:border-primary hover:text-primary text-center truncate"
                     >
                       {b}

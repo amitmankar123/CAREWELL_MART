@@ -67,12 +67,12 @@ const couponRoutes = require('./routes/couponRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
 const blogRoutes = require('./routes/blogRoutes');
 const testimonialRoutes = require('./routes/testimonialRoutes');
-const instagramRoutes = require('./routes/instagramRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
 const ticketRoutes = require('./routes/ticketRoutes');
 const settingsRoutes = require('./routes/settingsRoutes');
 const locationRoutes = require('./routes/locationRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
+const offerSectionRoutes = require('./routes/offerSectionRoutes');
 
 
 // Broad flood protection for the whole API. Per-endpoint limits for the sensitive
@@ -102,12 +102,12 @@ app.use('/api/coupons', couponRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/blogs', blogRoutes);
 app.use('/api/testimonials', testimonialRoutes);
-app.use('/api/instagram', instagramRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/tickets', ticketRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/locations', locationRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/offer-sections', offerSectionRoutes);
 
 
 // Centralized Error Handling Middleware (Professional Implementation)

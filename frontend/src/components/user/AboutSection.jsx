@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { FiShield, FiTruck, FiRefreshCw, FiHeadphones } from 'react-icons/fi';
 import { useShop } from '../../context/ShopContext';
+import { categoryLink } from '../../utils/categories';
 import { PageHeader, ProductImage } from './app/ui';
 
 const promises = [
@@ -85,7 +86,7 @@ const AboutSection = () => {
                 <h2 className="mt-10 text-[22px] font-extrabold text-ink">What we sell</h2>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {categories.map((c) => (
-                    <Link key={c._id} to={`/shop?category=${encodeURIComponent(c.name)}`} className="chip chip-off">{c.name}</Link>
+                    <Link key={c.code} to={categoryLink(c)} className="chip chip-off">{c.name}</Link>
                   ))}
                 </div>
               </>
@@ -107,7 +108,7 @@ const AboutSection = () => {
                 </div>
                 <div>
                   <dt className="text-ink-muted">Registered office</dt>
-                  <dd className="font-semibold text-ink">Lajpat Nagar, Near Radha Swami Bhawan, Fatehabad 125050, Haryana</dd>
+                  <dd className="font-semibold text-ink">Plot No. 34, 4-291, Road No. 13, P.S. Rao Nagar, Near Sai Baba Temple, Dammaiguda, Medchal-Malkajgiri District, Hyderabad, Telangana – 500083, India</dd>
                 </div>
               </dl>
               <div className="mt-6 flex gap-2">

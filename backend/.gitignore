@@ -64,6 +64,8 @@ backend/config/*.pem
 !package.json
 !package-lock.json
 !tsconfig.json
+# Category master data (no secrets), used by scripts/importCategoryMaster.js
+!data/categoryMaster.json
 
 # =========================
 # Uploads / temp files

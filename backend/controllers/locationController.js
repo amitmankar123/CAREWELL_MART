@@ -1,4 +1,21 @@
 const Location = require('../models/Location');
+const { findServiceableLocation } = require('../utils/serviceZone');
+
+// Public: is this pincode inside the service zone?
+exports.checkPincode = async (req, res) => {
+    try {
+        const location = await findServiceableLocation(req.params.pincode);
+        res.status(200).json({
+            status: 'success',
+            data: {
+                serviceable: !!location,
+                location: location ? { pincode: location.pincode, city: location.city, district: location.district, state: location.state } : null
+            }
+        });
+    } catch (err) {
+        res.status(500).json({ status: 'error', message: err.message });
+    }
+};
 
 // Get all locations
 exports.getLocations = async (req, res) => {

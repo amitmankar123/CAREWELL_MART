@@ -1,6 +1,6 @@
 import React from 'react';
 import { PageHeader } from '../app/ui';
-import { FiFileText, FiUserCheck, FiTarget, FiInfo, FiLock, FiDollarSign, FiShoppingBag, FiRefreshCcw, FiGlobe, FiAlertTriangle, FiCpu, FiExternalLink, FiShield, FiMail, FiMapPin } from 'react-icons/fi';
+import { FiFileText, FiUserCheck, FiTarget, FiInfo, FiLock, FiDollarSign, FiShoppingBag, FiRefreshCcw, FiGlobe, FiAlertTriangle, FiCpu, FiExternalLink, FiShield, FiMail, FiMapPin, FiHeart } from 'react-icons/fi';
 
 const sectionStyle = 'space-y-4';
 const headingStyle = 'text-[19px] font-extrabold text-ink flex items-center gap-3';
@@ -18,12 +18,12 @@ const TermsAndConditions = () => {
         {/* Introduction */}
         <section className={sectionStyle}>
           <p className="text-ink text-[17px] leading-relaxed rounded-2xl bg-primary-soft px-5 py-4">
-            Welcome to Carewellmart Private Limited, where elegance meets authenticity.
-            These Terms & Conditions (“Terms”) govern your access to and use of our website
-            <a href="https://www.saundaryashringar.com" className="text-brand-pink hover:underline ml-1">www.saundaryashringar.com</a>.
+            Welcome to Carewellmart Private Limited, your online store for mobility aids, health
+            monitors and home-care medical supplies. These Terms & Conditions (“Terms”) govern your
+            access to and use of the Carewellmart website and app.
           </p>
           <p className={paragraphStyle}>
-            By accessing, browsing, or purchasing from our website, you agree to be bound by these
+            By accessing, browsing, or purchasing from our website or app, you agree to be bound by these
             Terms along with our Privacy Policy. If you do not agree, please discontinue use of the
             platform.
           </p>
@@ -39,8 +39,9 @@ const TermsAndConditions = () => {
             CAREWELLMART PRIVATE LIMITED
           </p>
           <p className={paragraphStyle}>
-            Carewellmart Private Limited is committed to delivering quality products and a
-            seamless digital experience.
+            Carewellmart Private Limited sells mobility aids, health monitoring devices and
+            home-care medical supplies, delivered to your door. We are committed to genuine
+            products from trusted manufacturers and to a simple, reliable shopping experience.
           </p>
           <div className="p-4 bg-brand-pink/[0.02] rounded-xl border border-brand-pink/5 space-y-3">
             <div>
@@ -50,8 +51,8 @@ const TermsAndConditions = () => {
             <div>
               <p className="text-[13px] font-bold text-brand-pink mb-1">Registered Office</p>
               <p className="text-sm font-semibold text-brand-dark">
-                Lajpat Nagar, Near Radha Swamibhawan<br />
-                Fatehabad – 125050, Haryana, India
+                Plot No. 34, 4-291, Road No. 13, P.S. Rao Nagar, Near Sai Baba Temple, Dammaiguda<br />
+                Medchal-Malkajgiri District, Hyderabad, Telangana – 500083, India
               </p>
             </div>
           </div>
@@ -63,7 +64,7 @@ const TermsAndConditions = () => {
             <FiFileText className={iconStyle} size={20} />
             <h2>2. Acceptance of Terms</h2>
           </div>
-          <p className={paragraphStyle}>By using our website, you:</p>
+          <p className={paragraphStyle}>By using our website or app, you:</p>
           <ul className={bulletListStyle}>
             <li>Agree to comply with these Terms and applicable laws</li>
             <li>Accept any updates or modifications made from time to time</li>
@@ -80,7 +81,7 @@ const TermsAndConditions = () => {
           </div>
           <ul className={bulletListStyle}>
             <li>Users must be 18 years or older to make purchases</li>
-            <li>Minors may use the website only under parental or guardian supervision</li>
+            <li>Minors may use the platform only under parental or guardian supervision</li>
             <li>We reserve the right to restrict or terminate access if eligibility criteria are not met</li>
           </ul>
         </section>
@@ -135,7 +136,7 @@ const TermsAndConditions = () => {
           <div className="space-y-6">
             <div>
               <h3 className="text-sm font-bold text-brand-pink mb-3">Pricing</h3>
-              <p className={paragraphStyle}>All prices are listed on the website. Additional charges such as taxes, shipping, and handling may apply.</p>
+              <p className={paragraphStyle}>All prices are shown on the website and app and include applicable GST unless stated otherwise. Shipping or handling charges, where applicable, are shown at checkout before you pay.</p>
             </div>
             <div>
               <h3 className="text-sm font-bold text-brand-pink mb-3">Order Acceptance</h3>
@@ -155,17 +156,33 @@ const TermsAndConditions = () => {
             <h2>7. Product Information</h2>
           </div>
           <ul className={bulletListStyle}>
-            <li>We strive to ensure accurate product descriptions and images</li>
-            <li>Minor variations may occur due to display settings or availability</li>
+            <li>We strive to ensure accurate product descriptions, specifications and images</li>
+            <li>Minor variations in colour, packaging or design may occur due to display settings or manufacturer updates</li>
+            <li>Please check sizes, weight limits and specifications (for example, for wheelchairs, walkers and supports) before ordering</li>
+            <li>Device warranties, where offered, are provided by the manufacturer as stated on the product page or packaging</li>
             <li>Products are intended for personal use only and not for resale unless permitted</li>
           </ul>
         </section>
 
-        {/* 8. Returns & Refunds */}
+        {/* 8. Health & Medical Disclaimer */}
+        <section className={sectionStyle}>
+          <div className={headingStyle}>
+            <FiHeart className={iconStyle} size={20} />
+            <h2>8. Health & Medical Disclaimer</h2>
+          </div>
+          <ul className={bulletListStyle}>
+            <li>Product information on our platform is for general guidance only and is not a substitute for advice, diagnosis or treatment from a qualified doctor or healthcare professional</li>
+            <li>Consult your doctor before using any product to manage a medical condition, and follow the manufacturer’s instructions for use, care and safety</li>
+            <li>Readings from home health monitors (such as blood pressure monitors, glucometers and oximeters) are indicative and should be confirmed with your doctor before making any treatment decision</li>
+            <li>In a medical emergency, contact your doctor or local emergency services immediately; do not rely on our platform or customer support</li>
+          </ul>
+        </section>
+
+        {/* 9. Returns & Refunds */}
         <section className={sectionStyle}>
           <div className={headingStyle}>
             <FiRefreshCcw className={iconStyle} size={20} />
-            <h2>8. Returns, Refunds & Cancellations</h2>
+            <h2>9. Returns, Refunds & Cancellations</h2>
           </div>
           <p className={paragraphStyle}>
             All returns, refunds, and cancellations are governed by our <a href="/return-policy" className="text-brand-pink font-bold hover:underline">Return & Refund Policy</a>. 
@@ -174,46 +191,46 @@ const TermsAndConditions = () => {
           </p>
         </section>
 
-        {/* 9. Shipping & Delivery */}
+        {/* 10. Shipping & Delivery */}
         <section className={sectionStyle}>
           <div className={headingStyle}>
             <FiMapPin className={iconStyle} size={20} />
-            <h2>9. Shipping & Delivery</h2>
+            <h2>10. Shipping & Delivery</h2>
           </div>
           <p className={paragraphStyle}>
             We strive to dispatch all orders promptly. Estimated delivery timelines are typically 3–7 business days depending on your location. The Company shall not be held liable for any delays in delivery caused by third-party logistics partners, incorrect addresses provided by the customer, or unforeseen circumstances.
           </p>
         </section>
 
-        {/* 10. Force Majeure */}
+        {/* 11. Force Majeure */}
         <section className={sectionStyle}>
           <div className={headingStyle}>
             <FiAlertTriangle className={iconStyle} size={20} />
-            <h2>10. Force Majeure</h2>
+            <h2>11. Force Majeure</h2>
           </div>
           <p className={paragraphStyle}>
             The Company shall not be held liable for any delays, cancellations, or failure to perform its obligations caused by events beyond its reasonable control. Such events include, but are not limited to, natural disasters, strikes, lockouts, pandemics, government actions, or other unforeseen circumstances.
           </p>
         </section>
 
-        {/* 11. Availability */}
+        {/* 12. Availability */}
         <section className={sectionStyle}>
           <div className={headingStyle}>
             <FiGlobe className={iconStyle} size={20} />
-            <h2>11. Website Availability</h2>
+            <h2>12. Website & App Availability</h2>
           </div>
           <ul className={bulletListStyle}>
-            <li>The website may undergo maintenance, updates, or interruptions</li>
+            <li>The website and app may undergo maintenance, updates, or interruptions</li>
             <li>We do not guarantee uninterrupted or error-free access</li>
             <li>We are not liable for delays or disruptions beyond our control</li>
           </ul>
         </section>
 
-        {/* 12. Disclaimer */}
+        {/* 13. Disclaimer */}
         <section className={sectionStyle}>
           <div className={headingStyle}>
             <FiAlertTriangle className={iconStyle} size={20} />
-            <h2>12. Disclaimer of Warranties</h2>
+            <h2>13. Disclaimer of Warranties</h2>
           </div>
           <p className={paragraphStyle}>All services and content are provided on an “as is” and “as available” basis. We do not guarantee complete accuracy or secure operation.</p>
           <div className="bg-gray-50/50 p-6 rounded-2xl border border-gray-100">
@@ -227,37 +244,37 @@ const TermsAndConditions = () => {
           </div>
         </section>
 
-        {/* 13. Intellectual Property */}
+        {/* 14. Intellectual Property */}
         <section className={sectionStyle}>
           <div className={headingStyle}>
             <FiCpu className={iconStyle} size={20} />
-            <h2>13. Intellectual Property</h2>
+            <h2>14. Intellectual Property</h2>
           </div>
-          <p className={paragraphStyle}>All website content, including text, images, logos, and design, is the property of Carewellmart Private Limited or its licensors.</p>
+          <p className={paragraphStyle}>All content on our website and app, including text, images, logos, and design, is the property of Carewellmart Private Limited or its licensors.</p>
           <ul className={bulletListStyle}>
             <li><span className="font-bold">You may:</span> Access content for personal use.</li>
             <li><span className="font-bold text-red-600">You may NOT:</span> Copy, reproduce, distribute, or exploit content without prior written permission.</li>
           </ul>
         </section>
 
-        {/* 14. Third-Party Services */}
+        {/* 15. Third-Party Services */}
         <section className={sectionStyle}>
           <div className={headingStyle}>
             <FiExternalLink className={iconStyle} size={20} />
-            <h2>14. Third-Party Services</h2>
+            <h2>15. Third-Party Services</h2>
           </div>
           <ul className={bulletListStyle}>
-            <li>The website may contain links or integrations with third-party services</li>
+            <li>The website and app may contain links or integrations with third-party services (such as payment gateways and courier partners)</li>
             <li>We do not control or endorse such services</li>
             <li>Use of third-party platforms is at your own risk</li>
           </ul>
         </section>
 
-        {/* 15. Limitation of Liability */}
+        {/* 16. Limitation of Liability */}
         <section className={sectionStyle}>
           <div className={headingStyle}>
             <FiAlertTriangle className={iconStyle} size={20} />
-            <h2>15. Limitation of Liability</h2>
+            <h2>16. Limitation of Liability</h2>
           </div>
           <p className="text-ink text-base md:text-lg leading-relaxed font-bold border-l-4 border-brand-pink pl-6 py-2 bg-brand-pink/[0.02] rounded-r-xl">
             To the maximum extent permitted by law, our liability shall be limited to the value of the
@@ -265,32 +282,32 @@ const TermsAndConditions = () => {
           </p>
         </section>
 
-        {/* 16. Governing Law */}
+        {/* 17. Governing Law */}
         <section className={sectionStyle}>
           <div className={headingStyle}>
             <FiShield className={iconStyle} size={20} />
-            <h2>16. Governing Law & Jurisdiction</h2>
+            <h2>17. Governing Law & Jurisdiction</h2>
           </div>
           <p className={paragraphStyle}>
             These Terms are governed by the laws of India.
-            All disputes shall be subject to the exclusive jurisdiction of courts in Fatehabad, Haryana.
+            All disputes shall be subject to the exclusive jurisdiction of courts in Hyderabad, Telangana.
           </p>
         </section>
 
-        {/* 17. Severability */}
+        {/* 18. Severability */}
         <section className={sectionStyle}>
           <div className={headingStyle}>
             <FiFileText className={iconStyle} size={20} />
-            <h2>17. Severability</h2>
+            <h2>18. Severability</h2>
           </div>
           <p className={paragraphStyle}>If any provision of these Terms is found to be invalid or unenforceable, the remaining provisions shall continue in full force and effect.</p>
         </section>
 
-        {/* 18. Grievance Officer */}
+        {/* 19. Grievance Officer */}
         <section className={sectionStyle}>
           <div className={headingStyle}>
             <FiUserCheck className={iconStyle} size={20} />
-            <h2>18. Grievance Officer</h2>
+            <h2>19. Grievance Officer</h2>
           </div>
           <p className={paragraphStyle}>
             In accordance with the Consumer Protection (E-Commerce) Rules, India, the name and contact details of the Grievance Officer are provided below. The Grievance Officer will acknowledge your concerns within 48 hours and resolve them within 1 month from the date of receipt.
@@ -302,36 +319,36 @@ const TermsAndConditions = () => {
             </div>
             <div>
               <p className="text-[13px] font-bold text-brand-pink mb-1">Email</p>
-              <a href="mailto:care@saundaryashringar.com,saundaryashringar02@gmail.com" className="text-sm text-brand-dark hover:text-brand-pink transition-colors">care@saundaryashringar.com, saundaryashringar02@gmail.com</a>
+              <a href="mailto:carewellecom@gmail.com,carewellmart.business@gmail.com" className="text-sm text-brand-dark hover:text-brand-pink transition-colors">carewellecom@gmail.com, carewellmart.business@gmail.com</a>
             </div>
           </div>
         </section>
 
-        {/* 19. Contact Us */}
+        {/* 20. Contact Us */}
         <section className={sectionStyle}>
           <div className={headingStyle}>
             <FiMail className={iconStyle} size={20} />
-            <h2>19. Contact Us</h2>
+            <h2>20. Contact Us</h2>
           </div>
           <div className="grid md:grid-cols-3 gap-6 bg-brand-pink/[0.02] p-6 rounded-2xl border border-brand-pink/5">
             <div>
               <p className="text-[13px] font-bold text-brand-pink mb-1">Email</p>
-              <a href="mailto:care@saundaryashringar.com,saundaryashringar02@gmail.com" className="text-sm text-brand-dark hover:text-brand-pink transition-colors">care@saundaryashringar.com, saundaryashringar02@gmail.com</a>
+              <a href="mailto:carewellecom@gmail.com,carewellmart.business@gmail.com" className="text-sm text-brand-dark hover:text-brand-pink transition-colors">carewellecom@gmail.com, carewellmart.business@gmail.com</a>
             </div>
             <div>
               <p className="text-[13px] font-bold text-brand-pink mb-1">WhatsApp</p>
-              <a href="https://api.whatsapp.com/send?phone=919896472169" target="_blank" rel="noreferrer" className="text-sm text-brand-dark hover:text-brand-pink transition-colors">+91-9896472169</a>
+              <a href="https://api.whatsapp.com/send?phone=919848488580" target="_blank" rel="noreferrer" className="text-sm text-brand-dark hover:text-brand-pink transition-colors">+91-9848488580</a>
             </div>
             <div>
               <p className="text-[13px] font-bold text-brand-pink mb-1">Address</p>
-              <p className="text-sm text-brand-dark flex gap-2"><FiMapPin className="mt-1 shrink-0" size={12} /> Lajpat Nagar, Near Radha Swamibhawan, Fatehabad, Haryana</p>
+              <p className="text-sm text-brand-dark flex gap-2"><FiMapPin className="mt-1 shrink-0" size={12} /> Plot No. 34, 4-291, Road No. 13, P.S. Rao Nagar, Near Sai Baba Temple, Dammaiguda, Medchal-Malkajgiri District, Hyderabad, Telangana – 500083, India</p>
             </div>
           </div>
         </section>
 
         <div className="pt-10 border-t border-brand-pink/10 text-center">
           <p className="text-[13px] text-ink-muted font-bold">
-            © 2026 Carewellmart Private Limited. Ethical Luxury, Defined.
+            © 2026 Carewellmart Private Limited. All rights reserved.
           </p>
         </div>
       </div>

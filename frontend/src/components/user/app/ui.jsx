@@ -12,16 +12,19 @@ export const formatINR = (value) => {
   return `₹${n.toLocaleString('en-IN')}`;
 };
 
-export const discountPercent = (price, oldPrice, fallback) => {
-  if (oldPrice && price && Number(oldPrice) > Number(price)) {
-    return Math.round(((oldPrice - price) / oldPrice) * 100);
-  }
-  if (fallback) {
-    const m = String(fallback).match(/\d+/);
-    if (m) return Number(m[0]);
-  }
+/**
+ * "% off" from the MRP (oldPrice) and selling price only, so it always matches
+ * the two numbers on screen. The product's stored `discount` text is ignored.
+ */
+export const discountPercent = (price, oldPrice) => {
+  const p = Number(price);
+  const mrp = Number(oldPrice);
+  if (p > 0 && mrp > p) return Math.round(((mrp - p) / mrp) * 100);
   return 0;
 };
+
+/** True when the product has an MRP above its selling price. */
+export const hasMrpDiscount = (product) => Number(product?.oldPrice) > Number(product?.price);
 
 /** Upper bound of a "3-5 Business Days" style string, as a number of days. */
 export const parseDeliveryDays = (text, fallback = 5) => {
@@ -63,12 +66,13 @@ export const RatingPill = ({ rating, count, size = 'md' }) => {
   );
 };
 
-export const PriceLine = ({ price, oldPrice, discount, size = 'md', wrap = true }) => {
-  const pct = discountPercent(price, oldPrice, discount);
+export const PriceLine = ({ price, oldPrice, size = 'md', wrap = true, prefix }) => {
+  const pct = discountPercent(price, oldPrice);
   const big = size === 'lg';
   return (
     <div className={`flex items-baseline gap-x-2 ${wrap ? 'flex-wrap' : ''}`}>
       <span className={`font-extrabold text-ink tabular ${big ? 'text-[28px] leading-none' : 'text-[17px]'}`}>
+        {prefix && <span className={`font-semibold text-ink-soft ${big ? 'text-base' : 'text-[13px]'}`}>{prefix} </span>}
         {formatINR(price)}
       </span>
       {oldPrice && Number(oldPrice) > Number(price) && (

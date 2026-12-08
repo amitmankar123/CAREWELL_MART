@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { ShopProvider, useShop } from './context/ShopContext';
 
 // User Module Imports (core components)
@@ -46,11 +46,11 @@ const AdminLayout = lazy(() => import('./components/admin/AdminLayout'));
 const AdminComingSoon = lazy(() => import('./components/admin/AdminComingSoon'));
 const AdminInventory = lazy(() => import('./components/admin/AdminInventory'));
 const AdminCoupons = lazy(() => import('./components/admin/AdminCoupons'));
-const AdminOffers = lazy(() => import('./components/admin/AdminOffers'));
+const AdminMarketing = lazy(() => import('./components/admin/AdminMarketing'));
+const AdminOfferSections = lazy(() => import('./components/admin/AdminOfferSections'));
 const AdminReturns = lazy(() => import('./components/admin/AdminReturns'));
 const AdminBlogs = lazy(() => import('./components/admin/AdminBlogs'));
 const AdminTestimonials = lazy(() => import('./components/admin/AdminTestimonials'));
-const AdminInstagram = lazy(() => import('./components/admin/AdminInstagram'));
 const AdminReplacements = lazy(() => import('./components/admin/AdminReplacements'));
 const AdminReviews = lazy(() => import('./components/admin/AdminReviews'));
 const AdminSupport = lazy(() => import('./components/admin/AdminSupport'));
@@ -127,11 +127,13 @@ const AdminRoutes = () => (
       <Route path="/inventory" element={<Suspense fallback={<Loading />}><AdminInventory /></Suspense>} />
       <Route path="/returns" element={<Suspense fallback={<Loading />}><AdminReturns /></Suspense>} />
       <Route path="/coupons" element={<Suspense fallback={<Loading />}><AdminCoupons /></Suspense>} />
-      <Route path="/offers" element={<Suspense fallback={<Loading />}><AdminOffers /></Suspense>} />
+      <Route path="/marketing" element={<Suspense fallback={<Loading />}><AdminMarketing /></Suspense>} />
+      <Route path="/marketing/offers" element={<Suspense fallback={<Loading />}><AdminOfferSections /></Suspense>} />
+      {/* The old Divine Offers page was replaced by Offer Sections. */}
+      <Route path="/offers" element={<Navigate to="/admin/marketing/offers" replace />} />
       <Route path="/customers" element={<Suspense fallback={<Loading />}><AdminUsers /></Suspense>} />
       <Route path="/blogs" element={<Suspense fallback={<Loading />}><AdminBlogs /></Suspense>} />
       <Route path="/testimonials" element={<Suspense fallback={<Loading />}><AdminTestimonials /></Suspense>} />
-      <Route path="/instagram" element={<Suspense fallback={<Loading />}><AdminInstagram /></Suspense>} />
       <Route path="/reviews" element={<Suspense fallback={<Loading />}><AdminReviews /></Suspense>} />
       <Route path="/support" element={<Suspense fallback={<Loading />}><AdminSupport /></Suspense>} />
       <Route path="/logistics" element={<Suspense fallback={<Loading />}><AdminLogistics /></Suspense>} />

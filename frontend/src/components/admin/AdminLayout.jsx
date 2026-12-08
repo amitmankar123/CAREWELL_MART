@@ -11,7 +11,6 @@ import {
   FiLogOut,
   FiBell,
   FiSearch,
-  FiTrendingUp,
   FiMenu,
   FiX,
   FiChevronDown,
@@ -26,7 +25,8 @@ import {
   FiTruck,
   FiMapPin,
   FiZap,
-  FiEye
+  FiEye,
+  FiTarget
 } from 'react-icons/fi';
 import { motion, AnimatePresence } from 'framer-motion';
 import { onMessageListener } from '../../utils/firebase-config';
@@ -34,6 +34,9 @@ import { onMessageListener } from '../../utils/firebase-config';
 const AdminLayout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth > 1024);
   const location = useLocation();
+  // The Marketing Tools group starts open while one of its pages is showing.
+  const marketingPaths = ['/admin/marketing', '/admin/banners', '/admin/coupons'];
+  const [isMarketingOpen, setIsMarketingOpen] = useState(() => marketingPaths.some((p) => location.pathname.startsWith(p)));
   const navigate = useNavigate();
   const { isAuthenticated, isAuthLoading, logout, user } = useShop();
 
@@ -96,16 +99,59 @@ const AdminLayout = () => {
     { title: 'Finance', path: '/admin/finance', icon: <FiDollarSign /> },
     { title: 'Customers', path: '/admin/customers', icon: <FiUsers /> },
     { title: 'Returns & Replace', path: '/admin/returns', icon: <FiRotateCcw /> },
-    { title: 'Coupons', path: '/admin/coupons', icon: <FiTag /> },
-    { title: 'Divine Offers', path: '/admin/offers', icon: <FiZap /> },
-    { title: 'Banners', path: '/admin/banners', icon: <FiImage /> },
+    {
+      title: 'Marketing Tools',
+      icon: <FiTarget />,
+      children: [
+        { title: 'Marketing Overview', path: '/admin/marketing', icon: <FiGrid /> },
+        { title: 'Offer Sections', path: '/admin/marketing/offers', icon: <FiZap /> },
+        { title: 'Banners', path: '/admin/banners', icon: <FiImage /> },
+        { title: 'Coupons', path: '/admin/coupons', icon: <FiTag /> },
+      ],
+    },
     { title: 'Blogs', path: '/admin/blogs', icon: <FiLayers /> },
     { title: 'Testimonials', path: '/admin/testimonials', icon: <FiUsers /> },
-    { title: 'Instagram Feed', path: '/admin/instagram', icon: <FiTrendingUp /> },
     { title: 'Feedback Ledger', path: '/admin/reviews', icon: <FiMessageSquare /> },
     { title: 'Support Archive', path: '/admin/support', icon: <FiHelpCircle /> },
     { title: 'Settings', path: '/admin/settings', icon: <FiSettings /> },
   ];
+
+  const renderLink = (item, nested) => (
+    <Link
+      key={item.path}
+      to={item.path}
+      title={!isSidebarOpen ? item.title : ''}
+      className={`flex items-center gap-3 ${nested && isSidebarOpen ? 'pl-9 pr-3 py-2' : 'px-3 py-2.5'} rounded-xl transition-all duration-300 group relative ${location.pathname === item.path
+        ? 'bg-white/15 text-white'
+        : 'text-white/60 hover:text-white hover:bg-white/10'
+        }`}
+    >
+      <div className={`shrink-0 transition-all duration-300 ${location.pathname === item.path ? 'scale-110 text-white' : 'group-hover:scale-110'}`}>
+        {React.cloneElement(item.icon, { size: 20 })}
+      </div>
+
+      <AnimatePresence>
+        {isSidebarOpen && (
+          <motion.span
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -10 }}
+            className="text-[14px] font-semibold whitespace-nowrap overflow-hidden"
+          >
+            {item.title}
+          </motion.span>
+        )}
+      </AnimatePresence>
+
+      {location.pathname === item.path && (
+        <motion.div
+          layoutId="active-pill"
+          className="absolute left-0 inset-y-0 my-auto w-1 h-5 bg-cta rounded-r-full"
+          transition={{ type: 'spring', stiffness: 400, damping: 35 }}
+        />
+      )}
+    </Link>
+  );
 
   return (
     <div className="flex min-h-screen bg-surface font-sans overflow-x-hidden">
@@ -152,41 +198,27 @@ const AdminLayout = () => {
           className="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto custom-sidebar-scrollbar"
           data-lenis-prevent
         >
-          {menuItems.map((item) => (
-            <Link
-              key={item.title}
-              to={item.path}
-              title={!isSidebarOpen ? item.title : ''}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 group relative ${location.pathname === item.path
-                ? 'bg-white/15 text-white'
-                : 'text-white/60 hover:text-white hover:bg-white/10'
-                }`}
-            >
-              <div className={`shrink-0 transition-all duration-300 ${location.pathname === item.path ? 'scale-110 text-white' : 'group-hover:scale-110'}`}>
-                {React.cloneElement(item.icon, { size: 20 })}
+          {menuItems.map((item) => {
+            if (!item.children) return renderLink(item, false);
+            // Collapsed sidebar: show the group's pages as plain icons.
+            if (!isSidebarOpen) return item.children.map((child) => renderLink(child, true));
+            const groupActive = item.children.some((c) => location.pathname === c.path);
+            return (
+              <div key={item.title}>
+                <button
+                  type="button"
+                  onClick={() => setIsMarketingOpen((o) => !o)}
+                  aria-expanded={isMarketingOpen}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 ${groupActive ? 'text-white' : 'text-white/60 hover:text-white hover:bg-white/10'}`}
+                >
+                  <div className="shrink-0">{React.cloneElement(item.icon, { size: 20 })}</div>
+                  <span className="flex-1 text-left text-[14px] font-semibold whitespace-nowrap">{item.title}</span>
+                  <FiChevronDown size={16} className={`transition-transform ${isMarketingOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {isMarketingOpen && <div className="space-y-0.5">{item.children.map((child) => renderLink(child, true))}</div>}
               </div>
-
-              <AnimatePresence>
-                {isSidebarOpen && (
-                  <motion.span
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -10 }}
-                    className="text-[14px] font-semibold whitespace-nowrap overflow-hidden"
-                  >
-                    {item.title}
-                  </motion.span>
-                )}
-              </AnimatePresence>
-
-              {location.pathname === item.path && (
-                <motion.div
-                  layoutId="active-pill"
-                  className="absolute left-0 w-1 bg-cta h-5 top-1/2 -translate-y-1/2 rounded-r-full"
-                />
-              )}
-            </Link>
-          ))}
+            );
+          })}
           <div className="h-20 w-full flex-shrink-0" />
         </nav>
 
@@ -219,7 +251,7 @@ const AdminLayout = () => {
             </button>
             <div className="flex items-center gap-4">
               <h1 className="text-[17px] font-extrabold text-ink px-4 border-l border-line ml-2 leading-none">
-                {menuItems.find(item => item.path === location.pathname)?.title || 'Overview'}
+                {menuItems.flatMap(item => item.children || [item]).find(item => item.path === location.pathname)?.title || 'Overview'}
               </h1>
             </div>
           </div>

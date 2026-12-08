@@ -6,7 +6,6 @@ const Category = require('../models/Category');
 const Banner = require('../models/Banner');
 const Blog = require('../models/Blog');
 const Testimonial = require('../models/Testimonial');
-const InstagramPost = require('../models/InstagramPost');
 const fs = require('fs');
 
 // Load Cloudinary Mapping
@@ -357,21 +356,6 @@ const testimonials = [
     }
 ];
 
-const instaPosts = [
-    { caption: 'The glow that never fades.', image: getUrl('insta_1.png'), link: 'https://instagram.com' },
-    { caption: 'Sandalwood sets the mood.', image: getUrl('insta_2.png'), link: 'https://instagram.com' },
-    { caption: 'Heritage in every hue.', image: getUrl('insta_3.png'), link: 'https://instagram.com' },
-    { caption: 'Your daily beauty ritual.', image: getUrl('insta_4.png'), link: 'https://instagram.com' },
-    { caption: 'Elegance personified.', image: getUrl('insta_5.png'), link: 'https://instagram.com' },
-    { caption: 'Premium Skincare Curations.', image: getUrl('banner_new_1.png'), link: 'https://instagram.com' },
-    { caption: 'Artisan Soaps Collection.', image: getUrl('banner_new_2.png'), link: 'https://instagram.com' },
-    { caption: 'Heritage Jewellery Designs.', image: getUrl('banner_new_3.png'), link: 'https://instagram.com' },
-    { caption: 'Summer Beauty Essentials.', image: getUrl('banner_new_4.png'), link: 'https://instagram.com' },
-    { caption: 'Bridal Glow Secrets.', image: getUrl('blog_item_1.png'), link: 'https://instagram.com' },
-    { caption: 'The Perfect Red Lip.', image: getUrl('blog_item_2.png'), link: 'https://instagram.com' },
-    { caption: 'Night Routine Magic.', image: getUrl('blog_item_3.png'), link: 'https://instagram.com' },
-];
-
 const seedDB = async () => {
     try {
         await mongoose.connect(process.env.MONGODB_URI);
@@ -382,7 +366,6 @@ const seedDB = async () => {
         await Banner.deleteMany({});
         await Blog.deleteMany({});
         await Testimonial.deleteMany({});
-        await InstagramPost.deleteMany({});
 
         console.log('Seeding categories with Cloudinary URLs...');
         await Category.insertMany(categories);
@@ -398,9 +381,6 @@ const seedDB = async () => {
 
         console.log('Seeding testimonials...');
         await Testimonial.insertMany(testimonials);
-
-        console.log('Seeding instagram posts...');
-        await InstagramPost.insertMany(instaPosts);
 
         console.log('\x1b[32m%s\x1b[0m', '✓ Full Storefront Seeding Complete.');
         process.exit();

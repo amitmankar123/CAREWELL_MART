@@ -38,7 +38,7 @@ const PrivacyPolicy = () => {
             </div>
             <div>
               <p className="text-[13px] font-bold text-brand-pink mb-1">Registered Office</p>
-              <p className="text-sm font-semibold text-brand-dark">Lajpat Nagar, Near Radha Swamibhawan, Fatehabad – 125050, Haryana, India</p>
+              <p className="text-sm font-semibold text-brand-dark">Plot No. 34, 4-291, Road No. 13, P.S. Rao Nagar, Near Sai Baba Temple, Dammaiguda, Medchal-Malkajgiri District, Hyderabad, Telangana – 500083, India</p>
             </div>
           </div>
           <p className={paragraphStyle}>We specialise in mobility aids, health monitors and home-care medical supplies and are committed to ensuring a safe, secure, and personalized shopping experience.</p>
@@ -188,7 +188,7 @@ const PrivacyPolicy = () => {
             <FiShield className={iconStyle} size={20} />
             <h2>14. Governing Law</h2>
           </div>
-          <p className={paragraphStyle}>This Privacy Policy is governed by the laws of India. All disputes shall be subject to the jurisdiction of courts in Fatehabad, Haryana.</p>
+          <p className={paragraphStyle}>This Privacy Policy is governed by the laws of India. All disputes shall be subject to the jurisdiction of courts in Hyderabad, Telangana.</p>
         </section>
 
         {/* 15. Contact Us */}
@@ -200,9 +200,9 @@ const PrivacyPolicy = () => {
           <div className="p-6 bg-brand-pink/[0.02] rounded-2xl border border-brand-pink/5 text-center">
             <p className="text-[13px] text-brand-pink font-bold mb-4">For Privacy-Related Queries</p>
             <div className="flex flex-col md:flex-row justify-center gap-6 text-sm">
-              <a href="mailto:care@saundaryashringar.com,saundaryashringar02@gmail.com" className="text-brand-dark hover:text-brand-pink transition-colors">care@saundaryashringar.com, saundaryashringar02@gmail.com</a>
-              <a href="https://api.whatsapp.com/send?phone=919896472169" target="_blank" rel="noreferrer" className="text-brand-dark hover:text-brand-pink transition-colors">+91-9896472169</a>
-              <span className="text-brand-dark">Lajpat Nagar, Fatehabad, Haryana</span>
+              <a href="mailto:carewellecom@gmail.com,carewellmart.business@gmail.com" className="text-brand-dark hover:text-brand-pink transition-colors">carewellecom@gmail.com, carewellmart.business@gmail.com</a>
+              <a href="https://api.whatsapp.com/send?phone=919848488580" target="_blank" rel="noreferrer" className="text-brand-dark hover:text-brand-pink transition-colors">+91-9848488580</a>
+              <span className="text-brand-dark">Dammaiguda, Hyderabad, Telangana – 500083</span>
             </div>
           </div>
         </section>

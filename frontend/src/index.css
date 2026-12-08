@@ -191,6 +191,22 @@ html.text-larger {
   bottom: 6px !important;
 }
 
+/* Home banners: dots sit on the artwork, as in the app reference. */
+.home-banner-swiper .swiper-pagination {
+  bottom: 10px !important;
+}
+.home-banner-swiper .swiper-pagination-bullet {
+  width: 7px;
+  height: 7px;
+  margin: 0 3px !important;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 1px rgba(15, 27, 45, 0.08);
+  transition: width 200ms ease;
+}
+.home-banner-swiper .swiper-pagination-bullet-active {
+  background: #1450B4;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

@@ -32,8 +32,8 @@ const CancelPolicy = () => (
       ))}
       <p className="rounded-2xl bg-primary-soft px-5 py-4 text-[16px] text-ink leading-relaxed">
         For any questions about your order, write to us at{' '}
-        <a href="mailto:care@saundaryashringar.com" className="font-semibold text-primary">care@saundaryashringar.com</a> or{' '}
-        <a href="mailto:saundaryashringar02@gmail.com" className="font-semibold text-primary">saundaryashringar02@gmail.com</a>.
+        <a href="mailto:carewellecom@gmail.com" className="font-semibold text-primary">carewellecom@gmail.com</a> or{' '}
+        <a href="mailto:carewellmart.business@gmail.com" className="font-semibold text-primary">carewellmart.business@gmail.com</a>.
       </p>
     </div>
   </div>

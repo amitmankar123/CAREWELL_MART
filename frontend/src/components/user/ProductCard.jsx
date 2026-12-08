@@ -3,6 +3,7 @@ import { FiHeart, FiCheck, FiShoppingCart } from 'react-icons/fi';
 import { useShop } from '../../context/ShopContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { ProductImage, RatingPill, PriceLine } from './app/ui';
+import { sizePriceRange } from '../../utils/sizePricing';
 
 /**
  * Product tile used in grids and horizontal rails.
@@ -14,6 +15,7 @@ const ProductCard = ({ product, className = '' }) => {
   const [isAdded, setIsAdded] = useState(false);
   const liked = isInWishlist(product._id);
   const navigate = useNavigate();
+  const priceRange = sizePriceRange(product);
 
   const handleAdd = (e) => {
     e.preventDefault();
@@ -70,7 +72,7 @@ const ProductCard = ({ product, className = '' }) => {
           {Number(product.reviews) > 0 && <RatingPill rating={product.rating} count={product.reviews} size="sm" />}
         </div>
         <div className="mt-1.5">
-          <PriceLine price={product.price} oldPrice={product.oldPrice} discount={product.discount} />
+          <PriceLine price={priceRange.min} oldPrice={product.oldPrice} prefix={priceRange.varies ? 'From' : undefined} />
         </div>
         <div className="hidden lg:block mt-auto pt-3">
           <button

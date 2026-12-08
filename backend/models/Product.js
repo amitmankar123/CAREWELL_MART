@@ -1,5 +1,7 @@
 const mongoose = require('mongoose');
 
+const MAX_GALLERY_IMAGES = 9;
+
 const productSchema = new mongoose.Schema({
     name: {
         type: String,
@@ -17,15 +19,22 @@ const productSchema = new mongoose.Schema({
         required: [true, 'Product must have a price'],
         min: [0, 'Price cannot be negative']
     },
+    // Legacy fields from the old round-down pricing hook. Nothing reads them;
+    // kept so existing documents still validate.
     basePrice: Number,
     normalizedPrice: Number,
     shippingCharge: {
         type: Number,
-        default: 50
+        default: 0 // delivery is included in the price
     },
     finalPrice: Number,
-    oldPrice: Number,
-    discount: String, // e.g. "10%"
+    // MRP, shown crossed out when it is higher than the selling price. The
+    // "% off" is always worked out from oldPrice and price on the storefront.
+    oldPrice: {
+        type: Number,
+        min: [0, 'MRP cannot be negative']
+    },
+    discount: String, // legacy label such as "30% OFF"; no longer read by the storefront
     rating: {
         type: Number,
         default: 4.5,
@@ -40,7 +49,28 @@ const productSchema = new mongoose.Schema({
         type: String,
         required: [true, 'Product must have an image path']
     },
-    gallery: [String], // Additional images for FRONT, SIDE, DETAIL views
+    // Extra photos shown after the main image on the product page (max 9).
+    gallery: {
+        type: [String],
+        default: [],
+        validate: {
+            validator: (v) => !v || v.length <= MAX_GALLERY_IMAGES,
+            message: `A product can have at most ${MAX_GALLERY_IMAGES} extra photos.`
+        }
+    },
+    // The product's one primary path in the category tree, by permanent code.
+    categoryCode: {
+        type: String,
+        required: [true, 'Product must belong to a main category'],
+        index: true
+    },
+    subCategoryCode: {
+        type: String,
+        required: [true, 'Product must belong to a subcategory'],
+        index: true
+    },
+    // Display names of the two codes above. The server fills these from the
+    // codes and rewrites them when a category is renamed; never set them directly.
     category: {
         type: String,
         required: [true, 'Product must belong to a category'],
@@ -94,57 +124,22 @@ const productSchema = new mongoose.Schema({
         enum: ['Acne', 'Pigmentation', 'Anti-Aging', 'Glow', 'All'],
         default: 'All'
     },
-    sizes: [String]
+    sizes: [String],
+    // Optional price per size. A size listed in `sizes` with no entry here
+    // sells at the product's main `price`.
+    sizePrices: [{
+        _id: false,
+        size: { type: String, required: true, trim: true },
+        price: { type: Number, required: true, min: [0, 'Size price cannot be negative'] }
+    }]
 }, { timestamps: true });
 
 // Create text index for optimized searching
 productSchema.index({ name: 'text', brand: 'text', description: 'text', category: 'text' });
 
-// MIDDLEWARE: Logic to normalize pricing and add shipping charge
-productSchema.pre('save', async function () {
-    if (this.isModified('price') || this.isModified('basePrice') || this.isNew || this.isModified('oldPrice')) {
-        let deliveryCharge = 50;
-        try {
-            if (mongoose.models.Settings) {
-                const Settings = mongoose.model('Settings');
-                let settings = await Settings.findOne({ type: 'global' });
-                if (settings) deliveryCharge = settings.deliveryCharge;
-            }
-        } catch (err) {
-            // ignore if model not registered yet
-        }
-
-        // 1. Determine base price (if user updated 'price', consider it the new base)
-        const base = this.isModified('price') && !this.isModified('basePrice') ? this.price : (this.basePrice || this.price);
-
-        // 2. Normalize logic (All-Inclusive price: Round to nearest 100)
-        // No upper cap: medical equipment (wheelchairs, beds) costs well above ₹2,000.
-        let normalized = Math.floor(base / 100) * 100;
-        normalized = Math.max(100, normalized);
-
-        // 3. Set derived fields (Inclusive of GST & Shipping)
-        this.basePrice = base;
-        this.normalizedPrice = normalized;
-        this.shippingCharge = 0; // Explicitly 0 because it's included in the price
-        this.finalPrice = normalized;
-
-        // 4. Update the main 'price' field to match finalPrice for frontend compatibility
-        this.price = this.finalPrice;
-
-        // 5. Update discount/oldPrice for UI
-        if (this.oldPrice && this.oldPrice > this.price) {
-            const discPerc = Math.round(((this.oldPrice - this.price) / this.oldPrice) * 100);
-            this.discount = `${discPerc}% OFF`;
-        } else if (base > this.finalPrice) {
-            const discPerc = Math.round(((base - this.finalPrice) / base) * 100);
-            this.discount = `${discPerc}% OFF`;
-            this.oldPrice = base;
-        } else {
-            this.discount = '';
-            this.oldPrice = undefined;
-        }
-    }
-});
+// The price is stored exactly as the admin typed it. (A pre-save hook used to
+// round new products down to the nearest ₹100, so ₹1499 was saved as ₹1400,
+// while edits were never rounded. It was removed on 2026-12-08.)
 
 const Product = mongoose.model('Product', productSchema);
 

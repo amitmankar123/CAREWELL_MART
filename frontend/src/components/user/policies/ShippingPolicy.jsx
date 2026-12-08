@@ -130,11 +130,11 @@ const ShippingPolicy = () => {
             If you face any delays, tracking issues, or delivery concerns, please contact us:
           </p>
           <div className="flex flex-col md:flex-row gap-6 p-6 bg-brand-dark/5 rounded-2xl">
-            <a href="mailto:care@saundaryashringar.com,saundaryashringar02@gmail.com" className="flex items-center gap-3 text-sm text-brand-dark hover:text-brand-pink transition-colors">
-              <FiMail className="text-brand-pink" /> care@saundaryashringar.com, saundaryashringar02@gmail.com
+            <a href="mailto:carewellecom@gmail.com,carewellmart.business@gmail.com" className="flex items-center gap-3 text-sm text-brand-dark hover:text-brand-pink transition-colors">
+              <FiMail className="text-brand-pink" /> carewellecom@gmail.com, carewellmart.business@gmail.com
             </a>
-            <a href="https://api.whatsapp.com/send?phone=919896472169" target="_blank" rel="noreferrer" className="flex items-center gap-3 text-sm text-brand-dark hover:text-brand-pink transition-colors">
-              <FiPhone className="text-brand-pink" /> +91-9896472169
+            <a href="https://api.whatsapp.com/send?phone=919848488580" target="_blank" rel="noreferrer" className="flex items-center gap-3 text-sm text-brand-dark hover:text-brand-pink transition-colors">
+              <FiPhone className="text-brand-pink" /> +91-9848488580
             </a>
           </div>
           <p className="text-[13px] text-ink-muted font-bold text-center mt-2">We aim to respond promptly and assist you with resolution.</p>
@@ -148,7 +148,7 @@ const ShippingPolicy = () => {
           </div>
           <p className={paragraphStyle}>
             This Shipping Policy is governed by the laws of India.
-            All disputes shall be subject to the jurisdiction of courts in Fatehabad, Haryana.
+            All disputes shall be subject to the jurisdiction of courts in Hyderabad, Telangana.
           </p>
         </section>
 
@@ -169,14 +169,14 @@ const ShippingPolicy = () => {
                 <div className="space-y-2">
                   <p className="text-[13px] font-bold text-brand-pink">Address</p>
                   <p className="text-sm text-ink-soft leading-relaxed">
-                    Lajpat Nagar, Near Radha Swamibhawan<br />
-                    Fatehabad – 125050, Haryana, India
+                    Plot No. 34, 4-291, Road No. 13, P.S. Rao Nagar, Near Sai Baba Temple, Dammaiguda<br />
+                    Medchal-Malkajgiri District, Hyderabad, Telangana – 500083, India
                   </p>
                 </div>
                 <div className="space-y-2">
                   <p className="text-[13px] font-bold text-brand-pink">Direct Contact</p>
-                  <p className="text-sm text-ink-soft">Email: care@saundaryashringar.com, saundaryashringar02@gmail.com</p>
-                  <p className="text-sm text-ink-soft">Phone: +91-9896472169</p>
+                  <p className="text-sm text-ink-soft">Email: carewellecom@gmail.com, carewellmart.business@gmail.com</p>
+                  <p className="text-sm text-ink-soft">Phone: +91-9848488580</p>
                 </div>
               </div>
             </div>
@@ -187,7 +187,7 @@ const ShippingPolicy = () => {
 
         <div className="pt-10 border-t border-brand-pink/10 text-center">
           <p className="text-[13px] text-ink-muted font-bold">
-            © 2026 Carewellmart Private Limited. Global Luxury, Delivered.
+            © 2026 Carewellmart Private Limited. All rights reserved.
           </p>
         </div>
       </div>

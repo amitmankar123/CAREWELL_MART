@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
+import { PENDING_COUPON_KEY } from '../../utils/pendingCoupon';
 import { Link, useNavigate } from 'react-router-dom';
 import { FiShoppingCart, FiTrash2, FiMapPin, FiTag, FiCheckCircle, FiShield, FiX } from 'react-icons/fi';
 import api from '../../utils/api';
@@ -44,6 +45,18 @@ const Bag = () => {
       setCouponLoading(false);
     }
   };
+
+  // A coupon chosen on a product page before "Add to cart" is applied here, to the
+  // whole order, so the bag, checkout and the server all use the same discount.
+  useEffect(() => {
+    const pending = sessionStorage.getItem(PENDING_COUPON_KEY);
+    if (!pending) return;
+    sessionStorage.removeItem(PENDING_COUPON_KEY);
+    setCouponCode(pending);
+    api.post('/coupons/validate', { code: pending })
+      .then((res) => setAppliedCoupon(res.data.data.coupon))
+      .catch((err) => setCouponError(err.response?.data?.message || 'This code is invalid or has expired.'));
+  }, []);
 
   const goToCheckout = () =>
     navigate('/checkout', { state: { appliedCoupon, finalTotal, discountAmount, couponApplied: appliedCoupon?.code } });

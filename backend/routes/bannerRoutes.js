@@ -8,6 +8,7 @@ router.get('/', bannerController.getAllBanners);
 router.use(protect, restrictTo('admin', 'super-admin'));
 router.get('/all', bannerController.adminGetAllBanners);
 router.post('/', bannerController.createBanner);
+router.patch('/reorder', bannerController.reorderBanners);
 router.patch('/:id', bannerController.updateBanner);
 router.delete('/:id', bannerController.deleteBanner);
 

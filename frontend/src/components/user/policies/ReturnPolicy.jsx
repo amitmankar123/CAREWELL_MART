@@ -20,7 +20,7 @@ const ReturnPolicy = () => {
           <p className="text-ink text-[17px] leading-relaxed rounded-2xl bg-primary-soft px-5 py-4">
             At Carewellmart Private Limited, customer satisfaction is our priority. This Return
             & Refund Policy outlines the terms and conditions governing returns, exchanges,
-            cancellations, and refunds for purchases made through <a href="https://www.saundaryashringar.com" className="text-brand-pink hover:underline">www.saundaryashringar.com</a>.
+            cancellations, and refunds for purchases made through the Carewellmart website and app.
           </p>
           <p className={paragraphStyle}>
             By placing an order on our website, you agree to the terms set forth below.
@@ -47,7 +47,7 @@ const ReturnPolicy = () => {
             <div>
               <p className="text-[13px] font-bold text-brand-pink mb-1">Registered Office</p>
               <p className="text-sm font-semibold text-brand-dark">
-                Lajpat Nagar, Near Radha Swamibhawan, Fatehabad – 125050, Haryana, India
+                Plot No. 34, 4-291, Road No. 13, P.S. Rao Nagar, Near Sai Baba Temple, Dammaiguda, Medchal-Malkajgiri District, Hyderabad, Telangana – 500083, India
               </p>
             </div>
           </div>
@@ -233,7 +233,7 @@ const ReturnPolicy = () => {
           </div>
           <p className={paragraphStyle}>
             This policy is governed by the laws of India. Any disputes arising shall be subject to the
-            exclusive jurisdiction of courts in Fatehabad, Haryana.
+            exclusive jurisdiction of courts in Hyderabad, Telangana.
           </p>
         </section>
 
@@ -247,15 +247,15 @@ const ReturnPolicy = () => {
           <div className="grid md:grid-cols-3 gap-6 bg-brand-pink/[0.02] p-6 rounded-2xl border border-brand-pink/5">
             <div>
               <p className="text-[13px] font-bold text-brand-pink mb-1">Email</p>
-              <a href="mailto:care@saundaryashringar.com,saundaryashringar02@gmail.com" className="text-sm text-brand-dark hover:text-brand-pink transition-colors">care@saundaryashringar.com, saundaryashringar02@gmail.com</a>
+              <a href="mailto:carewellecom@gmail.com,carewellmart.business@gmail.com" className="text-sm text-brand-dark hover:text-brand-pink transition-colors">carewellecom@gmail.com, carewellmart.business@gmail.com</a>
             </div>
             <div>
               <p className="text-[13px] font-bold text-brand-pink mb-1">WhatsApp</p>
-              <a href="https://api.whatsapp.com/send?phone=919896472169" target="_blank" rel="noreferrer" className="text-sm text-brand-dark hover:text-brand-pink transition-colors">+91-9896472169</a>
+              <a href="https://api.whatsapp.com/send?phone=919848488580" target="_blank" rel="noreferrer" className="text-sm text-brand-dark hover:text-brand-pink transition-colors">+91-9848488580</a>
             </div>
             <div>
               <p className="text-[13px] font-bold text-brand-pink mb-1">Address</p>
-              <p className="text-sm text-brand-dark">Lajpat Nagar, Near Radha Swamibhawan, Fatehabad, Haryana</p>
+              <p className="text-sm text-brand-dark">Plot No. 34, 4-291, Road No. 13, P.S. Rao Nagar, Near Sai Baba Temple, Dammaiguda, Medchal-Malkajgiri District, Hyderabad, Telangana – 500083, India</p>
             </div>
           </div>
         </section>
