@@ -31,10 +31,23 @@ const userSchema = new mongoose.Schema({
     },
     otp: String,
     otpExpires: Date,
+    // Saved delivery address. Same fields as the checkout form, which pre-fills from them.
     address: {
         type: String,
         trim: true
     },
+    landmark: { type: String, trim: true },
+    pincode: {
+        type: String,
+        trim: true,
+        validate: {
+            validator: (v) => !v || /^\d{6}$/.test(v),
+            message: 'Pincode must be 6 digits'
+        }
+    },
+    city: { type: String, trim: true },
+    district: { type: String, trim: true },
+    state: { type: String, trim: true },
     wishlist: [
         {
             type: mongoose.Schema.Types.ObjectId,

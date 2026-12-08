@@ -7,6 +7,12 @@ import {
 } from 'react-icons/fi';
 import api from '../../utils/api';
 import { Sheet, Spinner, formatINR } from './app/ui';
+import { lookupPincode, isPincodeServiceable } from '../../utils/pincodeLookup';
+
+const ADDRESS_KEYS = ['address', 'landmark', 'pincode', 'city', 'district', 'state'];
+
+const formatAddress = (u) =>
+  [u?.address, u?.landmark, u?.city, u?.district, u?.state].filter(Boolean).join(', ') + (u?.pincode ? ` ${u.pincode}` : '');
 
 const Row = ({ icon: Icon, label, value, to, onClick, right }) => {
   const inner = (
@@ -50,6 +56,9 @@ const Profile = () => {
   const [isPoliciesOpen, setIsPoliciesOpen] = useState(false);
   const [totalOrders, setTotalOrders] = useState(0);
   const [saveError, setSaveError] = useState('');
+  const [addressErrors, setAddressErrors] = useState({});
+  // { kind: 'loading' | 'ok' | 'warn', text } shown under the pincode field
+  const [pincodeStatus, setPincodeStatus] = useState(null);
   const [largerText, setLargerText] = useState(() => {
     try { return localStorage.getItem('cwm_larger_text') === '1'; } catch (e) { return false; }
   });
@@ -58,6 +67,11 @@ const Profile = () => {
     email: user?.email || '',
     phone: user?.phone || '',
     address: user?.address || '',
+    landmark: user?.landmark || '',
+    pincode: user?.pincode || '',
+    city: user?.city || '',
+    district: user?.district || '',
+    state: user?.state || '',
     bankDetails: {
       accountName: user?.bankDetails?.accountName || '',
       bankName: user?.bankDetails?.bankName || '',
@@ -74,6 +88,11 @@ const Profile = () => {
         email: user.email || '',
         phone: user.phone || '',
         address: user.address || '',
+        landmark: user.landmark || '',
+        pincode: user.pincode || '',
+        city: user.city || '',
+        district: user.district || '',
+        state: user.state || '',
         bankDetails: {
           accountName: user.bankDetails?.accountName || '',
           bankName: user.bankDetails?.bankName || '',
@@ -110,8 +129,51 @@ const Profile = () => {
     navigate('/');
   };
 
+  const setAddressField = (key, value) => {
+    setEditForm((prev) => ({ ...prev, [key]: value }));
+    setAddressErrors((prev) => ({ ...prev, [key]: '' }));
+  };
+
+  // Same as checkout: once a full 6-digit pincode is typed, fill city, district and state.
+  const handlePincodeChange = async (raw) => {
+    const pin = raw.replace(/\D/g, '').slice(0, 6);
+    setAddressField('pincode', pin);
+    if (pin.length !== 6) { setPincodeStatus(null); return; }
+
+    setPincodeStatus({ kind: 'loading', text: 'Finding your area…' });
+    try {
+      const [place, serviceable] = await Promise.all([lookupPincode(pin), isPincodeServiceable(pin)]);
+      if (!place) {
+        setPincodeStatus({ kind: 'warn', text: 'We could not find this pincode. Please check it.' });
+        return;
+      }
+      setEditForm((prev) => (prev.pincode === pin ? { ...prev, ...place } : prev));
+      setAddressErrors((prev) => ({ ...prev, city: '', district: '', state: '' }));
+      const where = [place.district, place.state].filter(Boolean).join(', ');
+      setPincodeStatus(serviceable === false
+        ? { kind: 'warn', text: `${where}. We don't deliver to this pincode yet.` }
+        : { kind: 'ok', text: `Detected: ${where}` });
+    } catch {
+      setPincodeStatus({ kind: 'warn', text: "Couldn't find your area right now. Please type it in." });
+    }
+  };
+
+  const validateAddress = () => {
+    const f = editForm;
+    // Clearing every field is allowed: it removes the saved address.
+    if (ADDRESS_KEYS.every((k) => !String(f[k] || '').trim())) return true;
+    const errs = {};
+    if (!f.address.trim()) errs.address = 'Enter your house no., building and street.';
+    if (!/^\d{6}$/.test(f.pincode)) errs.pincode = 'Enter a 6-digit pincode.';
+    if (!f.city.trim()) errs.city = 'Enter your city or town.';
+    if (!f.state.trim()) errs.state = 'Enter your state.';
+    setAddressErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
   const handleSave = async (section) => {
     setSaveError('');
+    if (section === 'address' && !validateAddress()) return;
     if (section === 'profile') {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!editForm.email || !emailRegex.test(editForm.email)) {
@@ -133,6 +195,7 @@ const Profile = () => {
 
   const closeSheets = () => {
     setIsEditingProfile(false); setIsEditingAddress(false); setIsEditingBank(false); setSaveError('');
+    setAddressErrors({}); setPincodeStatus(null);
   };
 
   const initials = (user.name || 'U').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
@@ -210,7 +273,7 @@ const Profile = () => {
             <div className="section-gap sm:hidden" />
             <section className="lg:border lg:border-line lg:rounded-2xl lg:overflow-hidden" aria-label="Account settings">
               <h2 className="px-4 lg:px-5 pt-5 pb-1 text-sm font-bold text-ink-muted">Account settings</h2>
-              <Row icon={FiMapPin} label="Saved address" value={user.address || 'Add a delivery address'} onClick={() => setIsEditingAddress(true)} />
+              <Row icon={FiMapPin} label="Saved address" value={formatAddress(user).trim() || 'Add a delivery address'} onClick={() => setIsEditingAddress(true)} />
               <Row icon={FiCreditCard} label="Refund account" value={bankSummary} onClick={() => setIsEditingBank(true)} />
               <Row icon={FiTruck} label="Track an order" to="/track-order" />
               <Row
@@ -272,17 +335,63 @@ const Profile = () => {
         title="Saved address"
         footer={<button type="button" onClick={() => handleSave('address')} className="btn-primary btn-md w-full">Save address</button>}
       >
-        <label htmlFor="pf-address" className="field-label">Full address with pincode</label>
-        <textarea
-          id="pf-address"
-          rows={4}
-          value={editForm.address}
-          onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
-          className="field h-auto py-3 resize-none"
-          placeholder="House no., street, area, city, pincode"
-        />
-        <p className="mt-2 text-sm text-ink-muted">We'll use this to fill in checkout for you.</p>
-        {saveError && <p className="field-error" role="alert">{saveError}</p>}
+        <p className="text-sm text-ink-muted mb-4">Enter your pincode first and we'll fill in the city and state. Checkout uses this address.</p>
+        <div className="space-y-4">
+          <div>
+            <label htmlFor="pf-pincode" className="field-label">Pincode</label>
+            <input
+              id="pf-pincode"
+              type="text"
+              inputMode="numeric"
+              autoComplete="postal-code"
+              value={editForm.pincode}
+              onChange={(e) => handlePincodeChange(e.target.value)}
+              className={`field ${addressErrors.pincode ? 'border-danger' : ''}`}
+              placeholder="6-digit pincode"
+            />
+            {addressErrors.pincode && <p className="field-error">{addressErrors.pincode}</p>}
+            {!addressErrors.pincode && pincodeStatus && (
+              <p className={`mt-1.5 text-[13px] font-medium ${pincodeStatus.kind === 'ok' ? 'text-ok' : pincodeStatus.kind === 'warn' ? 'text-warn' : 'text-ink-muted'}`} role="status">
+                {pincodeStatus.text}
+              </p>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              ['city', 'City / town', 'address-level2'],
+              ['district', 'District', undefined],
+            ].map(([key, label, ac]) => (
+              <div key={key}>
+                <label htmlFor={`pf-${key}`} className="field-label">{label}</label>
+                <input id={`pf-${key}`} type="text" autoComplete={ac} value={editForm[key]} onChange={(e) => setAddressField(key, e.target.value)} className={`field ${addressErrors[key] ? 'border-danger' : ''}`} />
+                {addressErrors[key] && <p className="field-error">{addressErrors[key]}</p>}
+              </div>
+            ))}
+          </div>
+          <div>
+            <label htmlFor="pf-state" className="field-label">State</label>
+            <input id="pf-state" type="text" autoComplete="address-level1" value={editForm.state} onChange={(e) => setAddressField('state', e.target.value)} className={`field ${addressErrors.state ? 'border-danger' : ''}`} />
+            {addressErrors.state && <p className="field-error">{addressErrors.state}</p>}
+          </div>
+          <div>
+            <label htmlFor="pf-address" className="field-label">House no., building, street, area</label>
+            <textarea
+              id="pf-address"
+              rows={3}
+              autoComplete="street-address"
+              value={editForm.address}
+              onChange={(e) => setAddressField('address', e.target.value)}
+              className={`field h-auto py-3 resize-none ${addressErrors.address ? 'border-danger' : ''}`}
+              placeholder="e.g. Flat 12, Sai Residency, MG Road"
+            />
+            {addressErrors.address && <p className="field-error">{addressErrors.address}</p>}
+          </div>
+          <div>
+            <label htmlFor="pf-landmark" className="field-label">Landmark <span className="font-normal text-ink-faint">(optional)</span></label>
+            <input id="pf-landmark" type="text" value={editForm.landmark} onChange={(e) => setAddressField('landmark', e.target.value)} className="field" placeholder="Helps the delivery partner find you" />
+          </div>
+          {saveError && <p className="field-error" role="alert">{saveError}</p>}
+        </div>
       </Sheet>
 
       {/* Bank */}

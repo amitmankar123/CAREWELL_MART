@@ -50,8 +50,17 @@ router.delete('/:id', protect, restrictTo('admin', 'super-admin'), async (req, r
 
 router.patch('/update-me', protect, async (req, res, next) => {
     try {
-        const { name, email, phone, address } = req.body;
-        const user = await User.findByIdAndUpdate(req.user._id, { name, email, phone, address }, { new: true, runValidators: true });
+        // Only fields the client actually sent are updated, so one sheet can't wipe another's data.
+        const allowed = ['name', 'email', 'phone', 'address', 'landmark', 'pincode', 'city', 'district', 'state'];
+        const updates = {};
+        for (const key of allowed) {
+            if (req.body[key] !== undefined) updates[key] = req.body[key];
+        }
+        if (req.body.bankDetails && typeof req.body.bankDetails === 'object') {
+            const { accountName, bankName, accountNumber, ifscCode } = req.body.bankDetails;
+            updates.bankDetails = { accountName, bankName, accountNumber, ifscCode };
+        }
+        const user = await User.findByIdAndUpdate(req.user._id, updates, { new: true, runValidators: true });
         res.status(200).json({ status: 'success', data: { user } });
     } catch (err) {
         next(err);
