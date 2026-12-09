@@ -124,6 +124,18 @@ const productSchema = new mongoose.Schema({
         enum: ['Acne', 'Pigmentation', 'Anti-Aging', 'Glow', 'All'],
         default: 'All'
     },
+    // Days after delivery the customer may return this product.
+    // Empty (null) or 0 means the product cannot be returned.
+    returnWindowDays: {
+        type: Number,
+        default: null,
+        min: [0, 'Return window cannot be negative'],
+        max: [365, 'Return window cannot be more than 365 days'],
+        validate: {
+            validator: (v) => v === null || v === undefined || Number.isInteger(v),
+            message: 'Return window must be a whole number of days'
+        }
+    },
     sizes: [String],
     // Optional price per size. A size listed in `sizes` with no entry here
     // sells at the product's main `price`.

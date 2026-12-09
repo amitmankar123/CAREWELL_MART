@@ -74,7 +74,8 @@ const buildOrderPricing = async ({ items, couponCode, paymentMethod, claimedTota
             price,
             quantity,
             image: product.image,
-            size
+            size,
+            returnWindowDays: product.returnWindowDays > 0 ? product.returnWindowDays : null
         };
     });
 

@@ -27,7 +27,10 @@ const orderSchema = new mongoose.Schema({
                 min: 1
             },
             image: String,
-            size: String
+            size: String,
+            // Copied from the product when the order is placed, so a later change to
+            // the product does not change what this order allows. null = not returnable.
+            returnWindowDays: Number
         }
     ],
     subTotal: Number,
@@ -56,7 +59,7 @@ const orderSchema = new mongoose.Schema({
     },
     paymentStatus: {
         type: String,
-        enum: ['Pending', 'Completed', 'Failed'],
+        enum: ['Pending', 'Completed', 'Failed', 'Refunded'],
         default: 'Pending'
     },
     paymentMethod: {

@@ -8,7 +8,7 @@ import { PageHeader, ProductImage } from './app/ui';
 const promises = [
   { icon: FiShield, title: 'Genuine products', body: 'Sourced from brands and authorised distributors, never grey-market stock.' },
   { icon: FiTruck, title: 'Delivered to your door', body: 'Bulky items like wheelchairs and walkers arrive ready to use.' },
-  { icon: FiRefreshCw, title: 'Easy replacements', body: 'If something arrives damaged or doesn’t fit, we replace it.' },
+  { icon: FiRefreshCw, title: 'Easy returns', body: 'If something arrives damaged or isn’t right, return it for a refund.' },
   { icon: FiHeadphones, title: 'People who can help', body: 'Not sure which walker or monitor to pick? Ask us before you buy.' },
 ];
 

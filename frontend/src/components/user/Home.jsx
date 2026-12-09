@@ -10,6 +10,7 @@ import { TbTruckDelivery, TbRosetteDiscountCheck, TbPackageImport, TbShieldLock 
 import { useShop } from '../../context/ShopContext';
 import { categoryLink } from '../../utils/categories';
 import { sectionsFor } from '../../utils/offerSections';
+import { SLOT_TOP, SLOT_BOTTOM, sectionSlot, sectionIdOf, slotOf } from '../../utils/bannerSlots';
 import ProductCard from './ProductCard';
 import SearchField from './app/SearchField';
 import BrandMark from './app/BrandMark';
@@ -155,16 +156,16 @@ const TRUST = [
 
 const TrustCard = () => (
   <section className={`${wrap} pt-3 lg:pt-6`} aria-label="Why shop with us">
-    <ul className="grid grid-cols-4 rounded-2xl bg-white border border-[#E3EAF3] shadow-[0_4px_14px_-6px_rgba(15,27,45,0.14)] py-3 lg:py-5">
+    <ul className="grid grid-cols-4 rounded-2xl bg-white border border-[#E3EAF3] shadow-[0_4px_14px_-6px_rgba(15,27,45,0.14)] py-2 lg:py-5">
       {TRUST.map(({ icon, label }, i) => {
         const Icon = icon;
         return (
         <li
           key={label.join(' ')}
-          className={`flex flex-col items-center text-center gap-1.5 px-1 ${i > 0 ? 'border-l border-[#D9E2EC]' : ''}`}
+          className={`flex flex-col items-center text-center gap-1 lg:gap-1.5 px-1 ${i > 0 ? 'border-l border-[#D9E2EC]' : ''}`}
         >
-          <Icon className="text-[#1450B4] w-[30px] h-[30px] lg:w-9 lg:h-9" strokeWidth={1.6} />
-          <span className="text-[12.5px] lg:text-[15px] font-medium leading-[1.2] text-ink">
+          <Icon className="text-[#1450B4] w-6 h-6 lg:w-9 lg:h-9" strokeWidth={1.6} />
+          <span className="text-[11.5px] lg:text-[15px] font-medium leading-[1.15] text-ink">
             {label[0]}
             <br className="lg:hidden" />
             <span className="hidden lg:inline"> </span>
@@ -314,6 +315,48 @@ const OfferSectionRow = ({ section }) => (
   </section>
 );
 
+/* ---------------- All products ---------------- */
+
+const ALL_PRODUCTS_LIMIT = 12;
+
+// The newest products from the whole catalogue, so items the admin hasn't
+// put in an offer section still reach the home page. Products already shown
+// in a section above go last, to keep repeats down.
+const AllProducts = ({ products, shownIds, total }) => {
+  const items = useMemo(() => {
+    const newest = [...products].sort((a, b) => (b._id > a._id ? 1 : -1));
+    const fresh = newest.filter((p) => !shownIds.has(p._id));
+    const repeats = newest.filter((p) => shownIds.has(p._id));
+    return [...fresh, ...repeats].slice(0, ALL_PRODUCTS_LIMIT);
+  }, [products, shownIds]);
+
+  if (!items.length) return null;
+
+  return (
+    <section className={`${wrap} pt-8 lg:pt-12`} aria-label="All products">
+      <SectionTitle
+        title="All Products"
+        action={(
+          <Link to="/shop?sort=New%20Arrivals" className="inline-flex items-center gap-0.5 text-[15px] font-bold text-[#1450B4] hover:underline">
+            View All ({total}) <FiChevronRight size={18} />
+          </Link>
+        )}
+      />
+      <div className="mt-3 lg:mt-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 lg:gap-5">
+        {items.map((p) => <ProductCard key={p._id} product={p} />)}
+      </div>
+      {total > items.length && (
+        <Link
+          to="/shop?sort=New%20Arrivals"
+          className="mt-5 lg:mt-8 flex items-center justify-center gap-1 h-12 rounded-2xl border-2 border-primary text-[15px] font-bold text-primary hover:bg-primary-soft transition-colors lg:max-w-sm lg:mx-auto"
+        >
+          View all {total} products <FiChevronRight size={18} />
+        </Link>
+      )}
+    </section>
+  );
+};
+
 /* ---------------- Skeleton ---------------- */
 
 const RailSkeleton = () => (
@@ -337,16 +380,39 @@ const Home = () => {
     () => banners.filter((b) => b.type === 'Main Slider' && isLiveImage(b)).slice(0, 8),
     [banners]
   );
-  const promoBanners = useMemo(
-    () => banners.filter((b) => b.type === 'Mid-Section' && isLiveImage(b)).slice(0, 6),
-    [banners]
-  );
-
   const visible = useMemo(() => products.filter((p) => p.image), [products]);
 
   const homeSections = useMemo(() => sectionsFor(offerSections, 'home', visible), [offerSections, visible]);
+  const shownIds = useMemo(
+    () => new Set(homeSections.flatMap((s) => s.items.map((p) => p._id))),
+    [homeSections]
+  );
 
   const storeEmpty = !loading && visible.length === 0;
+  const stillLoading = loading && visible.length === 0;
+
+  // Promo strip banners grouped by where the admin placed them. A banner
+  // whose section isn't on the page (hidden, expired, deleted or empty) moves
+  // up to the default spot below Shop by Category rather than vanishing.
+  const promoBySlot = useMemo(() => {
+    const onPage = new Set(homeSections.map((s) => String(s._id)));
+    const groups = new Map();
+    banners
+      .filter((b) => b.type === 'Mid-Section' && isLiveImage(b))
+      .forEach((b) => {
+        let slot = slotOf(b);
+        if (slot !== SLOT_TOP) {
+          if (stillLoading) return; // place it once the sections are known
+          const sectionId = sectionIdOf(slot);
+          const fits = storeEmpty ? false : sectionId ? onPage.has(sectionId) : slot === SLOT_BOTTOM;
+          if (!fits) slot = SLOT_TOP;
+        }
+        if (!groups.has(slot)) groups.set(slot, []);
+        groups.get(slot).push(b);
+      });
+    return groups;
+  }, [banners, homeSections, stillLoading, storeEmpty]);
+  const promoAt = (slot) => (promoBySlot.get(slot) || []).slice(0, 6);
 
   return (
     <div className="bg-white">
@@ -354,9 +420,9 @@ const Home = () => {
       <HeroBanners banners={heroBanners} loading={loading} />
       <TrustCard />
       <ShopByCategory categories={categories} />
-      <PromoBanners banners={promoBanners} />
+      <PromoBanners banners={promoAt(SLOT_TOP)} />
 
-      {loading && visible.length === 0 ? (
+      {stillLoading ? (
         <RailSkeleton />
       ) : storeEmpty ? (
         <EmptyState
@@ -366,7 +432,14 @@ const Home = () => {
         />
       ) : (
         <>
-          {homeSections.map((s) => <OfferSectionRow key={s._id} section={s} />)}
+          {homeSections.map((s) => (
+            <React.Fragment key={s._id}>
+              <OfferSectionRow section={s} />
+              <PromoBanners banners={promoAt(sectionSlot(s._id))} />
+            </React.Fragment>
+          ))}
+          <AllProducts products={visible} shownIds={shownIds} total={products.length} />
+          <PromoBanners banners={promoAt(SLOT_BOTTOM)} />
         </>
       )}
 

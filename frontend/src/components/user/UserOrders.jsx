@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { FiPackage, FiTruck, FiBox, FiX, FiUploadCloud, FiCreditCard, FiDownload, FiChevronRight, FiSearch, FiRefreshCw } from 'react-icons/fi';
+import { FiPackage, FiTruck, FiX, FiUploadCloud, FiCreditCard, FiDownload, FiChevronRight, FiSearch, FiRefreshCw } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 import { useShop } from '../../context/ShopContext';
 import api from '../../utils/api';
@@ -10,7 +10,8 @@ const RMAModal = ({ order, onClose, isBankOnly = false }) => {
 
     const { user } = useShop();
     const [reason, setReason] = useState('');
-    const [action, setAction] = useState('Refund'); // Default
+    // Replacement is switched off for now: every request is a return with refund.
+    const action = 'Refund';
     const [images, setImages] = useState([]);
     const [isUploading, setIsUploading] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -91,7 +92,7 @@ const RMAModal = ({ order, onClose, isBankOnly = false }) => {
         <Sheet
             open
             onClose={onClose}
-            title={isBankOnly ? 'Refund account details' : 'Return or replace'}
+            title={isBankOnly ? 'Refund account details' : 'Return for refund'}
             footer={
                 <div className="flex gap-3">
                     <button type="button" onClick={onClose} className="btn-ghost btn-md flex-1">Cancel</button>
@@ -110,22 +111,9 @@ const RMAModal = ({ order, onClose, isBankOnly = false }) => {
                 </div>
             ) : (
                 <>
-                    <p className="mt-4 field-label">What would you like?</p>
-                    <div className="grid grid-cols-2 gap-3">
-                        {[
-                            { id: 'Refund', label: 'Return & refund', icon: FiTruck },
-                            { id: 'Replace', label: 'Replacement', icon: FiBox },
-                        ].map(({ id, label, icon: Icon }) => (
-                            <button
-                                key={id}
-                                type="button"
-                                onClick={() => setAction(id)}
-                                aria-pressed={action === id}
-                                className={`flex flex-col items-center gap-2 rounded-2xl border-2 py-4 text-[15px] font-bold transition-colors ${action === id ? 'border-primary bg-primary-soft text-primary-dark' : 'border-line text-ink-soft hover:border-line-strong'}`}
-                            >
-                                <Icon size={20} /> {label}
-                            </button>
-                        ))}
+                    <div className="mt-4 flex gap-3 rounded-2xl bg-primary-soft p-4">
+                        <FiTruck className="text-primary shrink-0 mt-0.5" size={20} />
+                        <p className="text-[15px] text-ink-soft">Send the product back and we'll refund the amount to your bank account once it is approved.</p>
                     </div>
 
                     <label htmlFor="rma-reason" className="mt-5 field-label">What's the problem?</label>
@@ -300,7 +288,16 @@ const UserOrders = () => {
                             const info = statusInfo(order);
                             const first = order.items?.[0];
                             const more = (order.items?.length || 0) - 1;
-                            const canRequestReturn = order.status === 'Delivered' && (!order.returnStatus || order.returnStatus === 'Not Requested');
+                            // The server decides: delivered, no earlier request, and inside the product's return window.
+                            const elig = order.returnEligibility;
+                            const noRmaYet = !order.returnStatus || order.returnStatus === 'Not Requested';
+                            const canRequestReturn = order.status === 'Delivered' && noRmaYet && !!elig?.eligible;
+                            const fmtDay = (v) => new Date(v).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+                            const returnNote = order.status !== 'Delivered' || !noRmaYet || !elig ? null
+                                : elig.eligible ? `Return available till ${fmtDay(elig.deadline)}`
+                                : !elig.windowDays ? 'Returns not available'
+                                : elig.deadline ? `Return window closed on ${fmtDay(elig.deadline)}`
+                                : 'Returns not available';
                             const needsBank = order.returnStatus === 'Return Approved' && !order.refundAccountDetails;
                             const hasRma = order.returnStatus && order.returnStatus !== 'Not Requested';
                             return (
@@ -346,8 +343,11 @@ const UserOrders = () => {
                                         </button>
                                         {canRequestReturn && (
                                             <button type="button" onClick={() => { setSelectedOrder(order); setShowRmaModal(true); }} className="btn-ghost btn-sm">
-                                                <FiRefreshCw size={15} /> Return or replace
+                                                <FiRefreshCw size={15} /> Return item
                                             </button>
+                                        )}
+                                        {returnNote && (
+                                            <span className={`text-sm ${canRequestReturn ? 'text-ink-muted' : 'text-ink-faint'}`}>{returnNote}</span>
                                         )}
                                         {hasRma && (
                                             <span className={`inline-flex items-center h-9 px-3 rounded-xl text-sm font-bold ${['Returned', 'Replaced'].includes(order.returnStatus) ? 'bg-ok-soft text-ok' : order.returnStatus?.includes('Rejected') ? 'bg-danger-soft text-danger' : 'bg-warn-soft text-warn'}`}>

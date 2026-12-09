@@ -13,7 +13,10 @@ import ProductCard from './ProductCard';
 import { ProductImage, RatingPill, QtyStepper, Sheet, Spinner, EmptyState, formatINR, estimateDelivery, InlineToast } from './app/ui';
 import { deliveryLabel } from './app/delivery';
 
-const policyCopy = (settings) => ({
+// Days the admin set for this product; empty or 0 means it cannot be returned.
+const returnDaysOf = (product) => (product?.returnWindowDays > 0 ? product.returnWindowDays : 0);
+
+const policyCopy = (settings, returnDays = 0) => ({
   'Genuine': {
     title: 'Genuine products',
     icon: <FiShield />,
@@ -25,9 +28,11 @@ const policyCopy = (settings) => ({
     desc: `Delivery is free on this product. Most orders arrive within ${(settings?.estDeliveryDays || '3-5 business days').toLowerCase()}, and you can follow every step from My orders.`
   },
   '7 Days Return': {
-    title: '7-day replacement',
+    title: returnDays ? `${returnDays}-day return` : 'No returns',
     icon: <FiRefreshCw />,
-    desc: 'If the product arrives damaged, faulty or different from what you ordered, request a replacement or refund from My orders within 7 days of delivery.'
+    desc: returnDays
+      ? `If the product arrives damaged, faulty or different from what you ordered, return it for a refund from My orders within ${returnDays} ${returnDays === 1 ? 'day' : 'days'} of delivery.`
+      : 'This product cannot be returned once it is delivered. Please check the details before you order.'
   },
   'Cash on delivery': {
     title: 'Cash on delivery',
@@ -36,10 +41,10 @@ const policyCopy = (settings) => ({
   }
 });
 
-const PolicySheet = ({ open, onClose, initialTab = 'Genuine', settings }) => {
+const PolicySheet = ({ open, onClose, initialTab = 'Genuine', settings, returnDays = 0 }) => {
   const [activeTab, setActiveTab] = useState(initialTab);
   useEffect(() => setActiveTab(initialTab), [initialTab, open]);
-  const policies = policyCopy(settings);
+  const policies = policyCopy(settings, returnDays);
   const p = policies[activeTab] || policies.Genuine;
   return (
     <Sheet open={open} onClose={onClose} title="Shop with confidence" footer={<button type="button" onClick={onClose} className="btn-primary btn-md w-full">Got it</button>}>
@@ -300,7 +305,7 @@ const ProductDetail = () => {
 
   return (
     <div className="bg-white pb-actionbar lg:pb-12">
-      <PolicySheet open={isPolicyModalOpen} onClose={() => setIsPolicyModalOpen(false)} initialTab={selectedPolicyTab} settings={settings} />
+      <PolicySheet open={isPolicyModalOpen} onClose={() => setIsPolicyModalOpen(false)} initialTab={selectedPolicyTab} settings={settings} returnDays={returnDaysOf(product)} />
       <InlineToast message={toast?.msg} tone={toast?.tone} onClose={() => setToast(null)} />
 
       {/* Desktop breadcrumb */}
@@ -422,22 +427,22 @@ const ProductDetail = () => {
           {validSizes.length > 0 && (
             <>
               <div className="section-gap mt-5" />
-              <div id="size-picker" className="app-container lg:px-0 py-5">
-                <h2 className="text-[17px] font-bold text-ink">
+              <div id="size-picker" className="app-container lg:px-0 py-4">
+                <h2 className="text-[15px] font-bold text-ink">
                   Size: <span className="font-medium text-ink-soft">{selectedSize || 'Choose one'}</span>
                 </h2>
-                <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div className="mt-2.5 grid grid-cols-6 gap-1.5 lg:gap-2 lg:max-w-[480px]">
                   {validSizes.map((size) => (
                     <button
                       key={size}
                       type="button"
                       onClick={() => { setSelectedSize(size); setSizeError(''); }}
                       aria-pressed={selectedSize === size}
-                      className={`min-h-[56px] rounded-2xl border-2 px-4 py-2 text-left text-[15px] font-bold transition-colors ${selectedSize === size ? 'border-primary bg-primary-soft text-primary-dark' : 'border-line-strong text-ink hover:border-ink-faint'}`}
+                      className={`min-w-0 min-h-[38px] rounded-lg border-[1.5px] px-1 py-1 flex flex-col items-center justify-center text-center text-[13px] font-bold leading-tight break-words transition-colors ${selectedSize === size ? 'border-primary bg-primary-soft text-primary-dark' : 'border-line-strong text-ink hover:border-ink-faint'}`}
                     >
-                      <span className="block">{size}</span>
+                      <span className="block max-w-full">{size}</span>
                       {priceRange.varies && (
-                        <span className="block text-sm font-medium text-ink-muted tabular">{formatINR(sizePriceFor(product, size))}</span>
+                        <span className="block max-w-full text-[10px] font-medium text-ink-muted tabular truncate">{formatINR(sizePriceFor(product, size))}</span>
                       )}
                     </button>
                   ))}
@@ -467,7 +472,7 @@ const ProductDetail = () => {
 
             <div className="mt-5 grid grid-cols-3 gap-2">
               {[
-                { icon: FiRefreshCw, label: '7-day replacement', tab: '7 Days Return' },
+                { icon: FiRefreshCw, label: returnDaysOf(product) ? `${returnDaysOf(product)}-day return` : 'Returns not available', tab: '7 Days Return' },
                 ...(settings?.isCodEnabled !== false ? [{ icon: FiCreditCard, label: 'Cash on delivery', tab: 'Cash on delivery' }] : []),
                 { icon: FiShield, label: 'Genuine product', tab: 'Genuine' },
               ].map(({ icon: Icon, label: text, tab }) => (

@@ -51,6 +51,9 @@ const AdminReturns = () => {
         )
     );
 
+    // Replacement is switched off for customers; the tab stays only while older replacement requests exist.
+    const hasReplacements = orders.some(o => o.returnAction === 'Replace');
+
     const BankDetailsModal = ({ order, onMarkRefunded, onClose }) => {
         if (!order) return null;
         
@@ -161,13 +164,13 @@ const AdminReturns = () => {
                 >
                     Return & Refund
                 </button>
-                <button
+                {hasReplacements && <button
                     onClick={() => setActiveTab('Replacements')}
                     className={`flex-1 md:flex-none px-8 py-3 text-[10px] font-black uppercase tracking-widest transition-colors ${activeTab === 'Replacements' ? 'text-white bg-brand-gold shadow-md' : 'text-gray-400 hover:text-brand-gold hover:bg-brand-gold/5'
                         }`}
                 >
                     Replacements
-                </button>
+                </button>}
             </div>
 
             {loading ? (

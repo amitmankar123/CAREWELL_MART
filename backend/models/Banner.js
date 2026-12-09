@@ -39,6 +39,15 @@ const bannerSchema = new mongoose.Schema({
     },
     price: String,
     link: String,
+    // Where a home promo strip ("Mid-Section") banner sits on the home page:
+    // 'after-categories' (below Shop by Category), 'after-section:<offerSectionId>'
+    // (below that offer section) or 'after-all-products' (bottom of the page).
+    homeSlot: {
+        type: String,
+        trim: true,
+        maxlength: 80,
+        default: 'after-categories'
+    },
     // Position within its placement (type); lower shows first.
     sortOrder: {
         type: Number,

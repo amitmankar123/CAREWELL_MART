@@ -98,7 +98,7 @@ const AdminLayout = () => {
     { title: 'Service Locations', path: '/admin/locations', icon: <FiMapPin /> },
     { title: 'Finance', path: '/admin/finance', icon: <FiDollarSign /> },
     { title: 'Customers', path: '/admin/customers', icon: <FiUsers /> },
-    { title: 'Returns & Replace', path: '/admin/returns', icon: <FiRotateCcw /> },
+    { title: 'Returns', path: '/admin/returns', icon: <FiRotateCcw /> },
     {
       title: 'Marketing Tools',
       icon: <FiTarget />,

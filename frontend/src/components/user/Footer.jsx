@@ -35,7 +35,7 @@ const Footer = () => {
     {
       title: 'Policies',
       links: [
-        { to: '/return-policy', label: 'Returns & replacements' },
+        { to: '/return-policy', label: 'Returns & refunds' },
         { to: '/shipping-policy', label: 'Shipping' },
         { to: '/cancellation-policy', label: 'Cancellations' },
         { to: '/privacy-policy', label: 'Privacy' },

@@ -19,7 +19,7 @@ const ReturnPolicy = () => {
         <section className={sectionStyle}>
           <p className="text-ink text-[17px] leading-relaxed rounded-2xl bg-primary-soft px-5 py-4">
             At Carewellmart Private Limited, customer satisfaction is our priority. This Return
-            & Refund Policy outlines the terms and conditions governing returns, exchanges,
+            & Refund Policy outlines the terms and conditions governing returns,
             cancellations, and refunds for purchases made through the Carewellmart website and app.
           </p>
           <p className={paragraphStyle}>
@@ -64,12 +64,13 @@ const ReturnPolicy = () => {
           </div>
           <p className={paragraphStyle}>Returns are accepted subject to the following conditions:</p>
           <ul className={bulletListStyle}>
-            <li className="font-semibold text-brand-pink">Return request must be initiated within 3–7 working days of delivery (including the delivery date).</li>
+            <li className="font-semibold text-brand-pink">Each product shows its own return window on its product page. A return request must be made within that many days of delivery.</li>
+            <li>Products marked "Returns not available" cannot be returned. If an order contains such a product, the order cannot be returned.</li>
             <li>The product must be unused, undamaged, and in its original packaging.</li>
             <li>The original invoice must be provided.</li>
           </ul>
           <p className={paragraphStyle}>
-            Once approved, replacement/exchange products are typically delivered within <span className="font-bold">10–15 working days</span>.
+            Replacements and exchanges are not available at the moment. Approved returns are refunded to your bank account.
           </p>
         </section>
 

@@ -7,6 +7,7 @@ import api from '../../utils/api';
 import { uploadToCloudinary } from '../../utils/cloudinary';
 import { categoryLink } from '../../utils/categories';
 import { useShop } from '../../context/ShopContext';
+import { SLOT_TOP, SLOT_BOTTOM, sectionSlot, sectionIdOf, slotOf } from '../../utils/bannerSlots';
 
 /* ------------------------------------------------------------------ */
 /* Placements: where a banner shows on the storefront                  */
@@ -24,7 +25,7 @@ const PLACEMENTS = [
   {
     type: 'Mid-Section',
     name: 'Home promo strip',
-    where: 'Below "Shop by Category". Several banners become a carousel.',
+    where: 'Below "Shop by Category" by default; each banner can be moved below any home offer section or to the bottom of the page. Banners in the same spot become a carousel.',
     size: '2250 × 770 px',
     ratio: 2247 / 770,
     crops: false,
@@ -33,7 +34,22 @@ const PLACEMENTS = [
 const PLACEMENT_TYPES = PLACEMENTS.map((p) => p.type);
 const placementOf = (type) => PLACEMENTS.find((p) => p.type === type);
 
-const EMPTY_FORM = { title: '', image: '', link: '', type: 'Main Slider', status: 'Live', isVideo: false };
+const EMPTY_FORM = { title: '', image: '', link: '', type: 'Main Slider', status: 'Live', isVideo: false, homeSlot: SLOT_TOP };
+
+/** Offer sections that appear on the home page, in their display order. */
+const homeSectionsOf = (sections) => sections.filter((s) => s.placement === 'home' || s.placement === 'both');
+
+/** Plain-words label for where a promo strip banner sits on the home page. */
+const slotLabel = (slot, sections) => {
+  if (slot === SLOT_BOTTOM) return 'Bottom of the page, below "All Products"';
+  const id = sectionIdOf(slot);
+  if (id) {
+    const s = sections.find((x) => String(x._id) === id);
+    if (!s) return 'Below a deleted section (showing below "Shop by Category" instead)';
+    return `Below "${s.title}"${s.isActive ? '' : ' (section is hidden, so it shows below "Shop by Category")'}`;
+  }
+  return 'Below "Shop by Category"';
+};
 
 const isLive = (b) => b.status === 'Live';
 
@@ -129,7 +145,7 @@ const linkOptions = (categories) => [
   ]),
 ];
 
-const BannerEditor = ({ initial, editing, onClose, onSaved }) => {
+const BannerEditor = ({ initial, editing, sections, onClose, onSaved }) => {
   const { categories } = useShop();
   const [form, setForm] = useState(initial);
   const [uploading, setUploading] = useState(false);
@@ -191,6 +207,7 @@ const BannerEditor = ({ initial, editing, onClose, onSaved }) => {
         type: form.type,
         status: form.status,
         isVideo: form.isVideo,
+        homeSlot: form.homeSlot || SLOT_TOP,
         res: dims ? `${dims.w}x${dims.h}` : undefined,
       };
       if (editing) await api.patch(`/banners/${editing._id}`, payload);
@@ -239,6 +256,36 @@ const BannerEditor = ({ initial, editing, onClose, onSaved }) => {
               <p className="mt-2 text-[13px] text-warn">This banner uses the old "{form.type}" slot, which the current storefront doesn't show. Pick a placement above to put it back on the site.</p>
             )}
           </div>
+
+          {form.type === 'Mid-Section' && (() => {
+            const homeSections = homeSectionsOf(sections);
+            const slot = form.homeSlot || SLOT_TOP;
+            const knownSlot = slot === SLOT_TOP || slot === SLOT_BOTTOM
+              || homeSections.some((s) => sectionSlot(s._id) === slot);
+            return (
+              <div>
+                <label className={label} htmlFor="banner-slot">Position on the home page</label>
+                <select
+                  id="banner-slot"
+                  className={input}
+                  value={slot}
+                  onChange={(e) => setForm({ ...form, homeSlot: e.target.value })}
+                >
+                  <option value={SLOT_TOP}>Below "Shop by Category" (default)</option>
+                  {homeSections.map((s) => (
+                    <option key={s._id} value={sectionSlot(s._id)} disabled={!s.isActive}>
+                      Below "{s.title}"{s.isActive ? '' : ' (hidden section, turn it on in Offer Sections to use)'}
+                    </option>
+                  ))}
+                  <option value={SLOT_BOTTOM}>Bottom of the page, below "All Products"</option>
+                  {!knownSlot && <option value={slot}>{slotLabel(slot, sections)}</option>}
+                </select>
+                <p className="mt-1.5 text-[12.5px] text-ink-muted">
+                  Sections are listed in the order they appear on the home page. If the chosen section is hidden, expired or deleted, the banner shows below "Shop by Category" instead.
+                </p>
+              </div>
+            );
+          })()}
 
           <div>
             <span className={label}>Banner image</span>
@@ -350,6 +397,7 @@ const BannerEditor = ({ initial, editing, onClose, onSaved }) => {
 const AdminBanners = () => {
   const { fetchData: refreshStorefront } = useShop();
   const [banners, setBanners] = useState([]);
+  const [sections, setSections] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [editor, setEditor] = useState(null); // { initial, editing }
   const [busyId, setBusyId] = useState(null);
@@ -357,8 +405,12 @@ const AdminBanners = () => {
 
   const load = async () => {
     try {
-      const res = await api.get('/banners/all');
+      const [res, sec] = await Promise.all([
+        api.get('/banners/all'),
+        api.get('/offer-sections/all').catch(() => null),
+      ]);
       setBanners(res.data?.data?.banners || []);
+      if (sec) setSections(sec.data?.data?.sections || []);
     } catch {
       setNotice('Could not load banners. Refresh the page to try again.');
     } finally {
@@ -380,7 +432,7 @@ const AdminBanners = () => {
 
   const openNew = (type) => setEditor({ initial: { ...EMPTY_FORM, type }, editing: null });
   const openEdit = (b) => setEditor({
-    initial: { title: b.title || '', image: b.image || '', link: b.link || '', type: b.type || 'Main Slider', status: b.status || 'Live', isVideo: !!b.isVideo },
+    initial: { title: b.title || '', image: b.image || '', link: b.link || '', type: b.type || 'Main Slider', status: b.status || 'Live', isVideo: !!b.isVideo, homeSlot: slotOf(b) },
     editing: b,
   });
 
@@ -488,6 +540,9 @@ const AdminBanners = () => {
                             <StatusPill status={b.status} />
                             {b.isVideo && <span className="text-[11px] font-bold text-warn">Video: not shown on home</span>}
                           </div>
+                          {p.type === 'Mid-Section' && (
+                            <p className="mt-1 text-[13px] font-semibold text-primary-dark truncate">{slotLabel(slotOf(b), sections)}</p>
+                          )}
                           <p className="mt-1 text-[13px] text-ink-muted truncate">Opens {b.link || '/shop'}</p>
                         </div>
                         <div className="flex items-center gap-0.5 ml-auto">
@@ -552,6 +607,7 @@ const AdminBanners = () => {
         <BannerEditor
           initial={editor.initial}
           editing={editor.editing}
+          sections={sections}
           onClose={() => setEditor(null)}
           onSaved={async () => {
             setEditor(null);

@@ -71,10 +71,13 @@ const AdminFinance = () => {
     setSelectedTxns(prev => prev.includes(id) ? prev.filter(t => t !== id) : [...prev, id]);
   };
 
-  const totalRevenue = data.stats.find(s => s._id === 'Completed')?.total || 0;
+  // A refunded order moves out of 'Completed', so gross adds refunds back and
+  // net is what is still kept. (Subtracting refunds from 'Completed' counted them twice.)
+  const completedRevenue = data.stats.find(s => s._id === 'Completed')?.total || 0;
   const refundedRevenue = data.stats.find(s => s._id === 'Refunded')?.total || 0;
   const pendingRevenue = data.stats.find(s => s._id === 'Pending')?.total || 0;
-  const netLiquidity = Math.max(0, totalRevenue - refundedRevenue);
+  const totalRevenue = completedRevenue + refundedRevenue;
+  const netLiquidity = completedRevenue;
   const totalOrders = data.stats.reduce((acc, s) => acc + s.count, 0);
   const avgOrderValue = totalOrders > 0 ? (totalRevenue / totalOrders).toFixed(0) : 0;
 

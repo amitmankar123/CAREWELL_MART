@@ -93,7 +93,7 @@ const CategoriesPage = () => {
         {/* Category rail */}
         <nav
           aria-label="Category list"
-          className="fixed lg:sticky top-14 lg:top-[96px] bottom-[calc(64px+env(safe-area-inset-bottom))] lg:bottom-auto left-0 w-[96px] sm:w-[112px] lg:w-64 shrink-0 bg-surface lg:bg-white lg:rounded-2xl lg:border lg:border-line overflow-y-auto no-scrollbar lg:max-h-[calc(100vh-120px)] lg:self-start z-20"
+          className="fixed lg:sticky top-14 lg:top-[96px] bottom-[calc(64px+env(safe-area-inset-bottom))] lg:bottom-auto left-0 w-[80px] sm:w-[92px] lg:w-64 shrink-0 bg-primary-soft border-r border-primary-line lg:bg-white lg:rounded-2xl lg:border lg:border-line overflow-y-auto no-scrollbar lg:max-h-[calc(100vh-120px)] lg:self-start z-20"
         >
           <ul className="lg:p-2">
             {categories.map((c) => {
@@ -104,13 +104,13 @@ const CategoriesPage = () => {
                     type="button"
                     onClick={() => select(c.slug)}
                     aria-current={on ? 'true' : undefined}
-                    className={`relative w-full flex flex-col lg:flex-row items-center gap-1.5 lg:gap-3 px-1.5 py-3.5 lg:px-3 lg:py-2.5 lg:rounded-xl text-center lg:text-left transition-colors ${on ? 'bg-white lg:bg-primary-soft' : 'hover:bg-white/60 lg:hover:bg-surface'}`}
+                    className={`relative w-full flex flex-col lg:flex-row items-center gap-1 lg:gap-3 px-1 py-2.5 lg:px-3 lg:py-2.5 lg:rounded-xl text-center lg:text-left transition-colors ${on ? 'bg-white lg:bg-primary-soft' : 'hover:bg-white/50 lg:hover:bg-surface'}`}
                   >
-                    {on && <span className="lg:hidden absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-cta" />}
-                    <span className={`w-14 h-14 lg:w-11 lg:h-11 shrink-0 rounded-full overflow-hidden ${on ? 'bg-primary-soft' : 'bg-white lg:bg-surface'}`}>
+                    {on && <span className="lg:hidden absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-primary" />}
+                    <span className={`w-11 h-11 lg:w-11 lg:h-11 shrink-0 rounded-full overflow-hidden transition ${on ? 'bg-primary-soft ring-2 ring-primary' : 'bg-white ring-1 ring-primary-line lg:bg-surface lg:ring-0'}`}>
                       <ProductImage src={c.image} alt="" imgClassName="object-cover mix-blend-multiply" />
                     </span>
-                    <span className={`text-[12px] sm:text-[13px] lg:text-[15px] leading-tight ${on ? 'font-bold text-primary-dark' : 'font-medium text-ink-soft'}`}>
+                    <span className={`text-[10.5px] sm:text-[11.5px] lg:text-[15px] leading-tight ${on ? 'font-bold text-primary-dark' : 'font-medium text-primary-deep/70'}`}>
                       {c.name}
                     </span>
                   </button>
@@ -121,7 +121,7 @@ const CategoriesPage = () => {
         </nav>
 
         {/* Detail */}
-        <section className="pl-[108px] sm:pl-[128px] pr-4 lg:p-0 pt-4 lg:pt-0 flex-1 min-w-0" aria-live="polite">
+        <section className="pl-[92px] sm:pl-[106px] pr-4 lg:p-0 pt-4 lg:pt-0 flex-1 min-w-0" aria-live="polite">
           <Link
             to={shopLink}
             className="relative flex items-center overflow-hidden rounded-3xl bg-primary-soft min-h-[136px] lg:min-h-[200px] p-5 lg:p-8"
@@ -143,18 +143,18 @@ const CategoriesPage = () => {
           {types.length > 0 && (
             <div className="mt-7">
               <h3 className="text-[17px] lg:text-xl font-extrabold text-ink">Subcategories</h3>
-              <ul className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-5">
+              <ul className="mt-4 grid grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-2.5 gap-y-4 lg:gap-x-3 lg:gap-y-5">
                 {types.map((t) => (
                   <li key={t.code}>
                     <Link
                       to={categoryLink(current, t)}
-                      className="group flex flex-col items-center text-center gap-2"
+                      className="group flex flex-col items-center text-center gap-1.5 lg:gap-2"
                     >
-                      <span className="w-full aspect-square max-w-[120px] rounded-full bg-surface overflow-hidden ring-1 ring-line group-hover:ring-primary transition">
-                        <ProductImage src={t.picture || current.image} alt="" imgClassName="object-contain mix-blend-multiply p-3" />
+                      <span className="w-full aspect-square max-w-[120px] rounded-xl lg:rounded-2xl bg-surface overflow-hidden ring-1 ring-line group-hover:ring-primary transition">
+                        <ProductImage src={t.picture || current.image} alt="" imgClassName="object-contain mix-blend-multiply p-1.5 lg:p-3" />
                       </span>
-                      <span className="text-sm lg:text-[15px] font-semibold text-ink leading-tight">{t.name}</span>
-                      {t.count > 0 && <span className="-mt-1.5 text-xs text-ink-muted">{t.count} item{t.count === 1 ? '' : 's'}</span>}
+                      <span className="text-[12px] sm:text-[13px] lg:text-[15px] font-semibold text-ink leading-tight">{t.name}</span>
+                      {t.count > 0 && <span className="-mt-1 text-[11px] lg:text-xs text-ink-muted">{t.count} item{t.count === 1 ? '' : 's'}</span>}
                     </Link>
                   </li>
                 ))}

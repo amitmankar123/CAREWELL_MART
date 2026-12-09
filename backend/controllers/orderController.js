@@ -40,6 +40,7 @@ const getBackendOrigin = (req) => {
 const notificationService = require('../utils/notificationService');
 const Notification = require('../models/Notification');
 const { buildOrderPricing } = require('../utils/orderPricing');
+const { loadLegacyWindows, getReturnEligibility } = require('../utils/returnWindow');
 const { assertServiceable } = require('../utils/serviceZone');
 
 
@@ -350,6 +351,11 @@ exports.createOrder = async (req, res, next) => {
 exports.getMyOrders = async (req, res, next) => {
     try {
         const orders = await Order.find({ user: req.user._id }).sort('-date').lean();
+        // Tell the app whether each order can still be returned, and until when.
+        const legacyWindows = await loadLegacyWindows(orders);
+        for (const order of orders) {
+            order.returnEligibility = getReturnEligibility(order, legacyWindows);
+        }
         res.status(200).json({ status: 'success', data: { orders } });
     } catch (err) {
         next(err);
@@ -453,16 +459,25 @@ exports.updateOrderStatus = async (req, res, next) => {
 exports.requestReturn = async (req, res, next) => {
     try {
         const { returnReason, returnAction, returnImages, refundAccountDetails } = req.body;
-        if (!['Refund', 'Replace'].includes(returnAction)) return res.status(400).json({ status: 'error', message: 'Invalid Action' });
+        // Replacement is switched off for now: only return-and-refund requests are accepted.
+        if (returnAction === 'Replace') return res.status(400).json({ status: 'error', message: 'Replacement is not available right now. You can return the item for a refund.' });
+        if (returnAction !== 'Refund') return res.status(400).json({ status: 'error', message: 'Invalid Action' });
 
-        const statusMap = returnAction === 'Replace' ? 'Replacement Requested' : 'Return Requested';
+        const existing = await Order.findOne({ _id: req.params.id, user: req.user._id }).lean();
+        if (!existing) return res.status(404).json({ status: 'error', message: 'Order not found.' });
+
+        // One request per order, only for delivered orders, only inside the return window.
+        const legacyWindows = await loadLegacyWindows([existing]);
+        const eligibility = getReturnEligibility(existing, legacyWindows);
+        if (!eligibility.eligible) return res.status(400).json({ status: 'error', message: eligibility.reason });
+
+        // The returnStatus condition makes a second request fail even if two arrive at once.
         const order = await Order.findOneAndUpdate(
-            { _id: req.params.id, user: req.user._id, status: 'Delivered' },
-            { returnReason, returnAction, returnStatus: statusMap, returnImages: returnImages || [], refundAccountDetails },
+            { _id: existing._id, user: req.user._id, status: 'Delivered', returnStatus: { $in: ['Not Requested', null] } },
+            { returnReason, returnAction, returnStatus: 'Return Requested', returnImages: returnImages || [], refundAccountDetails },
             { new: true, runValidators: true }
         );
-
-        if (!order) return res.status(404).json({ status: 'error', message: 'Eligible Delivered Order not found or Unauthorised.' });
+        if (!order) return res.status(400).json({ status: 'error', message: 'A return has already been requested for this order.' });
 
         // NOTIFICATION: Admin - New RMA Request
         notificationService.sendToAdmin({
@@ -475,202 +490,47 @@ exports.requestReturn = async (req, res, next) => {
     } catch (err) { next(err); }
 };
 
-// Admin: Process Return/Replacement Status
-exports.processReturnUpdate = async (req, res, next) => {
-    try {
-        const { returnStatus } = req.body;
-        const order = await Order.findByIdAndUpdate(req.params.id, { returnStatus }, { new: true, runValidators: true });
-        if (!order) return res.status(404).json({ status: 'error', message: 'Order not found.' });
-
-        let title = 'Return Status Update! ✨';
-        let body = `Your return for order ${order.orderId} is now: ${returnStatus}.`;
-
-        if (returnStatus === 'Return Approved') {
-            title = 'Action Required: Refund Details 🏦';
-            body = "Please fill your account details for return/refund process.";
-        } else if (returnStatus === 'Returned') {
-            title = 'Refund Processed! 💰';
-            body = `The refund for your order ${order.orderId} has been successfully processed. Check your bank account soon!`;
-        }
-
-        // Send Push Notification
-        notificationService.sendToUser(order.user, {
-            title,
-            body,
-            data: { type: 'rma_status', id: order._id.toString() }
-        });
-
-        // Save In-App Notification
-        await Notification.create({
-            user: order.user,
-            title,
-            body,
-            type: 'rma_status',
-            data: { orderId: order.orderId, id: order._id.toString(), status: returnStatus }
-        });
-
-        res.status(200).json({ status: 'success', data: { order } });
-    } catch (err) { next(err); }
-};
-
-// Customer: Update Refund Details (After Approval)
-exports.updateRefundDetails = async (req, res, next) => {
-    try {
-        const { refundAccountDetails } = req.body;
-        const order = await Order.findOneAndUpdate(
-            { _id: req.params.id, user: req.user._id, returnStatus: 'Return Approved' },
-            { refundAccountDetails },
-            { new: true, runValidators: true }
-        );
-
-        if (!order) return res.status(404).json({ status: 'error', message: 'Order not found or not in Approved state.' });
-
-        res.status(200).json({ status: 'success', data: { order } });
-    } catch (err) { next(err); }
-};
-
-// Customer: Get my orders
-exports.getMyOrders = async (req, res, next) => {
-    try {
-        const orders = await Order.find({ user: req.user._id }).sort('-date').lean();
-        res.status(200).json({ status: 'success', data: { orders } });
-    } catch (err) {
-        next(err);
-    }
-};
-
-// Public/Customer: Track Order
-exports.getOrder = async (req, res, next) => {
-    try {
-        const order = await Order.findOne({ orderId: req.params.orderId }).populate('user', 'name email phone').lean();
-        if (!order) return res.status(404).json({ status: 'error', message: 'Order not found.' });
-        res.status(200).json({ status: 'success', data: { order } });
-    } catch (err) {
-        next(err);
-    }
-};
-
-// Admin: Get all orders
-exports.getAllOrders = async (req, res, next) => {
-    try {
-        const orders = await Order.find().populate('user', 'name email phone').sort('-date').lean();
-        res.status(200).json({ status: 'success', data: { orders } });
-    } catch (err) {
-        next(err);
-    }
-};
-
-// Admin: Update Status
-exports.updateOrderStatus = async (req, res, next) => {
-    try {
-        const { status, trackingId, paymentStatus } = req.body;
-        const order = await Order.findById(req.params.id);
-        if (!order) return res.status(404).json({ status: 'error', message: 'Order not found.' });
-
-        const oldStatus = order.status;
-
-        // Prevent moving backwards in status
-        if (status && status !== oldStatus) {
-            const statusFlow = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
-            const currentIndex = statusFlow.indexOf(oldStatus);
-            const nextIndex = statusFlow.indexOf(status);
-
-            if (nextIndex < currentIndex && status !== 'Cancelled') {
-                return res.status(400).json({
-                    status: 'error',
-                    message: `Cannot change status from ${oldStatus} to ${status}.`
-                });
-            }
-
-            order.status = status;
-            order.statusHistory.push({ status, timestamp: new Date() });
-
-            // NOTIFICATION: User - Order Status Updated
-            const title = 'Order Status Update! ✨';
-            const body = `Your order ${order.orderId} is now ${status}.`
-
-            notificationService.sendToUser(order.user, {
-                title,
-                body,
-                data: { type: 'order_status', id: order._id.toString() }
-            });
-
-            await Notification.create({
-                user: order.user,
-                title,
-                body,
-                type: 'order_status',
-                data: { orderId: order.orderId, id: order._id.toString() }
-            });
-
-        }
-
-        if (trackingId !== undefined) order.trackingId = trackingId;
-        if (paymentStatus !== undefined) order.paymentStatus = paymentStatus;
-
-        await order.save();
-
-        // DYNAMIC RESTOCKING: Add back to stock if order is Cancelled
-        if (status === 'Cancelled' && oldStatus !== 'Cancelled') {
-            try {
-                for (const item of order.items) {
-                    if (item.product) {
-                        await Product.findByIdAndUpdate(
-                            item.product,
-                            { $inc: { stock: Math.abs(item.quantity || 1) } }
-                        );
-                    }
-                }
-            } catch (stockErr) {
-                console.error("Restocking failure on cancellation:", stockErr);
-            }
-        }
-
-        res.status(200).json({ status: 'success', data: { order } });
-    } catch (err) {
-        next(err);
-    }
-};
-
-// Customer: Request Return/Replacement
-exports.requestReturn = async (req, res, next) => {
-    try {
-        const { returnReason, returnAction, returnImages, refundAccountDetails } = req.body;
-        if (!['Refund', 'Replace'].includes(returnAction)) return res.status(400).json({ status: 'error', message: 'Invalid Action' });
-
-        const statusMap = returnAction === 'Replace' ? 'Replacement Requested' : 'Return Requested';
-        const order = await Order.findOneAndUpdate(
-            { _id: req.params.id, user: req.user._id, status: 'Delivered' },
-            { returnReason, returnAction, returnStatus: statusMap, returnImages: returnImages || [], refundAccountDetails },
-            { new: true, runValidators: true }
-        );
-
-        if (!order) return res.status(404).json({ status: 'error', message: 'Eligible Delivered Order not found or Unauthorised.' });
-
-        // NOTIFICATION: Admin - New RMA Request
-        notificationService.sendToAdmin({
-            title: 'New Return Request! ⚠️',
-            body: `${req.user.name} requested a ${returnAction} for Order ${order.orderId}.`,
-            data: { type: 'rma_request', id: order._id.toString() }
-        });
-
-        res.status(200).json({ status: 'success', data: { order } });
-    } catch (err) { next(err); }
+// Which return status each admin action may move from. Anything else is refused,
+// so a finished return can't be reopened or marked refunded a second time.
+const RETURN_TRANSITIONS = {
+    'Return Approved': ['Return Requested'],
+    'Return Rejected': ['Return Requested'],
+    'Returned': ['Return Approved'],
+    'Replacement Approved': ['Replacement Requested'],
+    'Replacement Rejected': ['Replacement Requested'],
+    'Replaced': ['Replacement Approved']
 };
 
 // Admin: Process Return/Replacement Status
 exports.processReturnUpdate = async (req, res, next) => {
     try {
         const { returnStatus } = req.body;
-        const order = await Order.findByIdAndUpdate(req.params.id, { returnStatus }, { new: true, runValidators: true });
-        if (!order) return res.status(404).json({ status: 'error', message: 'Order not found.' });
+        const allowedFrom = RETURN_TRANSITIONS[returnStatus];
+        if (!allowedFrom) return res.status(400).json({ status: 'error', message: 'Invalid return status.' });
+
+        const update = { returnStatus };
+        // A completed refund is recorded on the payment too, so Finance shows it.
+        if (returnStatus === 'Returned') update.paymentStatus = 'Refunded';
+
+        const order = await Order.findOneAndUpdate(
+            { _id: req.params.id, returnStatus: { $in: allowedFrom } },
+            update,
+            { new: true, runValidators: true }
+        );
+        if (!order) {
+            const current = await Order.findById(req.params.id).select('returnStatus').lean();
+            if (!current) return res.status(404).json({ status: 'error', message: 'Order not found.' });
+            return res.status(400).json({ status: 'error', message: `Cannot change the return from "${current.returnStatus}" to "${returnStatus}".` });
+        }
 
         let title = 'Return Status Update! ✨';
         let body = `Your return for order ${order.orderId} is now: ${returnStatus}.`;
 
         if (returnStatus === 'Return Approved') {
-            title = 'Action Required: Refund Details 🏦';
-            body = "Please fill your account details for return/refund process.";
+            title = 'Return Approved ✅';
+            body = order.refundAccountDetails?.accountNumber
+                ? `Your return for order ${order.orderId} was approved. We will refund the amount to your bank account.`
+                : 'Your return was approved. Please add your bank account details so we can send the refund.';
         } else if (returnStatus === 'Returned') {
             title = 'Refund Processed! 💰';
             body = `The refund for your order ${order.orderId} has been successfully processed. Check your bank account soon!`;

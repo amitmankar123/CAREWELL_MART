@@ -20,7 +20,7 @@ import ProductPhotoManager from './ProductPhotoManager';
 
 const SIZE_PRESETS = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 
-const EMPTY_FORM = { name: '', brand: '', categoryCode: '', subCategoryCode: '', price: '', oldPrice: '', stock: 100, image: '', description: '', badge: '', about: [], skinType: 'All', skinConcern: 'All', gallery: [], sizes: [], sizePrices: {}, hasSizes: false };
+const EMPTY_FORM = { name: '', brand: '', categoryCode: '', subCategoryCode: '', price: '', oldPrice: '', stock: 100, returnWindowDays: '', image: '', description: '', badge: '', about: [], skinType: 'All', skinConcern: 'All', gallery: [], sizes: [], sizePrices: {}, hasSizes: false };
 
 const productToForm = (product) => ({
   name: product.name,
@@ -29,6 +29,7 @@ const productToForm = (product) => ({
   price: product.price,
   oldPrice: product.oldPrice ?? '',
   stock: product.stock,
+  returnWindowDays: product.returnWindowDays > 0 ? String(product.returnWindowDays) : '',
   image: product.image,
   description: product.description || '',
   badge: product.badge || '',
@@ -69,7 +70,7 @@ const AdminProducts = () => {
     const { name, value, type, checked } = e.target;
 
     // Prevent negative price or stock
-    if ((name === 'price' || name === 'stock' || name === 'oldPrice') && parseFloat(value) < 0) {
+    if ((name === 'price' || name === 'stock' || name === 'oldPrice' || name === 'returnWindowDays') && parseFloat(value) < 0) {
       setForm(prev => ({ ...prev, [name]: '0' }));
       return;
     }
@@ -240,6 +241,10 @@ const AdminProducts = () => {
         price: Number(form.price),
         oldPrice: mrpTyped ? Number(form.oldPrice) : null, // null clears a saved MRP
         stock: Number(form.stock),
+        // Empty or 0 = this product cannot be returned.
+        returnWindowDays: String(form.returnWindowDays ?? '').trim() === '' || !(Math.floor(Number(form.returnWindowDays)) > 0)
+          ? null
+          : Math.floor(Number(form.returnWindowDays)),
         status: 'active',
         about: (Array.isArray(form.about) ? form.about : []).filter(point => typeof point === 'string' && point.trim() !== ''), // Clean empty points
         sizes: cleanSizes,
@@ -489,6 +494,11 @@ const AdminProducts = () => {
                     <div className="space-y-1 pt-2">
                       <label className="text-[9px] font-bold text-gray-400 lowercase italic">Units in Stock (no. to stock)</label>
                       <input type="number" name="stock" value={form.stock} onChange={handleInputChange} min="0" placeholder="100" className="w-full bg-gray-50 border border-gray-100 rounded-lg px-3 py-2 text-[10px] font-bold outline-none focus:border-gray-300 transition-all shadow-inner" />
+                    </div>
+                    <div className="space-y-1 pt-2">
+                      <label htmlFor="returnWindowDays" className="text-[9px] font-bold text-gray-400 lowercase italic">Return window (days after delivery)</label>
+                      <input id="returnWindowDays" type="number" name="returnWindowDays" value={form.returnWindowDays} onChange={handleInputChange} min="0" max="365" step="1" placeholder="Empty = no returns" className="w-full bg-gray-50 border border-gray-100 rounded-lg px-3 py-2 text-[10px] font-bold outline-none focus:border-gray-300 transition-all shadow-inner" />
+                      <p className="text-[9px] text-gray-400">{Number(form.returnWindowDays) > 0 ? `Customers can return this product within ${Math.floor(Number(form.returnWindowDays))} days of delivery.` : 'Leave empty if this product cannot be returned.'}</p>
                     </div>
                   </div>
                 </div>
