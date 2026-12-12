@@ -35,7 +35,8 @@ const ShippingPolicy = lazy(() => import('./components/user/policies/ShippingPol
 // Admin Module Imports - Dynamic imports
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
 const AdminProducts = lazy(() => import('./components/admin/AdminProducts'));
-const AdminCategories = lazy(() => import('./components/admin/AdminCategories'));
+const CategoryExplorer = lazy(() => import('./components/admin/categories/CategoryExplorer'));
+const CategoryLevelPage = lazy(() => import('./components/admin/categories/CategoryLevelPage'));
 const AdminCategoryVisibility = lazy(() => import('./components/admin/AdminCategoryVisibility'));
 const AdminUsers = lazy(() => import('./components/admin/AdminUsers'));
 const AdminOrders = lazy(() => import('./components/admin/AdminOrders'));
@@ -48,6 +49,7 @@ const AdminInventory = lazy(() => import('./components/admin/AdminInventory'));
 const AdminCoupons = lazy(() => import('./components/admin/AdminCoupons'));
 const AdminMarketing = lazy(() => import('./components/admin/AdminMarketing'));
 const AdminOfferSections = lazy(() => import('./components/admin/AdminOfferSections'));
+const AdminBrandSpotlight = lazy(() => import('./components/admin/AdminBrandSpotlight'));
 const AdminReturns = lazy(() => import('./components/admin/AdminReturns'));
 const AdminBlogs = lazy(() => import('./components/admin/AdminBlogs'));
 const AdminTestimonials = lazy(() => import('./components/admin/AdminTestimonials'));
@@ -117,7 +119,10 @@ const AdminRoutes = () => (
     <Route element={<Suspense fallback={<Loading />}><AdminLayout /></Suspense>}>
       <Route path="/" element={<Suspense fallback={<Loading />}><AdminDashboard /></Suspense>} />
       <Route path="/products" element={<Suspense fallback={<Loading />}><AdminProducts /></Suspense>} />
-      <Route path="/categories" element={<Suspense fallback={<Loading />}><AdminCategories /></Suspense>} />
+      <Route path="/categories" element={<Suspense fallback={<Loading />}><CategoryExplorer /></Suspense>} />
+      <Route path="/categories/header" element={<Suspense fallback={<Loading />}><CategoryLevelPage key="header" level={1} /></Suspense>} />
+      <Route path="/categories/main" element={<Suspense fallback={<Loading />}><CategoryLevelPage key="main" level={2} /></Suspense>} />
+      <Route path="/categories/sub" element={<Suspense fallback={<Loading />}><CategoryLevelPage key="sub" level={3} /></Suspense>} />
       <Route path="/category-visibility" element={<Suspense fallback={<Loading />}><AdminCategoryVisibility /></Suspense>} />
       <Route path="/users" element={<Suspense fallback={<Loading />}><AdminUsers /></Suspense>} />
       <Route path="/orders" element={<Suspense fallback={<Loading />}><AdminOrders /></Suspense>} />
@@ -129,6 +134,7 @@ const AdminRoutes = () => (
       <Route path="/coupons" element={<Suspense fallback={<Loading />}><AdminCoupons /></Suspense>} />
       <Route path="/marketing" element={<Suspense fallback={<Loading />}><AdminMarketing /></Suspense>} />
       <Route path="/marketing/offers" element={<Suspense fallback={<Loading />}><AdminOfferSections /></Suspense>} />
+      <Route path="/marketing/brands" element={<Suspense fallback={<Loading />}><AdminBrandSpotlight /></Suspense>} />
       {/* The old Divine Offers page was replaced by Offer Sections. */}
       <Route path="/offers" element={<Navigate to="/admin/marketing/offers" replace />} />
       <Route path="/customers" element={<Suspense fallback={<Loading />}><AdminUsers /></Suspense>} />

@@ -3,7 +3,7 @@ import { FiHeart, FiCheck, FiShoppingCart } from 'react-icons/fi';
 import { useShop } from '../../context/ShopContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { ProductImage, RatingPill, PriceLine } from './app/ui';
-import { sizePriceRange } from '../../utils/sizePricing';
+import { sizePriceRange, needsChoice } from '../../utils/sizePricing';
 
 /**
  * Product tile used in grids and horizontal rails.
@@ -20,7 +20,7 @@ const ProductCard = ({ product, className = '' }) => {
   const handleAdd = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (product.sizes && product.sizes.length > 0) {
+    if (needsChoice(product)) {
       navigate(`/product/${product._id}`);
       return;
     }
@@ -82,7 +82,7 @@ const ProductCard = ({ product, className = '' }) => {
             className={`w-full h-10 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 ${isAdded ? 'border-ok bg-ok-soft text-ok' : 'border-line-strong text-ink hover:border-primary hover:text-primary'}`}
           >
             {isAdded ? <FiCheck size={16} /> : <FiShoppingCart size={16} />}
-            {isAdded ? 'Added' : product.sizes?.length ? 'Choose option' : 'Add to cart'}
+            {isAdded ? 'Added' : needsChoice(product) ? 'Choose option' : 'Add to cart'}
           </button>
         </div>
       </div>

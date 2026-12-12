@@ -17,15 +17,18 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { useShop } from '../../context/ShopContext';
 import api from '../../utils/api';
 import ProductPhotoManager from './ProductPhotoManager';
+import VariantEditor from './VariantEditor';
+import { variantKey, newPackUid, packLabelOf, isVariantForm, combosOf } from '../../utils/variantForm';
 
 const SIZE_PRESETS = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 
-const EMPTY_FORM = { name: '', brand: '', categoryCode: '', subCategoryCode: '', price: '', oldPrice: '', stock: 100, returnWindowDays: '', image: '', description: '', badge: '', about: [], skinType: 'All', skinConcern: 'All', gallery: [], sizes: [], sizePrices: {}, hasSizes: false };
+const EMPTY_FORM = { name: '', brand: '', categoryCode: '', subCategoryCode: '', childCategoryCode: '', price: '', oldPrice: '', stock: 100, returnWindowDays: '', image: '', description: '', badge: '', about: [], skinType: 'All', skinConcern: 'All', gallery: [], sizes: [], sizePrices: {}, hasSizes: false, hasPacks: false, packs: [], hasColors: false, colors: [], variants: {} };
 
 const productToForm = (product) => ({
   name: product.name,
   categoryCode: product.categoryCode || '',
   subCategoryCode: product.subCategoryCode || '',
+  childCategoryCode: product.childCategoryCode || '',
   price: product.price,
   oldPrice: product.oldPrice ?? '',
   stock: product.stock,
@@ -42,7 +45,21 @@ const productToForm = (product) => ({
   sizePrices: Object.fromEntries(
     (Array.isArray(product.sizePrices) ? product.sizePrices : []).map(sp => [sp.size, String(sp.price)])
   ),
-  hasSizes: Array.isArray(product.sizes) && product.sizes.length > 0
+  hasSizes: Array.isArray(product.sizes) && product.sizes.length > 0,
+  hasPacks: Array.isArray(product.packs) && product.packs.length > 0,
+  packs: (Array.isArray(product.packs) ? product.packs : []).map(p => ({
+    uid: newPackUid(),
+    // A label equal to the count is shown as blank: "default is the number".
+    label: p.label === String(p.count) ? '' : p.label,
+    count: String(p.count),
+    images: Array.isArray(p.images) ? p.images : []
+  })),
+  hasColors: !!product.hasColors,
+  colors: Array.isArray(product.colors) ? product.colors : [],
+  variants: Object.fromEntries((Array.isArray(product.variants) ? product.variants : []).map(v => [
+    variantKey(v.size, v.color, v.pack),
+    { price: v.price != null ? String(v.price) : '', oldPrice: v.oldPrice != null ? String(v.oldPrice) : '', stock: v.stock != null ? String(v.stock) : '' }
+  ]))
 });
 
 const AdminProducts = () => {
@@ -56,10 +73,17 @@ const AdminProducts = () => {
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
+  // Uploads still running: the main photos, or any pack's photos.
+  const [mainUploading, setMainUploading] = useState(false);
+  const [packUploading, setPackUploading] = useState(false);
+  const isUploading = mainUploading || packUploading;
 
   // sizePrices: { [size]: price as typed }, blank = use the main price. oldPrice = MRP, blank = none.
   const [form, setForm] = useState(EMPTY_FORM);
+
+  // Choices for the second and third category pickers, from the picks above them.
+  const subOptions = categories.find(c => c.code === form.categoryCode)?.children || [];
+  const childOptions = subOptions.find(s => s.code === form.subCategoryCode)?.children || [];
 
   const handleSizePriceChange = (size, value) => {
     if (value !== '' && parseFloat(value) < 0) value = '0';
@@ -78,8 +102,10 @@ const AdminProducts = () => {
     setForm(prev => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
-      // A new main category means the old subcategory no longer applies.
-      ...(name === 'categoryCode' && value !== prev.categoryCode ? { subCategoryCode: '' } : {})
+      // A new header category means the old main category and subcategory no
+      // longer apply; a new main category means the old subcategory doesn't.
+      ...(name === 'categoryCode' && value !== prev.categoryCode ? { subCategoryCode: '', childCategoryCode: '' } : {}),
+      ...(name === 'subCategoryCode' && value !== prev.subCategoryCode ? { childCategoryCode: '' } : {})
     }));
   };
 
@@ -214,21 +240,73 @@ const AdminProducts = () => {
       alert('Photos are still uploading. Please wait a moment and save again.');
       return;
     }
-    if (!form.name || !form.categoryCode || !form.subCategoryCode || !form.price) {
-      alert('Please fill out Name, Main Category, Subcategory and Price.');
+    const variantMode = isVariantForm(form);
+    // A variant product's price comes from the price table instead of the Price field.
+    if (!form.name || !form.categoryCode || !form.subCategoryCode || (!variantMode && !form.price)) {
+      alert(variantMode ? 'Please fill out Name, Header Category and Main Category.' : 'Please fill out Name, Header Category, Main Category and Price.');
       return;
     }
     if (!form.image) {
       alert('Please add the main product photo.');
       return;
     }
-    const mrpTyped = form.oldPrice !== '' && form.oldPrice != null;
+    const mrpTyped = !variantMode && form.oldPrice !== '' && form.oldPrice != null;
     if (mrpTyped && !(Number(form.oldPrice) > Number(form.price))) {
       alert(`MRP (₹${form.oldPrice}) must be higher than the price (₹${form.price}), or left blank.`);
       return;
     }
 
     const cleanSizes = form.hasSizes ? (Array.isArray(form.sizes) ? form.sizes : []).filter(size => typeof size === 'string' && size.trim() !== '') : []; // Empty sizes if not enabled
+
+    // Variant products: packs, colours and one row per combination.
+    let variantFields = { packs: [], hasColors: false, colors: [], variants: [] };
+    if (variantMode) {
+      if (form.hasColors && form.colors.length === 0) {
+        alert('Colour options are on: add at least one colour, or turn the option off.');
+        return;
+      }
+      const packs = form.hasPacks ? form.packs : [];
+      for (const pack of packs) {
+        const count = Number(pack.count);
+        if (!(Number.isInteger(count) && count >= 1)) {
+          alert(`Pack "${packLabelOf(pack) || '(no name)'}": enter the number of items (a whole number, 1 or more).`);
+          return;
+        }
+      }
+      const labels = packs.map(packLabelOf);
+      const twice = labels.find((l, i) => labels.findIndex(x => x.toLowerCase() === l.toLowerCase()) !== i);
+      if (twice) {
+        alert(`Two packs are named "${twice}". Give each pack a different name or number.`);
+        return;
+      }
+      const rows = combosOf(form, cleanSizes);
+      for (const [size, color, pack] of rows) {
+        const cell = form.variants[variantKey(size, color, pack)] || {};
+        const name = [size && `Size ${size}`, color, pack && `Pack ${pack}`].filter(Boolean).join(' / ');
+        if (!(Number(cell.price) > 0)) {
+          alert(`Enter a price for ${name} in the price table.`);
+          return;
+        }
+        if (cell.oldPrice !== undefined && cell.oldPrice !== '' && !(Number(cell.oldPrice) > Number(cell.price))) {
+          alert(`MRP for ${name} (₹${cell.oldPrice}) must be higher than its price (₹${cell.price}), or left blank.`);
+          return;
+        }
+      }
+      variantFields = {
+        packs: packs.map(p => ({ label: packLabelOf(p), count: Number(p.count), images: p.images })),
+        hasColors: !!form.hasColors,
+        colors: form.hasColors ? form.colors : [],
+        variants: rows.map(([size, color, pack]) => {
+          const cell = form.variants[variantKey(size, color, pack)] || {};
+          return {
+            size, color, pack,
+            price: Number(cell.price),
+            oldPrice: cell.oldPrice === undefined || cell.oldPrice === '' ? null : Number(cell.oldPrice),
+            stock: cell.stock === undefined || cell.stock === '' ? 0 : Number(cell.stock)
+          };
+        })
+      };
+    }
     // Only sizes that are still selected and have a price typed in; the rest use the main price.
     const sizePrices = cleanSizes
       .filter(size => form.sizePrices?.[size] !== undefined && String(form.sizePrices[size]).trim() !== '')
@@ -236,11 +314,13 @@ const AdminProducts = () => {
 
     setIsSubmitting(true);
     try {
+      const { hasPacks: _hasPacks, ...formFields } = form;
       const payload = {
-        ...form,
-        price: Number(form.price),
+        ...formFields,
+        // For a variant product the server works price, MRP and stock out from the variants.
+        price: variantMode ? undefined : Number(form.price),
         oldPrice: mrpTyped ? Number(form.oldPrice) : null, // null clears a saved MRP
-        stock: Number(form.stock),
+        stock: variantMode ? undefined : Number(form.stock),
         // Empty or 0 = this product cannot be returned.
         returnWindowDays: String(form.returnWindowDays ?? '').trim() === '' || !(Math.floor(Number(form.returnWindowDays)) > 0)
           ? null
@@ -248,7 +328,8 @@ const AdminProducts = () => {
         status: 'active',
         about: (Array.isArray(form.about) ? form.about : []).filter(point => typeof point === 'string' && point.trim() !== ''), // Clean empty points
         sizes: cleanSizes,
-        sizePrices
+        sizePrices: variantMode ? [] : sizePrices,
+        ...variantFields
       };
 
       console.log('Saving product with payload:', payload);
@@ -287,7 +368,7 @@ const AdminProducts = () => {
   }, [refreshProducts]);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-5 pb-10">
+    <div className="w-full space-y-5 pb-10">
       <AnimatePresence mode="wait">
         {!isAdding ? (
           <motion.div
@@ -403,6 +484,9 @@ const AdminProducts = () => {
                         <td className="px-4 py-4">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="px-2 py-0.5 bg-gray-50 text-gray-400 text-[9px] font-bold uppercase rounded leading-none">{p.subCategory || 'General'}</span>
+                            {p.childCategory && (
+                              <span className="px-2 py-0.5 bg-gray-50 text-gray-500 text-[9px] font-bold uppercase rounded leading-none">› {p.childCategory}</span>
+                            )}
                             {p.badge && (
                               <span className="px-2 py-0.5 bg-brand-pink/5 text-brand-pink text-[9px] font-bold uppercase rounded leading-none max-w-[80px] truncate">{p.badge}</span>
                             )}
@@ -479,7 +563,7 @@ const AdminProducts = () => {
                     image={form.image}
                     gallery={form.gallery}
                     onChange={handlePhotosChange}
-                    onBusyChange={setIsUploading}
+                    onBusyChange={setMainUploading}
                   />
                 </div>
 
@@ -493,7 +577,11 @@ const AdminProducts = () => {
                     </div>
                     <div className="space-y-1 pt-2">
                       <label className="text-[9px] font-bold text-gray-400 lowercase italic">Units in Stock (no. to stock)</label>
-                      <input type="number" name="stock" value={form.stock} onChange={handleInputChange} min="0" placeholder="100" className="w-full bg-gray-50 border border-gray-100 rounded-lg px-3 py-2 text-[10px] font-bold outline-none focus:border-gray-300 transition-all shadow-inner" />
+                      {isVariantForm(form) ? (
+                        <p className="text-[10px] font-bold text-gray-500 bg-gray-50 border border-dashed border-gray-200 rounded-lg px-3 py-2">Set per option in the price table.</p>
+                      ) : (
+                        <input type="number" name="stock" value={form.stock} onChange={handleInputChange} min="0" placeholder="100" className="w-full bg-gray-50 border border-gray-100 rounded-lg px-3 py-2 text-[10px] font-bold outline-none focus:border-gray-300 transition-all shadow-inner" />
+                      )}
                     </div>
                     <div className="space-y-1 pt-2">
                       <label htmlFor="returnWindowDays" className="text-[9px] font-bold text-gray-400 lowercase italic">Return window (days after delivery)</label>
@@ -547,7 +635,11 @@ const AdminProducts = () => {
                       </div>
                       <div className="space-y-1">
                         <label className="text-[10px] font-bold text-gray-500">Price (₹) <span className="text-red-500">*</span></label>
-                        <input type="number" name="price" min="0" value={form.price} onChange={handleInputChange} placeholder="1000" className="w-full bg-gray-50 border border-gray-100 rounded-lg px-3 py-2 text-[13px] font-bold outline-none focus:border-gray-300 transition-all shadow-inner" required />
+                        {isVariantForm(form) ? (
+                          <p className="text-[11px] font-bold text-gray-500 bg-gray-50 border border-dashed border-gray-200 rounded-lg px-3 py-2">Price, MRP and stock are set per option in the price table below.</p>
+                        ) : (
+                          <input type="number" name="price" min="0" value={form.price} onChange={handleInputChange} placeholder="1000" className="w-full bg-gray-50 border border-gray-100 rounded-lg px-3 py-2 text-[13px] font-bold outline-none focus:border-gray-300 transition-all shadow-inner" required />
+                        )}
                       </div>
                     </div>
 
@@ -556,7 +648,7 @@ const AdminProducts = () => {
                         <label className="text-[10px] font-bold text-gray-500">Brand Name</label>
                         <input type="text" name="brand" value={form.brand} onChange={handleInputChange} placeholder="e.g. Lakmé" className="w-full bg-gray-50 border border-gray-100 rounded-lg px-3 py-2 text-[11px] font-bold outline-none focus:border-gray-300 transition-all shadow-inner" />
                       </div>
-                      <div className="space-y-1">
+                      {!isVariantForm(form) && <div className="space-y-1">
                         <label className="text-[10px] font-bold text-gray-500">MRP (₹) <span className="text-gray-400 font-normal">· optional, shown crossed out</span></label>
                         <input type="number" name="oldPrice" min="0" value={form.oldPrice ?? ''} onChange={handleInputChange} placeholder="e.g. 1999" className="w-full bg-gray-50 border border-gray-100 rounded-lg px-3 py-2 text-[13px] font-bold outline-none focus:border-gray-300 transition-all shadow-inner" />
                         {(() => {
@@ -565,7 +657,7 @@ const AdminProducts = () => {
                           if (!(m > p)) return <p className="text-[9px] text-red-500">MRP must be higher than the price (₹{form.price || 0}).</p>;
                           return <p className="text-[9px] text-emerald-600 font-bold">Customers see {Math.round(((m - p) / m) * 100)}% off</p>;
                         })()}
-                      </div>
+                      </div>}
                     </div>
 
                     <div className="space-y-1">
@@ -575,25 +667,36 @@ const AdminProducts = () => {
 
                     <div className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <label className="text-[10px] font-bold text-gray-500">Main Category &amp; Subcategory <span className="text-red-500">*</span></label>
+                        <label className="text-[10px] font-bold text-gray-500">Header, Main &amp; Subcategory <span className="text-red-500">*</span></label>
                       </div>
                       <div className="bg-gray-50/50 border border-gray-100 rounded-lg p-2 space-y-2">
                         <div className="relative">
                           <select name="categoryCode" value={form.categoryCode} onChange={handleInputChange} className="w-full bg-white border border-gray-100 rounded-lg px-3 py-2.5 text-xs font-bold outline-none focus:border-gray-300 transition-all appearance-none cursor-pointer text-gray-700 shadow-sm" required>
-                            <option value="">Select main category</option>
+                            <option value="">Select header category</option>
                             {categories.map(c => <option key={c.code} value={c.code}>{c.code} · {c.name}{c.isVisible === false ? ' (hidden)' : ''}</option>)}
                           </select>
                           <FiChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                         </div>
                         <div className="relative">
                           <select name="subCategoryCode" value={form.subCategoryCode} onChange={handleInputChange} disabled={!form.categoryCode} className="w-full bg-white border border-gray-100 rounded-lg px-3 py-2.5 text-xs font-bold outline-none focus:border-gray-300 transition-all appearance-none cursor-pointer text-gray-700 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed" required>
-                            <option value="">{form.categoryCode ? 'Select subcategory' : 'Choose a main category first'}</option>
-                            {(categories.find(c => c.code === form.categoryCode)?.children || []).map(s => (
+                            <option value="">{form.categoryCode ? 'Select main category' : 'Choose a header category first'}</option>
+                            {subOptions.map(s => (
                               <option key={s.code} value={s.code}>{s.code} · {s.name}{s.isVisible === false ? ' (hidden)' : ''}</option>
                             ))}
                           </select>
                           <FiChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                         </div>
+                        {childOptions.length > 0 && (
+                          <div className="relative">
+                            <select name="childCategoryCode" value={form.childCategoryCode} onChange={handleInputChange} className="w-full bg-white border border-gray-100 rounded-lg px-3 py-2.5 text-xs font-bold outline-none focus:border-gray-300 transition-all appearance-none cursor-pointer text-gray-700 shadow-sm">
+                              <option value="">No subcategory (optional)</option>
+                              {childOptions.map(c => (
+                                <option key={c.code} value={c.code}>{c.code} · {c.name}{c.isVisible === false ? ' (hidden)' : ''}</option>
+                              ))}
+                            </select>
+                            <FiChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -661,14 +764,14 @@ const AdminProducts = () => {
                           </div>
                           <div className="space-y-3 pt-4 border-t border-gray-50">
                             <div className="flex items-baseline justify-between gap-2">
-                              <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest">Active Selections &amp; Price per Size</p>
-                              <p className="text-[9px] text-gray-400">Leave a price blank to use the main price{form.price ? ` (₹${form.price})` : ''}.</p>
+                              <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest">{isVariantForm(form) ? 'Active Selections' : <>Active Selections &amp; Price per Size</>}</p>
+                              <p className="text-[9px] text-gray-400">{isVariantForm(form) ? 'Prices for each size are set in the price table below.' : `Leave a price blank to use the main price${form.price ? ` (₹${form.price})` : ''}.`}</p>
                             </div>
                             <div className="space-y-2">
                               {Array.isArray(form.sizes) && form.sizes.map((size, idx) => (
                                 <div key={size} className="flex items-center gap-3 animate-in fade-in zoom-in duration-200">
                                   <span className="w-16 shrink-0 text-center bg-brand-dark text-white rounded-md py-2 text-[10px] font-black uppercase tracking-wider shadow-sm">{size}</span>
-                                  <div className="relative flex-1">
+                                  <div className={`relative flex-1 ${isVariantForm(form) ? 'invisible' : ''}`}>
                                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] font-bold text-gray-400">₹</span>
                                     <input
                                       type="number"
@@ -696,6 +799,13 @@ const AdminProducts = () => {
                     )}
                   </div>
                 </div>
+
+                <VariantEditor
+                  form={form}
+                  setForm={setForm}
+                  sizes={form.hasSizes ? (form.sizes || []).filter(x => typeof x === 'string' && x.trim() !== '') : []}
+                  onBusyChange={setPackUploading}
+                />
               </div>
             </div>
           </motion.div>

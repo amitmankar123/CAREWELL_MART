@@ -93,7 +93,7 @@ const AdminCoupons = () => {
     };
 
     return (
-        <div className="max-w-7xl mx-auto space-y-4 font-serif">
+        <div className="w-full space-y-4 font-serif">
             <AnimatePresence mode="wait">
                 {!isAdding ? (
                     <motion.div key="list" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-4">

@@ -4,6 +4,7 @@ import { FiPackage, FiCheck, FiStar, FiMapPin, FiSearch } from 'react-icons/fi';
 import { useShop } from '../../context/ShopContext';
 import api from '../../utils/api';
 import { PageHeader, ProductImage, formatINR, Spinner } from './app/ui';
+import { choiceSummary } from '../../utils/sizePricing';
 
 const fmt = (d) => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
@@ -223,11 +224,12 @@ const TrackOrder = () => {
                 <h2 className="text-base font-bold text-ink">Items</h2>
                 <ul className="mt-3 divide-y divide-line">
                   {orderData.items.map((item, index) => (
-                    <li key={item.product || index} className="py-3 first:pt-0 last:pb-0">
+                    <li key={`${item.product}-${index}`} className="py-3 first:pt-0 last:pb-0">
                       <div className="flex gap-3">
                         <ProductImage src={item.image} alt={item.name} className="w-16 h-16 shrink-0 rounded-xl bg-surface" />
                         <div className="min-w-0 flex-1">
                           <p className="text-[15px] text-ink line-clamp-2">{item.name}</p>
+                          {choiceSummary(item) && <p className="text-[13px] text-ink-muted">{choiceSummary(item)}</p>}
                           <p className="text-[13px] text-ink-muted">Qty {item.quantity} · {formatINR(item.price)}</p>
                         </div>
                       </div>

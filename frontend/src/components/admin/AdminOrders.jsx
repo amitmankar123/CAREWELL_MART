@@ -5,9 +5,10 @@ import api from '../../utils/api';
 import { useShop } from '../../context/ShopContext';
 import html2pdf from 'html2pdf.js';
 import InvoiceTemplate from './InvoiceTemplate';
+import { choiceSummary } from '../../utils/sizePricing';
 
 const AdminOrders = () => {
-  const { fetchData: fetchGlobalData } = useShop(); // For inventory sync
+  const { fetchData: fetchGlobalData, settings } = useShop(); // For inventory sync; settings for the COD fee
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('All');
@@ -79,7 +80,7 @@ const AdminOrders = () => {
 
   if (selectedOrder) {
     return (
-      <div className="max-w-7xl mx-auto space-y-3">
+      <div className="w-full space-y-3">
         <div className="flex justify-between items-center">
           <button
             onClick={() => { setSelectedOrder(null); setTrackingInput(''); }}
@@ -117,7 +118,7 @@ const AdminOrders = () => {
                       <div key={i} className="flex justify-between py-3 text-[10px] font-bold text-gray-700 leading-normal">
                         <div className="flex flex-col">
                           <span className="max-w-[250px]">{item.name || 'Unknown Product'} x{item.quantity}</span>
-                          {item.size && <span className="text-[7px] text-brand-pink font-black uppercase tracking-widest mt-0.5">Size: {item.size}</span>}
+                          {choiceSummary(item) && <span className="text-[7px] text-brand-pink font-black uppercase tracking-widest mt-0.5">{choiceSummary(item)}</span>}
                         </div>
                         <span>₹{item.price * item.quantity}</span>
                       </div>
@@ -129,7 +130,7 @@ const AdminOrders = () => {
                     {selectedOrder.paymentMethod === 'COD' && selectedOrder.totalAmount > (selectedOrder.subTotal + (selectedOrder.shippingAmount || 0)) && (
                       <div className="flex justify-between py-1.5 text-[10px] font-bold text-gray-700">
                         <span className="text-gray-400 font-medium italic">COD Convenience Fee</span>
-                        <span className="text-brand-gold">₹${settings?.codCharge || 0}</span>
+                        <span className="text-brand-gold">₹{settings?.codCharge || 0}</span>
                       </div>
                     )}
                     <div className="flex justify-between pt-2.5 text-xs font-black text-brand-dark">
@@ -235,7 +236,7 @@ const AdminOrders = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4 font-serif">
+    <div className="w-full space-y-4 font-serif">
       <div className="flex flex-col gap-1">
         <h1 className="text-xl font-black text-brand-dark uppercase tracking-widest leading-none">
           Order Logs

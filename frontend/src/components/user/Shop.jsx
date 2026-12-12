@@ -6,7 +6,7 @@ import ProductCard from './ProductCard';
 import { useShop } from '../../context/ShopContext';
 import SearchField from './app/SearchField';
 import { Sheet, EmptyState, Spinner } from './app/ui';
-import { findCategory, findSubCategory, inCategory as isInCategory, inSubCategory } from '../../utils/categories';
+import { findCategory, findSubCategory, findChildCategory, inCategory as isInCategory, inSubCategory, inChildCategory } from '../../utils/categories';
 
 const SORTS = ['Relevance', 'Top Rated', 'Price: Low to High', 'Price: High to Low', 'Biggest discount', 'New Arrivals'];
 
@@ -54,12 +54,14 @@ const Shop = () => {
   const urlCategory = searchParams.get('category') || 'all';
   const urlSort = searchParams.get('sort') || 'Relevance';
   const urlSub = searchParams.get('sub') || null;
+  const urlChild = searchParams.get('child') || null;
   const urlBrand = searchParams.get('brand');
   const searchQuery = searchParams.get('search') || '';
   const showOffersOnly = searchParams.get('offers') === 'true';
 
   const [activeCategory, setActiveCategory] = useState(urlCategory);
   const [activeSubCategory, setActiveSubCategory] = useState(urlSub);
+  const [activeChildCategory, setActiveChildCategory] = useState(urlChild);
   const [sortBy, setSortBy] = useState(urlSort);
   const [brands, setBrands] = useState(urlBrand ? [urlBrand] : []);
   const [minRating, setMinRating] = useState(0);
@@ -73,9 +75,10 @@ const Shop = () => {
     setActiveCategory(urlCategory);
     setSortBy(urlSort);
     setActiveSubCategory(urlSub);
+    setActiveChildCategory(urlChild);
     setBrands(urlBrand ? [urlBrand] : []);
     setVisibleCount(20);
-  }, [urlCategory, urlSort, urlSub, urlBrand]);
+  }, [urlCategory, urlSort, urlSub, urlChild, urlBrand]);
 
   const updateParams = (patch) => {
     const next = new URLSearchParams(searchParams);
@@ -86,8 +89,9 @@ const Shop = () => {
     setSearchParams(next);
   };
 
-  const handleCategoryChange = (cat) => updateParams({ category: cat, sub: null, brand: null });
-  const handleSubChange = (sub) => updateParams({ sub });
+  const handleCategoryChange = (cat) => updateParams({ category: cat, sub: null, child: null, brand: null });
+  const handleSubChange = (sub) => updateParams({ sub, child: null });
+  const handleChildChange = (child) => updateParams({ child });
   const handleSortChange = (s) => { setIsSortOpen(false); updateParams({ sort: s === 'Relevance' ? null : s }); };
 
   const toggleBrand = (b) => setBrands((prev) => (prev.includes(b) ? prev.filter((x) => x !== b) : [...prev, b]));
@@ -95,6 +99,7 @@ const Shop = () => {
   // The URL holds a slug (or a code / name from older links); resolve it in the tree.
   const currentCat = useMemo(() => findCategory(categories, activeCategory), [categories, activeCategory]);
   const currentSub = useMemo(() => findSubCategory(currentCat, activeSubCategory), [currentCat, activeSubCategory]);
+  const currentChild = useMemo(() => findChildCategory(currentSub, activeChildCategory), [currentSub, activeChildCategory]);
   const matchesCat = useCallback((p) => activeCategory === 'all' || isInCategory(p, currentCat), [activeCategory, currentCat]);
 
   // Options that depend on the current category
@@ -108,6 +113,13 @@ const Shop = () => {
     const count = (s) => inCategory.filter((p) => inSubCategory(p, s)).length;
     return subs.map((s) => ({ ...s, count: count(s) })).sort((a, b) => (b.count > 0) - (a.count > 0));
   }, [currentCat, inCategory]);
+  // The chosen subcategory's child categories, counted the same way.
+  const childOptions = useMemo(() => {
+    const children = currentSub?.children || [];
+    const inSub = inCategory.filter((p) => inSubCategory(p, currentSub));
+    const count = (c) => inSub.filter((p) => inChildCategory(p, c)).length;
+    return children.map((c) => ({ ...c, count: count(c) })).sort((a, b) => (b.count > 0) - (a.count > 0));
+  }, [currentSub, inCategory]);
   const brandOptions = useMemo(() => {
     const counts = {};
     inCategory.forEach((p) => { if (p.brand) counts[p.brand] = (counts[p.brand] || 0) + 1; });
@@ -122,14 +134,16 @@ const Shop = () => {
       if (showOffersOnly && !p.flashSale && !(p.oldPrice > p.price)) return false;
       const matchesCategory = matchesCat(p);
       const matchesSubCategory = !activeSubCategory || inSubCategory(p, currentSub);
+      const matchesChildCategory = !activeChildCategory || !activeSubCategory || inChildCategory(p, currentChild);
       const matchesSearch = !q
         || p.name?.toLowerCase().includes(q)
         || p.subCategory?.toLowerCase().includes(q)
+        || p.childCategory?.toLowerCase().includes(q)
         || p.category?.toLowerCase().includes(q)
         || p.brand?.toLowerCase().includes(q);
       const matchesBrand = brands.length === 0 || brands.includes(p.brand);
       const matchesRating = !minRating || Number(p.rating) >= minRating;
-      return matchesCategory && matchesSubCategory && matchesSearch && matchesBrand && matchesRating && band.test(Number(p.price));
+      return matchesCategory && matchesSubCategory && matchesChildCategory && matchesSearch && matchesBrand && matchesRating && band.test(Number(p.price));
     });
     return list.sort((a, b) => {
       if (sortBy === 'Price: Low to High') return a.price - b.price;
@@ -139,9 +153,9 @@ const Shop = () => {
       if (sortBy === 'New Arrivals') return b._id > a._id ? 1 : -1;
       return 0;
     });
-  }, [products, showOffersOnly, matchesCat, activeSubCategory, currentSub, searchQuery, brands, minRating, priceBand, sortBy]);
+  }, [products, showOffersOnly, matchesCat, activeSubCategory, currentSub, activeChildCategory, currentChild, searchQuery, brands, minRating, priceBand, sortBy]);
 
-  const activeFilterCount = (activeSubCategory ? 1 : 0) + brands.length + (minRating ? 1 : 0) + (priceBand !== 'all' ? 1 : 0) + (showOffersOnly ? 1 : 0);
+  const activeFilterCount = (activeSubCategory ? 1 : 0) + (activeSubCategory && activeChildCategory ? 1 : 0) + brands.length + (minRating ? 1 : 0) + (priceBand !== 'all' ? 1 : 0) + (showOffersOnly ? 1 : 0);
 
   const clearAll = () => {
     setBrands([]); setMinRating(0); setPriceBand('all');
@@ -152,7 +166,7 @@ const Shop = () => {
 
   const title = searchQuery
     ? `“${searchQuery}”`
-    : activeCategory !== 'all' ? (currentSub?.name || currentCat?.name || activeCategory) : showOffersOnly ? 'Offers' : 'All products';
+    : activeCategory !== 'all' ? (currentChild?.name || currentSub?.name || currentCat?.name || activeCategory) : showOffersOnly ? 'Offers' : 'All products';
 
   const filterPanel = (
     <div>
@@ -170,6 +184,16 @@ const Shop = () => {
           {subOptions.map((s) => (
             <OptionRow key={s.code} onClick={() => handleSubChange(s.slug)} control={<Radio checked={currentSub?.code === s.code} />}>
               {s.name}{s.count > 0 && <span className="text-ink-muted"> ({s.count})</span>}
+            </OptionRow>
+          ))}
+        </FilterGroup>
+      )}
+      {childOptions.length > 0 && (
+        <FilterGroup title={currentSub.name}>
+          <OptionRow onClick={() => handleChildChange(null)} control={<Radio checked={!activeChildCategory} />}>All {currentSub.name}</OptionRow>
+          {childOptions.map((c) => (
+            <OptionRow key={c.code} onClick={() => handleChildChange(c.slug)} control={<Radio checked={currentChild?.code === c.code} />}>
+              {c.name}{c.count > 0 && <span className="text-ink-muted"> ({c.count})</span>}
             </OptionRow>
           ))}
         </FilterGroup>
@@ -199,11 +223,30 @@ const Shop = () => {
     </div>
   );
 
+  // Category chips, all of them, starting with "All". With a main category
+  // chosen, the chips are its subcategories (none when it has none); with only
+  // a header category chosen, they are its main categories.
+  const levelChips = currentSub
+    ? childOptions.length > 0
+      ? [
+        { key: 'child-all', label: 'All', on: !currentChild, onClick: () => handleChildChange(null) },
+        ...childOptions.map((c) => {
+          const on = currentChild?.code === c.code;
+          return { key: `child-${c.code}`, label: c.name, on, onClick: () => handleChildChange(on ? null : c.slug) };
+        }),
+      ]
+      : []
+    : subOptions.length > 0
+      ? [
+        { key: 'sub-all', label: 'All', on: !currentSub, onClick: () => handleSubChange(null) },
+        ...subOptions.map((s) => {
+          const on = currentSub?.code === s.code;
+          return { key: `sub-${s.code}`, label: s.name, on, onClick: () => handleSubChange(on ? null : s.slug) };
+        }),
+      ]
+      : [];
   const quickChips = [
-    ...subOptions.slice(0, 6).map((s) => {
-      const on = currentSub?.code === s.code;
-      return { key: `sub-${s.code}`, label: s.name, on, onClick: () => handleSubChange(on ? null : s.slug) };
-    }),
+    ...levelChips,
     { key: 'rating', label: '4★ & above', on: minRating === 4, onClick: () => setMinRating(minRating === 4 ? 0 : 4) },
     { key: 'offers', label: 'On offer', on: showOffersOnly, onClick: () => updateParams({ offers: !showOffersOnly }) },
     { key: 'u1000', label: 'Under ₹1,000', on: priceBand === '500-1000' || priceBand === 'u500', onClick: () => setPriceBand(priceBand === 'u500' || priceBand === '500-1000' ? 'all' : '500-1000') },
@@ -246,7 +289,7 @@ const Shop = () => {
       <div className="app-container lg:flex lg:gap-8 lg:pt-8">
         {/* Desktop sidebar */}
         <aside className="hidden lg:block w-64 shrink-0" aria-label="Filters">
-          <div className="sticky top-[96px] max-h-[calc(100vh-112px)] overflow-y-auto no-scrollbar pr-2">
+          <div className="sticky top-[140px] max-h-[calc(100vh-156px)] overflow-y-auto no-scrollbar pr-2">
             <div className="flex items-center justify-between pb-2">
               <h2 className="text-lg font-extrabold text-ink">Filters</h2>
               {activeFilterCount > 0 && (
@@ -287,7 +330,7 @@ const Shop = () => {
 
           <p className="lg:hidden text-sm text-ink-muted pb-3">
             Showing <span className="font-bold text-ink">{filteredProducts.length} result{filteredProducts.length === 1 ? '' : 's'}</span>
-            {searchQuery ? <> for <span className="text-ink">“{searchQuery}”</span></> : activeCategory !== 'all' ? <> in <span className="text-ink">{currentSub?.name || currentCat?.name || activeCategory}</span></> : null}
+            {searchQuery ? <> for <span className="text-ink">“{searchQuery}”</span></> : activeCategory !== 'all' ? <> in <span className="text-ink">{currentChild?.name || currentSub?.name || currentCat?.name || activeCategory}</span></> : null}
           </p>
 
           {loading && products.length === 0 ? (

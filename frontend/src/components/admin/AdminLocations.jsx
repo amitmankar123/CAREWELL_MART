@@ -101,7 +101,7 @@ const AdminLocations = () => {
         <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="p-4 md:p-8 max-w-6xl mx-auto"
+            className="p-4 md:p-8 w-full"
         >
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
                 <div>

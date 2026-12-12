@@ -242,7 +242,7 @@ const Profile = () => {
         )}
 
         <div className="lg:grid lg:grid-cols-12 lg:gap-8 lg:items-start">
-          <div className="lg:col-span-5 lg:sticky lg:top-[96px]">
+          <div className="lg:col-span-5 lg:sticky lg:top-[140px]">
             {/* Profile header */}
             <div className="flex items-center gap-4">
               <div className="w-[72px] h-[72px] lg:w-20 lg:h-20 shrink-0 rounded-full bg-gradient-to-br from-primary to-primary-dark text-white flex items-center justify-center text-2xl font-extrabold">

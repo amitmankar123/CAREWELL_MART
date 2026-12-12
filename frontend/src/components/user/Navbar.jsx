@@ -5,10 +5,13 @@ import { useShop } from '../../context/ShopContext';
 import NotificationBell from './app/NotificationBell';
 import SearchField from './app/SearchField';
 import BrandMark from './app/BrandMark';
+import SubNav from './app/SubNav';
 import { deliveryLabel } from './app/delivery';
 
 /**
- * Desktop / laptop app bar (lg and up).
+ * Desktop / laptop app bar (lg and up), with the category sub-navigation
+ * under it. The bar is about 117px tall: sticky panels on the pages sit at
+ * top-[140px] to clear it.
  * On phones every screen draws its own header, like a native app, and the
  * bottom tab bar (BottomTabBar) handles primary navigation.
  */
@@ -99,6 +102,7 @@ const Navbar = () => {
           </Link>
         </div>
       </div>
+      <SubNav />
     </header>
   );
 };

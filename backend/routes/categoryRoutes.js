@@ -8,6 +8,7 @@ router.get('/', categoryController.getAllCategories);
 // Admin Only
 router.use(protect, restrictTo('admin', 'super-admin'));
 router.get('/admin/all', categoryController.getAdminCategories);
+router.get('/admin/summary', categoryController.getCategorySummary);
 router.post('/', categoryController.createCategory);
 router.patch('/reorder', categoryController.reorderCategories);
 router.patch('/:id', categoryController.updateCategory);

@@ -10,6 +10,7 @@ const SpeechRecognition = typeof window !== 'undefined'
  * Store-wide search. Submitting opens the product list filtered by the query.
  * `variant="outline"` is the white, bordered field from the home header;
  * `voice` adds a mic button where the browser supports speech input.
+ * `size` is sm (40px), md (default) or lg (56px).
  */
 const SearchField = ({
   placeholder = 'Search walkers, BP monitors…',
@@ -72,7 +73,7 @@ const SearchField = ({
   };
 
   const showMic = voice && SpeechRecognition;
-  const h = size === 'lg' ? 'h-14' : variant === 'outline' ? 'h-[46px]' : 'h-12';
+  const h = size === 'lg' ? 'h-14' : size === 'sm' ? 'h-10' : variant === 'outline' ? 'h-[46px]' : 'h-12';
   const look = variant === 'outline'
     ? 'rounded-xl bg-white border border-[#C9D6E6] shadow-[0_1px_2px_rgba(15,27,45,0.05)] focus:border-primary'
     : 'rounded-2xl bg-surface border border-transparent focus:bg-white focus:border-primary';

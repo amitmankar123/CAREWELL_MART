@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { PENDING_COUPON_KEY } from '../../utils/pendingCoupon';
+import { lineKey, choiceSummary } from '../../utils/sizePricing';
 import { Link, useNavigate } from 'react-router-dom';
 import { FiShoppingCart, FiTrash2, FiMapPin, FiTag, FiCheckCircle, FiShield, FiX } from 'react-icons/fi';
 import api from '../../utils/api';
@@ -63,7 +64,7 @@ const Bag = () => {
 
   const saveForLater = (item) => {
     if (!isInWishlist(item._id)) toggleWishlist(item);
-    removeFromCart(item._id, item.selectedSize);
+    removeFromCart(item);
   };
 
   if (cart.length === 0) {
@@ -152,7 +153,7 @@ const Bag = () => {
             {cart.map((item) => {
               const pct = item.oldPrice && item.oldPrice > item.price ? Math.round(((item.oldPrice - item.price) / item.oldPrice) * 100) : 0;
               return (
-                <li key={`${item._id}-${item.selectedSize || 'nosize'}`} className="bg-white lg:card px-4 py-4 lg:p-5">
+                <li key={lineKey(item)} className="bg-white lg:card px-4 py-4 lg:p-5">
                   <div className="flex gap-4">
                     <Link to={`/product/${item._id}`} className="w-24 h-24 lg:w-28 lg:h-28 shrink-0 rounded-2xl bg-surface overflow-hidden">
                       <ProductImage src={item.image} alt={item.name} imgClassName="object-contain mix-blend-multiply p-2" />
@@ -161,7 +162,7 @@ const Bag = () => {
                       <Link to={`/product/${item._id}`} className="text-[15px] lg:text-base font-semibold text-ink leading-snug line-clamp-2 hover:text-primary">
                         {item.name}
                       </Link>
-                      {item.selectedSize && <p className="mt-0.5 text-sm text-ink-muted">Size: {item.selectedSize}</p>}
+                      {choiceSummary(item) && <p className="mt-0.5 text-sm text-ink-muted">{choiceSummary(item)}</p>}
                       <div className="mt-1.5 flex items-baseline flex-wrap gap-x-2">
                         {pct > 0 && <span className="text-[15px] font-bold text-ok">↓{pct}%</span>}
                         {pct > 0 && <span className="text-sm text-ink-faint line-through tabular">{formatINR(item.oldPrice)}</span>}
@@ -176,14 +177,14 @@ const Bag = () => {
                     <QtyStepper
                       size="sm"
                       value={item.quantity}
-                      onDec={() => updateQuantity(item._id, item.selectedSize, -1)}
-                      onInc={() => updateQuantity(item._id, item.selectedSize, 1)}
+                      onDec={() => updateQuantity(item, -1)}
+                      onInc={() => updateQuantity(item, 1)}
                     />
                     <div className="flex-1" />
                     <button type="button" onClick={() => saveForLater(item)} className="h-9 px-3 rounded-xl text-sm font-bold text-ink-soft hover:bg-surface">
                       Save for later
                     </button>
-                    <button type="button" onClick={() => removeFromCart(item._id, item.selectedSize)} className="h-9 px-3 rounded-xl text-sm font-bold text-ink-soft hover:bg-surface hover:text-danger flex items-center gap-1.5">
+                    <button type="button" onClick={() => removeFromCart(item)} className="h-9 px-3 rounded-xl text-sm font-bold text-ink-soft hover:bg-surface hover:text-danger flex items-center gap-1.5">
                       <FiTrash2 size={15} /> Remove
                     </button>
                   </div>
@@ -193,7 +194,7 @@ const Bag = () => {
           </ul>
         </div>
 
-        <aside className="lg:col-span-4 lg:sticky lg:top-[96px] mt-2 lg:mt-0 space-y-2 lg:space-y-4">
+        <aside className="lg:col-span-4 lg:sticky lg:top-[140px] mt-2 lg:mt-0 space-y-2 lg:space-y-4">
           {/* Coupon */}
           <div className="bg-white lg:card px-4 py-4 lg:p-5">
             <h2 className="flex items-center gap-2 text-[15px] font-bold text-ink"><FiTag className="text-cta" /> Apply coupon</h2>

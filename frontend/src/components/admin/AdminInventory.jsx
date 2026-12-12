@@ -86,7 +86,7 @@ const AdminInventory = () => {
       fetchData(); // Sync globally
       setEditingId(null);
     } catch (error) {
-      alert("Failed to patch inventory bounds.");
+      alert(error.response?.data?.message || "Failed to patch inventory bounds.");
     } finally {
       setIsUpdating(false);
     }
@@ -102,7 +102,7 @@ const AdminInventory = () => {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4">
+    <div className="w-full space-y-4">
       <div className="flex justify-between items-end">
         <div>
           <h1 className="text-xl font-serif font-black text-brand-dark uppercase tracking-widest leading-none mb-1">

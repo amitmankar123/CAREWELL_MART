@@ -40,6 +40,7 @@ const getBackendOrigin = (req) => {
 const notificationService = require('../utils/notificationService');
 const Notification = require('../models/Notification');
 const { buildOrderPricing } = require('../utils/orderPricing');
+const { adjustItemStock } = require('../utils/variants');
 const { loadLegacyWindows, getReturnEligibility } = require('../utils/returnWindow');
 const { assertServiceable } = require('../utils/serviceZone');
 
@@ -149,7 +150,7 @@ exports.verifyRazorpayPayment = async (req, res, next) => {
 
         // Decrement Stock
         for (const item of pricing.items) {
-            await Product.findByIdAndUpdate(item.product, { $inc: { stock: -item.quantity } });
+            await adjustItemStock(Product, item, -item.quantity);
         }
 
         if (pricing.couponCode) {
@@ -263,9 +264,7 @@ exports.payuCallback = async (req, res, next) => {
 
             // Decrement Stock
             for (const item of order.items) {
-                if (item.product) {
-                    await Product.findByIdAndUpdate(item.product, { $inc: { stock: -Math.abs(item.quantity || 1) } });
-                }
+                await adjustItemStock(Product, item, -Math.abs(item.quantity || 1));
             }
 
             if (order.couponApplied) {
@@ -327,7 +326,7 @@ exports.createOrder = async (req, res, next) => {
 
         // Decrement Stock & Increment Coupon
         for (const item of pricing.items) {
-            await Product.findByIdAndUpdate(item.product, { $inc: { stock: -item.quantity } });
+            await adjustItemStock(Product, item, -item.quantity);
         }
 
         if (pricing.couponCode) {
@@ -437,12 +436,7 @@ exports.updateOrderStatus = async (req, res, next) => {
         if (status === 'Cancelled' && oldStatus !== 'Cancelled') {
             try {
                 for (const item of order.items) {
-                    if (item.product) {
-                        await Product.findByIdAndUpdate(
-                            item.product,
-                            { $inc: { stock: Math.abs(item.quantity || 1) } }
-                        );
-                    }
+                    await adjustItemStock(Product, item, Math.abs(item.quantity || 1));
                 }
             } catch (stockErr) {
                 console.error("Restocking failure on cancellation:", stockErr);
@@ -837,7 +831,7 @@ exports.airpayCallback = async (req, res, next) => {
             await order.save();
 
             for (const item of order.items) {
-                if (item.product) await Product.findByIdAndUpdate(item.product, { $inc: { stock: -Math.abs(item.quantity || 1) } });
+                await adjustItemStock(Product, item, -Math.abs(item.quantity || 1));
             }
             if (order.couponApplied) {
                 await Coupon.findOneAndUpdate({ code: order.couponApplied.toUpperCase() }, { $inc: { usedCount: 1 } });
@@ -1031,9 +1025,7 @@ exports.phonepeCallback = async (req, res, next) => {
                 await order.save();
 
                 for (const item of order.items) {
-                    if (item.product) {
-                        await Product.findByIdAndUpdate(item.product, { $inc: { stock: -Math.abs(item.quantity || 1) } });
-                    }
+                    await adjustItemStock(Product, item, -Math.abs(item.quantity || 1));
                 }
                 if (order.couponApplied) {
                     await Coupon.findOneAndUpdate({ code: order.couponApplied.toUpperCase() }, { $inc: { usedCount: 1 } });
@@ -1235,9 +1227,7 @@ const finalizeHdfcOrder = async (hdfcOrderId) => {
             console.log(`[HDFC Status API] order ${order.orderId} marked Completed | amount ${order.totalAmount} | hdfcOrderId ${hdfcOrderId}`);
 
             for (const item of order.items) {
-                if (item.product) {
-                    await Product.findByIdAndUpdate(item.product, { $inc: { stock: -Math.abs(item.quantity || 1) } });
-                }
+                await adjustItemStock(Product, item, -Math.abs(item.quantity || 1));
             }
             if (order.couponApplied) {
                 await Coupon.findOneAndUpdate({ code: order.couponApplied.toUpperCase() }, { $inc: { usedCount: 1 } });

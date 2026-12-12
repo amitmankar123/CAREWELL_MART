@@ -72,7 +72,7 @@ const AdminCustomers = () => {
 
   return (
     <AdminLayout>
-      <div className="max-w-7xl mx-auto space-y-6">
+      <div className="w-full space-y-6">
         <div className="flex justify-between items-end">
           <div>
             <h1 className="text-xl font-serif font-black text-brand-dark uppercase tracking-widest leading-none mb-1">

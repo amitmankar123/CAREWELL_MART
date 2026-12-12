@@ -82,7 +82,7 @@ const AdminBlogs = () => {
     };
 
     return (
-        <div className="pt-8 md:pt-12 pb-12 px-4 md:px-8 space-y-8 max-w-7xl mx-auto">
+        <div className="pt-8 md:pt-12 pb-12 px-4 md:px-8 space-y-8 w-full">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-serif font-black text-brand-dark uppercase tracking-widest flex items-center gap-3">

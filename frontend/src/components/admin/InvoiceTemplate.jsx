@@ -1,4 +1,5 @@
 import React from 'react';
+import { choiceSummary } from '../../utils/sizePricing';
 
 // Convert number to words for the invoice footer
 const numberToWords = (num) => {
@@ -147,7 +148,7 @@ const InvoiceTemplate = ({ order }) => {
                   return (
                     <tr key={index} className="align-top">
                       <td className="py-3 px-4 text-gray-600">{index + 1}</td>
-                      <td className="py-3 px-2 text-gray-700 pr-8 leading-tight">{item.name} {item.size && `(${item.size})`}</td>
+                      <td className="py-3 px-2 text-gray-700 pr-8 leading-tight">{item.name} {choiceSummary(item) && `(${choiceSummary(item)})`}</td>
                       <td className="py-3 px-2 text-gray-600 text-center">3304</td>
                       <td className="py-3 px-2 text-gray-600 text-center">{qty} PCS</td>
                       <td className="py-3 px-2 text-gray-600 text-center">{rate.toFixed(2)}</td>

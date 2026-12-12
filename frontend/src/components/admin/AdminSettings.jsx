@@ -297,7 +297,7 @@ const AdminSettings = () => {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-3 pb-6 font-serif">
+    <div className="w-full space-y-3 pb-6 font-serif">
       <div className="mb-0.5">
         <h1 className="text-lg font-black text-brand-dark uppercase tracking-widest leading-none mb-1">
           Portal Settings

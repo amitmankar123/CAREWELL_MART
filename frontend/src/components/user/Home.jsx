@@ -8,13 +8,15 @@ import { FiHeart, FiShoppingCart, FiMenu, FiChevronDown, FiChevronRight, FiClock
 import { HiMapPin } from 'react-icons/hi2';
 import { TbTruckDelivery, TbRosetteDiscountCheck, TbPackageImport, TbShieldLock } from 'react-icons/tb';
 import { useShop } from '../../context/ShopContext';
-import { categoryLink } from '../../utils/categories';
 import { sectionsFor } from '../../utils/offerSections';
 import { SLOT_TOP, SLOT_BOTTOM, sectionSlot, sectionIdOf, slotOf } from '../../utils/bannerSlots';
 import ProductCard from './ProductCard';
 import SearchField from './app/SearchField';
 import BrandMark from './app/BrandMark';
 import MenuDrawer from './app/MenuDrawer';
+import { MobileSubNav } from './app/SubNav';
+import BrandSpotlightCard from './app/BrandSpotlightCard';
+import api from '../../utils/api';
 import { SectionTitle, EmptyState } from './app/ui';
 import { deliveryPlace } from './app/delivery';
 
@@ -74,7 +76,8 @@ const HomeHeader = () => {
           <FiChevronDown size={18} className="shrink-0 text-ink-soft" />
         </Link>
         <div className={wrap}>
-          <SearchField variant="outline" voice placeholder="Search for products, brands and more..." />
+          <SearchField variant="outline" size="sm" voice placeholder="Search for products, brands and more..." />
+          <MobileSubNav />
         </div>
       </div>
 
@@ -178,45 +181,31 @@ const TrustCard = () => (
   </section>
 );
 
-/* ---------------- Shop by category ---------------- */
+/* ---------------- Brands in Spotlight (admin: Marketing Tools) ---------------- */
 
-const CategoryTile = ({ to, label, children }) => (
-  <Link
-    to={to}
-    className="group flex flex-col lg:flex-row items-center lg:gap-4 rounded-2xl border border-[#DCE7F4] bg-gradient-to-b from-[#EEF5FD] to-[#E3EEF9] px-1 pt-1.5 pb-2 lg:px-4 lg:py-3 text-center lg:text-left transition-shadow hover:shadow-card hover:border-primary-line"
-  >
-    <span className="w-full lg:w-28 lg:shrink-0 aspect-[127/82] flex items-center justify-center">{children}</span>
-    <span className="mt-0.5 min-h-[2.4em] flex items-center text-[11.5px] max-[380px]:text-[10.5px] sm:text-[13px] lg:text-base lg:mt-0 font-semibold leading-[1.2] tracking-[-0.01em] text-ink line-clamp-2">
-      {label}
-    </span>
-  </Link>
-);
+const BrandSpotlight = () => {
+  const [cards, setCards] = useState([]);
 
-const ShopByCategory = ({ categories }) => {
-  if (!categories.length) return null;
-  // Two rows of four; the rest are one tap away under View All.
-  const shown = categories.slice(0, 8);
+  useEffect(() => {
+    let alive = true;
+    api.get('/brand-spotlights')
+      .then((res) => { if (alive) setCards(res.data?.data?.cards || []); })
+      .catch(() => { /* the section just stays hidden */ });
+    return () => { alive = false; };
+  }, []);
+
+  if (!cards.length) return null;
   return (
-    <section className={`${wrap} pt-6 lg:pt-10`} aria-label="Shop by category">
-      <SectionTitle
-        title="Shop by Category"
-        action={
-          <Link to="/categories" className="inline-flex items-center gap-0.5 text-[15px] font-bold text-[#1450B4] hover:underline">
-            View All ({categories.length}) <FiChevronRight size={18} />
-          </Link>
-        }
-      />
-      <div className="mt-3 lg:mt-5 grid grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-        {shown.map((c) => (
-          <CategoryTile key={c.code} to={categoryLink(c)} label={c.name}>
-            {c.image ? (
-              <img src={c.image} alt="" loading="lazy" className="max-w-full max-h-full object-contain mix-blend-multiply" />
-            ) : (
-              <img src="/logo.png" alt="" className="w-1/2 opacity-25 grayscale" />
-            )}
-          </CategoryTile>
+    <section className={`${wrap} pt-6 lg:pt-10`} aria-label="Brands in Spotlight">
+      <SectionTitle title="Brands in Spotlight" />
+      {/* Three across on a phone; more scroll sideways. */}
+      <ul className="mt-3 lg:mt-5 -mx-3 px-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 grid grid-flow-col auto-cols-[31%] sm:auto-cols-[23%] lg:auto-cols-[18%] gap-3 lg:gap-5 overflow-x-auto no-scrollbar snap-x">
+        {cards.map((card) => (
+          <li key={card._id} className="snap-start min-w-0">
+            <BrandSpotlightCard card={card} />
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 };
@@ -374,7 +363,7 @@ const RailSkeleton = () => (
 /* ---------------- Home ---------------- */
 
 const Home = () => {
-  const { products, categories, banners, offerSections, loading } = useShop();
+  const { products, banners, offerSections, loading } = useShop();
 
   const heroBanners = useMemo(
     () => banners.filter((b) => b.type === 'Main Slider' && isLiveImage(b)).slice(0, 8),
@@ -393,7 +382,7 @@ const Home = () => {
 
   // Promo strip banners grouped by where the admin placed them. A banner
   // whose section isn't on the page (hidden, expired, deleted or empty) moves
-  // up to the default spot below Shop by Category rather than vanishing.
+  // up to the default spot at the top (below the trust badges) rather than vanishing.
   const promoBySlot = useMemo(() => {
     const onPage = new Set(homeSections.map((s) => String(s._id)));
     const groups = new Map();
@@ -419,8 +408,8 @@ const Home = () => {
       <HomeHeader />
       <HeroBanners banners={heroBanners} loading={loading} />
       <TrustCard />
-      <ShopByCategory categories={categories} />
       <PromoBanners banners={promoAt(SLOT_TOP)} />
+      <BrandSpotlight />
 
       {stillLoading ? (
         <RailSkeleton />

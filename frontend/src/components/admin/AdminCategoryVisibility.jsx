@@ -41,13 +41,13 @@ const AdminCategoryVisibility = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4 min-h-screen">
+    <div className="w-full space-y-4 min-h-screen">
       <div className="flex justify-between items-end">
         <div>
           <h1 className="text-xl font-serif font-black text-brand-dark uppercase tracking-widest leading-none mb-1">
             Category Visibility Control
           </h1>
-          <p className="text-[8px] text-gray-400 font-medium uppercase tracking-[0.2em]">Hide a main category or a single subcategory; its products are hidden with it</p>
+          <p className="text-[8px] text-gray-400 font-medium uppercase tracking-[0.2em]">Hide a header category, a main category or a subcategory; its products are hidden with it</p>
         </div>
       </div>
 
@@ -77,13 +77,25 @@ const AdminCategoryVisibility = () => {
             </div>
 
             <ul className="divide-y divide-gray-50 max-h-56 overflow-y-auto">
-              {(cat.children || []).map((sub) => (
-                <li key={sub.code} className="flex items-center gap-2 px-3 py-1.5">
-                  <span className="font-mono text-[9px] font-bold text-gray-400 w-12 shrink-0">{sub.code}</span>
-                  <span className={`flex-1 min-w-0 truncate text-[12px] ${sub.isVisible && cat.isVisible ? 'text-gray-700' : 'text-gray-400 line-through'}`}>{sub.name}</span>
-                  <ToggleButton cat={sub} loadingId={loadingId} onToggle={handleToggle} small />
-                </li>
-              ))}
+              {(cat.children || []).map((sub) => {
+                const subShown = sub.isVisible && cat.isVisible;
+                return (
+                  <li key={sub.code}>
+                    <div className="flex items-center gap-2 px-3 py-1.5">
+                      <span className="font-mono text-[9px] font-bold text-gray-400 w-12 shrink-0">{sub.code}</span>
+                      <span className={`flex-1 min-w-0 truncate text-[12px] ${subShown ? 'text-gray-700' : 'text-gray-400 line-through'}`}>{sub.name}</span>
+                      <ToggleButton cat={sub} loadingId={loadingId} onToggle={handleToggle} small />
+                    </div>
+                    {(sub.children || []).map((child) => (
+                      <div key={child.code} className="flex items-center gap-2 pl-8 pr-3 py-1 bg-gray-50/60">
+                        <span className="font-mono text-[9px] font-bold text-gray-400 w-12 shrink-0">{child.code}</span>
+                        <span className={`flex-1 min-w-0 truncate text-[11px] ${child.isVisible && subShown ? 'text-gray-600' : 'text-gray-400 line-through'}`}>{child.name}</span>
+                        <ToggleButton cat={child} loadingId={loadingId} onToggle={handleToggle} small />
+                      </div>
+                    ))}
+                  </li>
+                );
+              })}
             </ul>
           </motion.div>
         ))}

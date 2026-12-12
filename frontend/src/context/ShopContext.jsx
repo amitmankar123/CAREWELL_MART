@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import api from '../utils/api';
-import { sizePriceFor } from '../utils/sizePricing';
+import { priceForChoice, lineChoice, imageForPack, productPacks, sameLine } from '../utils/sizePricing';
 
 const ShopContext = createContext();
 
@@ -174,11 +174,19 @@ export const ShopProvider = ({ children }) => {
       const next = prev.map((item) => {
         const p = byId.get(item._id);
         if (!p) return item; // hidden or deleted: checkout will say so
-        const price = sizePriceFor(p, item.selectedSize);
-        const oldPrice = p.oldPrice;
-        if (item.price === price && item.oldPrice === oldPrice && item.name === p.name && item.image === p.image) return item;
+        const choice = lineChoice(item);
+        const livePrice = priceForChoice(p, choice);
+        // A combination that is no longer sold keeps its old price; checkout
+        // asks the server, which says it is unavailable.
+        const price = livePrice === null ? item.price : livePrice;
+        const variant = (p.variants || []).find((v) =>
+          (v.size || null) === choice.size && (v.pack || null) === choice.pack && (v.color || null) === choice.color);
+        const oldPrice = variant ? (variant.oldPrice ?? undefined) : p.oldPrice;
+        const image = choice.pack ? imageForPack(p, choice.pack) : p.image;
+        const packCount = choice.pack ? productPacks(p).find((x) => x.label === choice.pack)?.count : undefined;
+        if (item.price === price && item.oldPrice === oldPrice && item.name === p.name && item.image === image && item.packCount === packCount) return item;
         changed = true;
-        return { ...item, price, oldPrice, name: p.name, image: p.image };
+        return { ...item, price, oldPrice, name: p.name, image, packCount };
       });
       return changed ? next : prev;
     });
@@ -208,7 +216,9 @@ export const ShopProvider = ({ children }) => {
             price: item.price,
             quantity: item.quantity,
             image: item.image,
-            size: item.size || item.selectedSize
+            size: item.size || item.selectedSize,
+            pack: item.pack || item.selectedPack,
+            color: item.color || item.selectedColor
           })),
           subTotal: breakdown?.subtotal,
           taxAmount: breakdown?.taxAmount,
@@ -251,7 +261,9 @@ export const ShopProvider = ({ children }) => {
           price: item.price,
           quantity: item.quantity,
           image: item.image,
-          size: item.size || item.selectedSize
+          size: item.size || item.selectedSize,
+          pack: item.pack || item.selectedPack,
+          color: item.color || item.selectedColor
         })),
         subTotal: breakdown?.subtotal,
         taxAmount: breakdown?.taxAmount,
@@ -283,10 +295,10 @@ export const ShopProvider = ({ children }) => {
     // The product page passes the quantity the customer picked; cards add one.
     const qty = Math.max(1, Math.floor(Number(product.quantity) || 1));
     setCart(prev => {
-      const existing = prev.find(item => item._id === product._id && item.selectedSize === product.selectedSize);
+      const existing = prev.find(item => sameLine(item, product));
       if (existing) {
         return prev.map(item =>
-          (item._id === product._id && item.selectedSize === product.selectedSize) ? { ...item, quantity: item.quantity + qty } : item
+          sameLine(item, product) ? { ...item, quantity: item.quantity + qty } : item
         );
       }
       return [...prev, { ...product, quantity: qty }];
@@ -294,13 +306,14 @@ export const ShopProvider = ({ children }) => {
     setIsCartDrawerOpen(true);
   };
 
-  const removeFromCart = (productId, size) => {
-    setCart(prev => prev.filter(item => !(item._id === productId && item.selectedSize === size)));
+  // Both take the cart line itself: its size, pack and colour pick the line.
+  const removeFromCart = (line) => {
+    setCart(prev => prev.filter(item => !sameLine(item, line)));
   };
 
-  const updateQuantity = (productId, size, delta) => {
+  const updateQuantity = (line, delta) => {
     setCart(prev => prev.map(item => {
-      if (item._id === productId && item.selectedSize === size) {
+      if (sameLine(item, line)) {
         const newQty = Math.max(1, item.quantity + delta);
         return { ...item, quantity: newQty };
       }

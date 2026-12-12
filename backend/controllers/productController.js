@@ -1,34 +1,48 @@
 const Product = require('../models/Product');
 const Category = require('../models/Category');
+const { normalizeVariantFields, usesVariants, VARIANT_FIELDS } = require('../utils/variants');
 
-// Sets a product's category path from its codes. The admin picks a subcategory
-// (and its main category); the names are copied from the category tree so a
+// Sets a product's category path from its codes. The admin picks a header
+// category and a main category (subCategoryCode) and, when that main category
+// has subcategories, optionally one of them (childCategoryCode); the names are copied from the category tree so a
 // client can never store a name that disagrees with the code. Returns an error
 // message, or null when the body is fine.
 const applyCategoryPath = async (body, { required }) => {
     delete body.category;
     delete body.subCategory;
+    delete body.childCategory;
     const subCode = typeof body.subCategoryCode === 'string' ? body.subCategoryCode.trim() : '';
     const mainCode = typeof body.categoryCode === 'string' ? body.categoryCode.trim() : '';
+    const childCode = typeof body.childCategoryCode === 'string' ? body.childCategoryCode.trim() : '';
     if (!subCode && !mainCode) {
         delete body.categoryCode;
         delete body.subCategoryCode;
-        return required ? 'Choose a main category and a subcategory.' : null;
+        delete body.childCategoryCode;
+        return required ? 'Choose a header category and a main category.' : null;
     }
-    if (!subCode) return 'Choose a subcategory.';
+    if (!subCode) return 'Choose a main category.';
 
     const sub = await Category.findOne({ code: subCode, level: 2 }).lean();
-    if (!sub) return 'The chosen subcategory no longer exists.';
-    if (mainCode && mainCode !== sub.parentCode) return `${sub.name} does not belong to the chosen main category.`;
+    if (!sub) return 'The chosen main category no longer exists.';
+    if (mainCode && mainCode !== sub.parentCode) return `${sub.name} does not belong to the chosen header category.`;
     const main = await Category.findOne({ code: sub.parentCode, level: 1 }).lean();
-    if (!main) return 'The main category of this subcategory no longer exists.';
+    if (!main) return 'The header category of this main category no longer exists.';
+
+    let child = null;
+    if (childCode) {
+        child = await Category.findOne({ code: childCode, level: 3 }).lean();
+        if (!child) return 'The chosen subcategory no longer exists.';
+        if (child.parentCode !== sub.code) return `${child.name} does not belong to ${sub.name}.`;
+    }
 
     body.categoryCode = main.code;
     body.subCategoryCode = sub.code;
+    body.childCategoryCode = child ? child.code : null;
     body.category = main.name;
     body.subCategory = sub.name;
+    body.childCategory = child ? child.name : '';
     // A product added to a hidden category stays hidden with it.
-    if (!main.isVisible || !sub.isVisible) body.isVisible = false;
+    if (!main.isVisible || !sub.isVisible || (child && !child.isVisible)) body.isVisible = false;
     return null;
 };
 
@@ -39,9 +53,10 @@ exports.getAllProducts = async (req, res, next) => {
         // Express parses ?category[$ne]=x into an object, which Mongoose would read as a
         // query operator. Anything that lands in the filter has to be a plain string.
         const str = (v) => (typeof v === 'string' ? v : '');
-        // category / subCategory accept a code (CAT001, SUB001) or a name.
+        // category / subCategory / childCategory accept a code (CAT001, SUB001, CHD001) or a name.
         const category = str(req.query.category);
         const subCategory = str(req.query.subCategory);
+        const childCategory = str(req.query.childCategory);
         const search = str(req.query.search);
 
         let query = { status: 'active', isVisible: true };
@@ -53,6 +68,10 @@ exports.getAllProducts = async (req, res, next) => {
         if (subCategory) {
             if (/^SUB\d+$/.test(subCategory)) query.subCategoryCode = subCategory;
             else query.subCategory = subCategory;
+        }
+        if (childCategory) {
+            if (/^CHD\d+$/.test(childCategory)) query.childCategoryCode = childCategory;
+            else query.childCategory = childCategory;
         }
         if (flashSale === 'true') query.flashSale = true;
         if (search) query.$text = { $search: search };
@@ -129,6 +148,46 @@ const cleanGallery = (body, mainImage) => {
     return null;
 };
 
+// Checks sizes, packs, colours and variant prices. On an update only the
+// option fields that were sent are given, so they are merged over the stored
+// product first: the rules need the whole set (e.g. new sizes need prices for
+// every pack). Returns an error message, or null.
+const applyVariantFields = async (body, productId) => {
+    const sent = VARIANT_FIELDS.filter((f) => body[f] !== undefined);
+    if (productId && sent.length === 0) {
+        // A variant product's price, MRP and stock come from its variants, so a
+        // quick edit of just these (e.g. the Inventory page) can't be applied.
+        if (['price', 'oldPrice', 'stock'].some((f) => body[f] !== undefined)) {
+            const stored = await Product.findById(productId).select(VARIANT_FIELDS.join(' ')).lean();
+            if (stored && usesVariants(stored)) {
+                return 'This product has packs or colours: change its price and stock per option in Products → Edit.';
+            }
+        }
+        return null;
+    }
+    const stored = productId ? await Product.findById(productId).select(VARIANT_FIELDS.join(' ')).lean() : null;
+    if (productId && !stored) return null; // the update reports the 404
+    const merged = {};
+    for (const f of VARIANT_FIELDS) merged[f] = body[f] !== undefined ? body[f] : stored?.[f];
+    const error = normalizeVariantFields(merged);
+    if (error) return error;
+    Object.assign(body, {
+        sizes: merged.sizes,
+        packs: merged.packs,
+        hasColors: merged.hasColors,
+        colors: merged.colors,
+        variants: merged.variants
+    });
+    if (merged.variants.length > 0) {
+        // Worked out from the variants; whatever the form sent is replaced.
+        body.sizePrices = [];
+        body.price = merged.price;
+        body.oldPrice = merged.oldPrice ?? null;
+        body.stock = merged.stock;
+    }
+    return null;
+};
+
 // Admin: Create product
 exports.createProduct = async (req, res, next) => {
     try {
@@ -136,6 +195,8 @@ exports.createProduct = async (req, res, next) => {
         if (pathError) return res.status(400).json({ status: 'error', message: pathError });
         const galleryError = cleanGallery(req.body);
         if (galleryError) return res.status(400).json({ status: 'error', message: galleryError });
+        const variantError = await applyVariantFields(req.body, null);
+        if (variantError) return res.status(400).json({ status: 'error', message: variantError });
         const newProduct = await Product.create(req.body);
         console.log('Product created successfully:', newProduct._id);
         res.status(201).json({ status: 'success', data: { product: newProduct } });
@@ -158,6 +219,8 @@ exports.updateProduct = async (req, res, next) => {
             const galleryError = cleanGallery(req.body, mainImage);
             if (galleryError) return res.status(400).json({ status: 'error', message: galleryError });
         }
+        const variantError = await applyVariantFields(req.body, req.params.id);
+        if (variantError) return res.status(400).json({ status: 'error', message: variantError });
         const product = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
         if (!product) return res.status(404).json({ status: 'error', message: 'Product not found.' });
 

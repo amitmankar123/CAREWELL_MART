@@ -25,7 +25,7 @@ const PLACEMENTS = [
   {
     type: 'Mid-Section',
     name: 'Home promo strip',
-    where: 'Below "Shop by Category" by default; each banner can be moved below any home offer section or to the bottom of the page. Banners in the same spot become a carousel.',
+    where: 'At the top of the home page, below the trust badges, by default; each banner can be moved below any home offer section or to the bottom of the page. Banners in the same spot become a carousel.',
     size: '2250 × 770 px',
     ratio: 2247 / 770,
     crops: false,
@@ -45,10 +45,10 @@ const slotLabel = (slot, sections) => {
   const id = sectionIdOf(slot);
   if (id) {
     const s = sections.find((x) => String(x._id) === id);
-    if (!s) return 'Below a deleted section (showing below "Shop by Category" instead)';
-    return `Below "${s.title}"${s.isActive ? '' : ' (section is hidden, so it shows below "Shop by Category")'}`;
+    if (!s) return 'Below a deleted section (showing at the top of the page instead)';
+    return `Below "${s.title}"${s.isActive ? '' : ' (section is hidden, so it shows at the top of the page)'}`;
   }
-  return 'Below "Shop by Category"';
+  return 'Top of the page (below the trust badges)';
 };
 
 const isLive = (b) => b.status === 'Live';
@@ -271,7 +271,7 @@ const BannerEditor = ({ initial, editing, sections, onClose, onSaved }) => {
                   value={slot}
                   onChange={(e) => setForm({ ...form, homeSlot: e.target.value })}
                 >
-                  <option value={SLOT_TOP}>Below "Shop by Category" (default)</option>
+                  <option value={SLOT_TOP}>Top of the page, below the trust badges (default)</option>
                   {homeSections.map((s) => (
                     <option key={s._id} value={sectionSlot(s._id)} disabled={!s.isActive}>
                       Below "{s.title}"{s.isActive ? '' : ' (hidden section, turn it on in Offer Sections to use)'}
@@ -281,7 +281,7 @@ const BannerEditor = ({ initial, editing, sections, onClose, onSaved }) => {
                   {!knownSlot && <option value={slot}>{slotLabel(slot, sections)}</option>}
                 </select>
                 <p className="mt-1.5 text-[12.5px] text-ink-muted">
-                  Sections are listed in the order they appear on the home page. If the chosen section is hidden, expired or deleted, the banner shows below "Shop by Category" instead.
+                  Sections are listed in the order they appear on the home page. If the chosen section is hidden, expired or deleted, the banner shows at the top of the page instead.
                 </p>
               </div>
             );
@@ -479,7 +479,7 @@ const AdminBanners = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto pb-12 font-sans text-ink">
+    <div className="w-full pb-12 font-sans text-ink">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-ink">Banners</h1>

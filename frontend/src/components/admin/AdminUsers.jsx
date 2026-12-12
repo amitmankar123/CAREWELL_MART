@@ -83,7 +83,7 @@ const AdminUsers = () => {
 
   if (selectedUser) {
     return (
-      <div className="max-w-7xl mx-auto space-y-3 pb-8 font-serif">
+      <div className="w-full space-y-3 pb-8 font-serif">
         <div className="flex justify-between items-center mb-1">
           <button
             onClick={() => setSelectedUser(null)}
@@ -198,7 +198,7 @@ const AdminUsers = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto space-y-3 font-serif">
+    <div className="w-full space-y-3 font-serif">
       <div className="flex justify-between items-end mb-1">
         <div>
           <h1 className="text-lg font-black text-brand-dark uppercase tracking-widest leading-none mb-1">

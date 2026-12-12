@@ -69,7 +69,14 @@ const productSchema = new mongoose.Schema({
         required: [true, 'Product must belong to a subcategory'],
         index: true
     },
-    // Display names of the two codes above. The server fills these from the
+    // Optional third level: set only when the subcategory has child categories
+    // and the admin picked one.
+    childCategoryCode: {
+        type: String,
+        default: null,
+        index: true
+    },
+    // Display names of the codes above. The server fills these from the
     // codes and rewrites them when a category is renamed; never set them directly.
     category: {
         type: String,
@@ -79,6 +86,10 @@ const productSchema = new mongoose.Schema({
     subCategory: {
         type: String,
         index: true
+    },
+    childCategory: {
+        type: String,
+        default: ''
     },
     description: {
         type: String,
@@ -143,6 +154,34 @@ const productSchema = new mongoose.Schema({
         _id: false,
         size: { type: String, required: true, trim: true },
         price: { type: Number, required: true, min: [0, 'Size price cannot be negative'] }
+    }],
+    // Variants (see backend/utils/variants.js). A product with packs, or with the
+    // colour option on, sells every Size × Pack × Colour combination at its own
+    // price, MRP and stock. Then `price`, `oldPrice` and `stock` above are worked
+    // out from the variants (cheapest price, total stock) and sizePrices is unused.
+    packs: [{
+        _id: false,
+        label: { type: String, required: true, trim: true }, // shown on the pack card, e.g. "20"
+        count: { type: Number, required: true, min: [1, 'A pack holds at least 1 item'] }, // "Number of Items"
+        images: { type: [String], default: [] } // shown when this pack is chosen
+    }],
+    // When on, the admin must add at least one colour and the buyer must pick one.
+    hasColors: {
+        type: Boolean,
+        default: false
+    },
+    colors: {
+        type: [String],
+        default: []
+    },
+    variants: [{
+        _id: false,
+        size: { type: String, default: null },
+        pack: { type: String, default: null }, // a pack label
+        color: { type: String, default: null },
+        price: { type: Number, required: true, min: [0, 'Price cannot be negative'] },
+        oldPrice: { type: Number, default: null }, // MRP, crossed out when higher than price
+        stock: { type: Number, default: 0, min: [0, 'Stock cannot be negative'] }
     }]
 }, { timestamps: true });
 

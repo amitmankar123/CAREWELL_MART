@@ -81,7 +81,7 @@ const ProductPicker = ({ products, categories, already, onAdd, onClose }) => {
     return products.filter((p) => {
       if (cat && p.categoryCode !== cat) return false;
       if (!q) return true;
-      return [p.name, p.brand, p.category, p.subCategory].some((v) => (v || '').toLowerCase().includes(q));
+      return [p.name, p.brand, p.category, p.subCategory, p.childCategory].some((v) => (v || '').toLowerCase().includes(q));
     });
   }, [products, query, cat]);
 
@@ -128,7 +128,7 @@ const ProductPicker = ({ products, categories, already, onAdd, onClose }) => {
                   <Thumb product={p} />
                   <span className="flex-1 min-w-0">
                     <span className="block text-[13px] font-semibold text-gray-800 truncate">{p.name}</span>
-                    <span className="block text-[11px] text-gray-500 truncate">{p.brand ? `${p.brand} · ` : ''}{p.category}{p.subCategory ? ` › ${p.subCategory}` : ''}</span>
+                    <span className="block text-[11px] text-gray-500 truncate">{p.brand ? `${p.brand} · ` : ''}{p.category}{p.subCategory ? ` › ${p.subCategory}` : ''}{p.childCategory ? ` › ${p.childCategory}` : ''}</span>
                   </span>
                   <span className="text-right shrink-0">
                     <span className="block text-[13px] font-bold text-gray-800">₹{Number(p.price).toLocaleString('en-IN')}</span>
@@ -351,7 +351,7 @@ const AdminOfferSections = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-4 min-h-screen">
+    <div className="w-full space-y-4 min-h-screen">
       <div className="flex flex-wrap justify-between items-end gap-3">
         <div>
           <h1 className="text-xl font-serif font-black text-brand-dark uppercase tracking-widest leading-none mb-1">Offer Sections</h1>

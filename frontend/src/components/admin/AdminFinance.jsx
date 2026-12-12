@@ -91,7 +91,7 @@ const AdminFinance = () => {
   if (loading) return <div className="h-96 flex items-center justify-center text-[10px] font-black uppercase tracking-[0.3em] text-brand-dark/20 animate-pulse">Synchronizing Ledgers...</div>;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4">
+    <div className="w-full space-y-4">
       <div className="flex justify-between items-end">
         <div>
           <h1 className="text-xl font-serif font-black text-brand-dark uppercase tracking-widest leading-none mb-1">

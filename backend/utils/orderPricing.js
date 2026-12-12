@@ -1,6 +1,7 @@
 const Product = require('../models/Product');
 const Coupon = require('../models/Coupon');
 const Settings = require('../models/Settings');
+const { resolveLineVariant, comboName } = require('./variants');
 
 /**
  * Recomputes an order's money from the database.
@@ -13,8 +14,9 @@ const Settings = require('../models/Settings');
  *
  * The arithmetic mirrors Checkout.jsx exactly, so the figure the customer is shown
  * is the figure they are charged:
- *   subTotal = sum(unitPrice * quantity), unitPrice = the chosen size's price
- *              from product.sizePrices, else product.price
+ *   subTotal = sum(unitPrice * quantity), unitPrice = the chosen variant's price
+ *              (Size × Pack × Colour) for a variant product, else the chosen
+ *              size's price from product.sizePrices, else product.price
  *   discount = percentage ? round(subTotal * value / 100) : value   (capped at subTotal)
  *   shipping = 0                       (delivery is priced into the product)
  *   codFee   = COD and enabled ? settings.codCharge : 0
@@ -55,17 +57,39 @@ const buildOrderPricing = async ({ items, couponCode, paymentMethod, claimedTota
         // Quantity is the only number the client gets to choose.
         const quantity = Math.max(1, Math.floor(Number(item.quantity) || 1));
 
-        // A sized product may price each size differently (product.sizePrices);
-        // a size without its own price falls back to the main price.
-        const size = typeof item.size === 'string' && item.size.trim() ? item.size.trim() : undefined;
-        const sizes = Array.isArray(product.sizes) ? product.sizes : [];
-        if (size && sizes.length > 0 && !sizes.includes(size)) {
-            fail(`Size ${size} is no longer available for ${product.name}. Please remove it from your cart and choose again.`);
+        const pick = (v) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+        let size = pick(item.size);
+
+        // A variant product (packs and/or colours) prices every Size × Pack ×
+        // Colour combination separately and keeps stock per combination.
+        const { variant, pack } = resolveLineVariant(
+            product,
+            { size, pack: pick(item.pack), color: pick(item.color) },
+            fail
+        );
+
+        let price;
+        if (variant) {
+            if (!(variant.stock >= quantity)) {
+                const what = `${product.name} (${comboName(variant.size, variant.pack, variant.color)})`;
+                fail(variant.stock > 0
+                    ? `Only ${variant.stock} left of ${what}. Please lower the quantity.`
+                    : `${what} is out of stock. Please remove it from your cart.`);
+            }
+            price = Number(variant.price) || 0;
+            size = variant.size || undefined;
+        } else {
+            // A sized product may price each size differently (product.sizePrices);
+            // a size without its own price falls back to the main price.
+            const sizes = Array.isArray(product.sizes) ? product.sizes : [];
+            if (size && sizes.length > 0 && !sizes.includes(size)) {
+                fail(`Size ${size} is no longer available for ${product.name}. Please remove it from your cart and choose again.`);
+            }
+            const sizeEntry = size && Array.isArray(product.sizePrices)
+                ? product.sizePrices.find((sp) => sp.size === size)
+                : null;
+            price = Number(sizeEntry ? sizeEntry.price : product.price) || 0;
         }
-        const sizeEntry = size && Array.isArray(product.sizePrices)
-            ? product.sizePrices.find((sp) => sp.size === size)
-            : null;
-        const price = Number(sizeEntry ? sizeEntry.price : product.price) || 0;
         subTotal += price * quantity;
 
         return {
@@ -73,8 +97,12 @@ const buildOrderPricing = async ({ items, couponCode, paymentMethod, claimedTota
             name: product.name,
             price,
             quantity,
-            image: product.image,
+            // A pack's own photo, so the order shows the pack that was bought.
+            image: (pack && pack.images && pack.images[0]) || product.image,
             size,
+            pack: variant ? variant.pack || undefined : undefined,
+            packCount: pack ? pack.count : undefined,
+            color: variant ? variant.color || undefined : undefined,
             returnWindowDays: product.returnWindowDays > 0 ? product.returnWindowDays : null
         };
     });

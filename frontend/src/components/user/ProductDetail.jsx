@@ -6,12 +6,16 @@ import {
 } from 'react-icons/fi';
 import { useShop } from '../../context/ShopContext';
 import api from '../../utils/api';
-import { sizePriceFor, sizePriceRange } from '../../utils/sizePricing';
+import { sizePriceFor, sizePriceRange, usesVariants, productColors, productPacks } from '../../utils/sizePricing';
 import { PENDING_COUPON_KEY } from '../../utils/pendingCoupon';
 import { productCategoryLinks } from '../../utils/categories';
 import ProductCard from './ProductCard';
 import { ProductImage, RatingPill, QtyStepper, Sheet, Spinner, EmptyState, formatINR, estimateDelivery, InlineToast } from './app/ui';
 import { deliveryLabel } from './app/delivery';
+
+// Price per item in a pack, to the paisa: ₹961 for 20 → "₹48.05".
+const formatPerItem = (value) =>
+  `₹${(Number(value) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 // Days the admin set for this product; empty or 0 means it cannot be returned.
 const returnDaysOf = (product) => (product?.returnWindowDays > 0 ? product.returnWindowDays : 0);
@@ -74,6 +78,10 @@ const ProductDetail = () => {
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [selectedSize, setSelectedSize] = useState(null);
   const [sizeError, setSizeError] = useState('');
+  // Variant products: the chosen pack (null = the first pack) and colour.
+  const [selectedPack, setSelectedPack] = useState(null);
+  const [selectedColor, setSelectedColor] = useState(null);
+  const [colorError, setColorError] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [toast, setToast] = useState(null);
 
@@ -149,6 +157,9 @@ const ProductDetail = () => {
     setAppliedCoupon(null);
     setSelectedSize(null); // Reset size when changing product
     setSizeError('');
+    setSelectedPack(null);
+    setSelectedColor(null);
+    setColorError('');
     setQuantity(1);
     setVisibleReviews(5); // Reset visible reviews
 
@@ -179,10 +190,45 @@ const ProductDetail = () => {
     );
   }
 
-  // Price of the chosen size; before a size is picked, the lowest size price.
+  const validSizes = Array.isArray(product.sizes) ? product.sizes : [];
+  const isVariant = usesVariants(product);
+  const packs = productPacks(product);
+  const colors = productColors(product);
+  // The first pack is chosen until the buyer picks another; one colour is chosen for them.
+  const activePack = packs.length ? (packs.find((p) => p.label === selectedPack) || packs[0]) : null;
+  const activeColor = colors.length === 1 ? colors[0] : selectedColor;
+
+  // The variants that fit what is chosen so far. An option not chosen yet
+  // (size, colour) matches every value, so prices show "From" the cheapest.
+  const variantsWhere = ({ size = selectedSize, pack = activePack?.label, color = activeColor } = {}) =>
+    (product.variants || []).filter((v) =>
+      (!validSizes.length || !size || v.size === size) &&
+      (!packs.length || v.pack === pack) &&
+      (!colors.length || !color || v.color === color));
+  const inStock = (list) => list.some((v) => v.stock > 0);
+  // The lowest price among options still in stock (all of them when none is).
+  const cheapestOf = (list) => {
+    const pool = inStock(list) ? list.filter((v) => v.stock > 0) : list;
+    return pool.reduce((a, b) => (!a || b.price < a.price ? b : a), null);
+  };
+
+  const choiceComplete = (!validSizes.length || !!selectedSize) && (!colors.length || !!activeColor);
+  const matching = isVariant ? variantsWhere() : [];
+  const chosenVariant = isVariant && choiceComplete ? matching[0] || null : null;
+  const shownVariant = chosenVariant || cheapestOf(matching);
+
+  // Price of the chosen option; before everything is picked, the lowest price that fits.
   const priceRange = sizePriceRange(product);
-  const unitPrice = selectedSize ? sizePriceFor(product, selectedSize) : priceRange.min;
-  const showFrom = priceRange.varies && !selectedSize;
+  let unitPrice;
+  let showFrom;
+  if (isVariant) {
+    unitPrice = shownVariant ? shownVariant.price : priceRange.min;
+    showFrom = !chosenVariant && new Set(matching.map((v) => v.price)).size > 1;
+  } else {
+    unitPrice = selectedSize ? sizePriceFor(product, selectedSize) : priceRange.min;
+    showFrom = priceRange.varies && !selectedSize;
+  }
+  const mrpSource = isVariant ? shownVariant?.oldPrice : product.oldPrice;
 
   const calculateDiscountedPrice = () => {
     if (!appliedCoupon) return unitPrice;
@@ -194,38 +240,66 @@ const ProductDetail = () => {
 
   const finalPrice = calculateDiscountedPrice();
 
-  const mrp = product.oldPrice && product.oldPrice > unitPrice ? product.oldPrice : null;
+  const mrp = mrpSource && mrpSource > unitPrice ? mrpSource : null;
   const discountPct = mrp ? Math.round(((mrp - finalPrice) / mrp) * 100) : 0;
 
-  const validSizes = Array.isArray(product.sizes) ? product.sizes : [];
+  // Stock left for the chosen combination (variant products only).
+  const variantStock = chosenVariant ? chosenVariant.stock : null;
 
-  const handleAddToCart = () => {
+  // Returns false (and points at the missing option) until every option is chosen.
+  const checkChoice = () => {
     if (validSizes.length > 0 && !selectedSize) {
       setSizeError('Choose a size to continue.');
       document.getElementById('size-picker')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return;
+      return false;
     }
+    if (colors.length > 0 && !activeColor) {
+      setColorError('Choose a colour to continue.');
+      document.getElementById('color-picker')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return false;
+    }
+    if (isVariant && !chosenVariant) {
+      setToast({ msg: 'This option is not available. Please choose another.', tone: 'error' });
+      return false;
+    }
+    if (variantStock !== null && quantity > variantStock) {
+      setToast({ msg: variantStock > 0 ? `Only ${variantStock} left of this option.` : 'This option is out of stock.', tone: 'error' });
+      return false;
+    }
+    return true;
+  };
+
+  // What the cart line carries for a variant product.
+  const variantLine = isVariant
+    ? {
+      selectedPack: activePack?.label || null,
+      selectedColor: activeColor || null,
+      packCount: activePack?.count,
+      oldPrice: chosenVariant?.oldPrice ?? undefined,
+      image: (activePack?.images && activePack.images[0]) || product.image,
+    }
+    : {};
+
+  const handleAddToCart = () => {
+    if (!checkChoice()) return;
 
     // The cart holds the real price; the coupon is applied once, on the whole
     // order, in the bag and at checkout (where the server re-checks it).
-    addToCart({ ...product, price: unitPrice, quantity, selectedSize });
+    addToCart({ ...product, price: unitPrice, quantity, selectedSize, ...variantLine });
     if (appliedCoupon?.code) sessionStorage.setItem(PENDING_COUPON_KEY, appliedCoupon.code);
     setIsAdded(true);
     setTimeout(() => setIsAdded(false), 2000);
   };
 
   const handleBuyNow = () => {
-    if (validSizes.length > 0 && !selectedSize) {
-      setSizeError('Choose a size to continue.');
-      document.getElementById('size-picker')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return;
-    }
+    if (!checkChoice()) return;
 
     const directProductData = {
       ...product,
       price: unitPrice,
       quantity: quantity,
       selectedSize,
+      ...variantLine,
     };
     setIsCartDrawerOpen(false);
     // Checkout re-validates this code and sends it to the server with the order,
@@ -256,8 +330,10 @@ const ProductDetail = () => {
   }));
   const maxBucket = Math.max(1, ...distribution.map((d) => d.count));
 
-  // Main photo first, then up to 9 extra photos.
-  const gallery = [...new Set([product.image, ...(Array.isArray(product.gallery) ? product.gallery : [])].filter(Boolean))].slice(0, 10);
+  // The main photo (the chosen pack's photo when it has one), then up to 9
+  // extra product photos.
+  const packImage = (activePack?.images || []).find(Boolean);
+  const gallery = [...new Set([packImage || product.image, ...(Array.isArray(product.gallery) ? product.gallery : [])].filter(Boolean))].slice(0, 10);
   if (!gallery.length) gallery.push(product.image);
   const showPhoto = (i) => setSelectedImageIndex((i + gallery.length) % gallery.length);
   const swipeHandlers = gallery.length > 1 ? {
@@ -275,16 +351,28 @@ const ProductDetail = () => {
   const label = deliveryLabel(user);
 
   // Links come from the live tree, so a renamed category still links correctly.
-  const { mainLink, subLink } = productCategoryLinks(categories, product);
+  const { mainLink, subLink, childLink } = productCategoryLinks(categories, product);
+
+  // Out of stock: the chosen combination, or (before everything is chosen)
+  // every combination that still fits; other products use the product stock.
+  const outOfStock = isVariant
+    ? (chosenVariant ? chosenVariant.stock <= 0 : !inStock(matching))
+    : typeof product.stock === 'number' && product.stock <= 0;
 
   const details = [
     ['Brand', product.brand],
     ['Category', product.category],
     ['Subcategory', product.subCategory],
-    ['Availability', typeof product.stock === 'number' ? (product.stock > 0 ? 'In stock' : 'Out of stock') : null],
+    ['Type', product.childCategory || null],
+    ['Number of Items', activePack ? activePack.count : null],
+    ['Colour', isVariant ? activeColor : null],
+    ['Availability', isVariant
+      ? (outOfStock ? 'Out of stock' : variantStock !== null && variantStock < 10 ? `Only ${variantStock} left` : 'In stock')
+      : typeof product.stock === 'number' ? (product.stock > 0 ? 'In stock' : 'Out of stock') : null],
   ].filter(([, v]) => v);
 
-  const outOfStock = typeof product.stock === 'number' && product.stock <= 0;
+  // Quantity can't go past the stock of the chosen combination.
+  const incQuantity = () => setQuantity((q) => (variantStock !== null ? Math.min(Math.max(1, variantStock), q + 1) : q + 1));
 
   const actionButtons = (
     <div className="flex gap-3">
@@ -319,11 +407,17 @@ const ProductDetail = () => {
             {subLink ? <Link to={subLink} className="hover:text-primary">{product.subCategory}</Link> : <span>{product.subCategory}</span>}
           </>
         )}
+        {product.subCategory && product.childCategory && (
+          <>
+            <FiChevronRight className="inline mx-1.5" size={14} />
+            {childLink ? <Link to={childLink} className="hover:text-primary">{product.childCategory}</Link> : <span>{product.childCategory}</span>}
+          </>
+        )}
       </nav>
 
       <div className="lg:app-container lg:grid lg:grid-cols-12 lg:gap-12 lg:items-start">
         {/* Gallery */}
-        <div className="lg:col-span-6 lg:sticky lg:top-[96px]">
+        <div className="lg:col-span-6 lg:sticky lg:top-[140px]">
           <div className="relative bg-surface lg:rounded-3xl aspect-square overflow-hidden group/photo" {...swipeHandlers}>
             <ProductImage key={currentImage} src={currentImage} alt={`${product.name}, photo ${selectedImageIndex + 1} of ${gallery.length}`} loading="eager" imgClassName="object-contain mix-blend-multiply p-6 lg:p-10" />
 
@@ -390,7 +484,7 @@ const ProductDetail = () => {
         <div className="lg:col-span-6 mt-4 lg:mt-0">
           <div className="app-container lg:px-0">
             <p className="text-sm font-semibold text-primary lg:hidden">
-              {product.category}{product.subCategory ? <span> · {product.subCategory}</span> : null}
+              {product.category}{product.subCategory ? <span> · {product.subCategory}</span> : null}{product.childCategory ? <span> · {product.childCategory}</span> : null}
             </p>
             {product.brand && <p className="hidden lg:block text-sm font-bold text-primary">{product.brand}</p>}
             <h1 className="mt-1 text-[22px] lg:text-[32px] font-extrabold text-ink leading-tight">{product.name}</h1>
@@ -412,6 +506,9 @@ const ProductDetail = () => {
               {showFrom && <span className="text-lg font-bold text-ink-soft">From</span>}
               <span className="text-[32px] font-extrabold text-ink tabular leading-none">{formatINR(finalPrice)}</span>
             </div>
+            {activePack && activePack.count > 1 && (
+              <p className="mt-1 text-sm font-semibold text-ink-soft tabular">({formatPerItem(finalPrice / activePack.count)} / count)</p>
+            )}
             <p className="mt-1 text-sm text-ink-muted">Inclusive of all taxes</p>
 
             {appliedCoupon && (
@@ -424,32 +521,112 @@ const ProductDetail = () => {
             )}
           </div>
 
+          {(validSizes.length > 0 || colors.length > 0 || packs.length > 0) && <div className="section-gap mt-5" />}
           {validSizes.length > 0 && (
             <>
-              <div className="section-gap mt-5" />
-              <div id="size-picker" className="app-container lg:px-0 py-4">
+              <div id="size-picker" className="app-container lg:px-0 pt-4">
                 <h2 className="text-[15px] font-bold text-ink">
                   Size: <span className="font-medium text-ink-soft">{selectedSize || 'Choose one'}</span>
                 </h2>
                 <div className="mt-2.5 grid grid-cols-6 gap-1.5 lg:gap-2 lg:max-w-[480px]">
-                  {validSizes.map((size) => (
-                    <button
-                      key={size}
-                      type="button"
-                      onClick={() => { setSelectedSize(size); setSizeError(''); }}
-                      aria-pressed={selectedSize === size}
-                      className={`min-w-0 min-h-[38px] rounded-lg border-[1.5px] px-1 py-1 flex flex-col items-center justify-center text-center text-[13px] font-bold leading-tight break-words transition-colors ${selectedSize === size ? 'border-primary bg-primary-soft text-primary-dark' : 'border-line-strong text-ink hover:border-ink-faint'}`}
-                    >
-                      <span className="block max-w-full">{size}</span>
-                      {priceRange.varies && (
-                        <span className="block max-w-full text-[10px] font-medium text-ink-muted tabular truncate">{formatINR(sizePriceFor(product, size))}</span>
-                      )}
-                    </button>
-                  ))}
+                  {validSizes.map((size) => {
+                    // Variant products: the price of this size in the chosen pack (and colour).
+                    const fits = isVariant ? variantsWhere({ size }) : [];
+                    const sizePrice = isVariant ? cheapestOf(fits)?.price : sizePriceFor(product, size);
+                    const soldOut = isVariant && !inStock(fits);
+                    return (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() => { setSelectedSize(size); setSizeError(''); }}
+                        aria-pressed={selectedSize === size}
+                        aria-label={soldOut ? `${size}, out of stock` : undefined}
+                        className={`min-w-0 min-h-[38px] rounded-lg border-[1.5px] px-1 py-1 flex flex-col items-center justify-center text-center text-[13px] font-bold leading-tight break-words transition-colors ${selectedSize === size ? 'border-primary bg-primary-soft text-primary-dark' : soldOut ? 'border-dashed border-line-strong text-ink-faint' : 'border-line-strong text-ink hover:border-ink-faint'}`}
+                      >
+                        <span className="block max-w-full">{size}</span>
+                        {priceRange.varies && sizePrice !== undefined && (
+                          <span className="block max-w-full text-[10px] font-medium text-ink-muted tabular truncate">{formatINR(sizePrice)}</span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
                 {sizeError && <p className="field-error" role="alert">{sizeError}</p>}
               </div>
             </>
+          )}
+
+          {colors.length > 0 && (
+            <div id="color-picker" className="app-container lg:px-0 pt-4">
+              <h2 className="text-[15px] font-bold text-ink">
+                Colour: <span className="font-medium text-ink-soft">{activeColor || 'Choose one'}</span>
+              </h2>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {colors.map((color) => {
+                  const soldOut = !inStock(variantsWhere({ color }));
+                  return (
+                    <button
+                      key={color}
+                      type="button"
+                      onClick={() => { setSelectedColor(color); setColorError(''); }}
+                      aria-pressed={activeColor === color}
+                      aria-label={soldOut ? `${color}, out of stock` : undefined}
+                      className={`min-h-[38px] rounded-lg border-[1.5px] px-3 text-[13px] font-bold transition-colors ${activeColor === color ? 'border-primary bg-primary-soft text-primary-dark' : soldOut ? 'border-dashed border-line-strong text-ink-faint' : 'border-line-strong text-ink hover:border-ink-faint'}`}
+                    >
+                      {color}
+                    </button>
+                  );
+                })}
+              </div>
+              {colorError && <p className="field-error" role="alert">{colorError}</p>}
+            </div>
+          )}
+
+          {packs.length > 0 && (
+            <div id="pack-picker" className="app-container lg:px-0 pt-4">
+              <h2 className="text-[15px] font-bold text-ink">
+                Unit Count: <span className="font-medium text-ink-soft">{activePack.label}</span>
+              </h2>
+              <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-3 gap-2 lg:max-w-[520px]">
+                {packs.map((pack) => {
+                  const fits = variantsWhere({ pack: pack.label });
+                  const best = cheapestOf(fits);
+                  const varies = new Set(fits.filter((v) => !inStock(fits) || v.stock > 0).map((v) => v.price)).size > 1;
+                  const soldOut = !inStock(fits);
+                  const on = activePack.label === pack.label;
+                  return (
+                    <button
+                      key={pack.label}
+                      type="button"
+                      onClick={() => { setSelectedPack(pack.label); setSelectedImageIndex(0); }}
+                      aria-pressed={on}
+                      className={`min-w-0 rounded-xl border-[1.5px] text-left overflow-hidden transition-colors ${on ? 'border-primary ring-1 ring-primary' : soldOut ? 'border-dashed border-line-strong' : 'border-line-strong hover:border-ink-faint'}`}
+                    >
+                      <span className={`block px-3 py-1.5 text-[15px] font-extrabold border-b ${on ? 'bg-primary-soft text-primary-dark border-primary-line' : 'text-ink border-line'}`}>
+                        {pack.label}
+                      </span>
+                      <span className="block px-3 py-2">
+                        {best ? (
+                          <>
+                            <span className="block text-[15px] font-bold text-ink tabular">
+                              {varies && <span className="text-[12px] font-medium text-ink-muted">From </span>}
+                              {formatINR(best.price)}
+                            </span>
+                            <span className="block text-[12px] text-ink-muted tabular">({formatPerItem(best.price / pack.count)} / count)</span>
+                            {best.oldPrice > best.price && (
+                              <span className="block text-[12px] text-ink-faint line-through tabular">{formatINR(best.oldPrice)}</span>
+                            )}
+                            {soldOut && <span className="block text-[12px] font-semibold text-danger">Out of stock</span>}
+                          </>
+                        ) : (
+                          <span className="block text-[12px] text-ink-muted">Not available</span>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
 
           <div className="section-gap mt-5 lg:mt-6" />
@@ -493,7 +670,7 @@ const ProductDetail = () => {
           <div className="hidden lg:block border-t border-line pt-6 pb-2">
             <div className="flex items-center gap-4 mb-4">
               <span className="text-[15px] font-bold text-ink">Quantity</span>
-              <QtyStepper value={quantity} onDec={() => setQuantity((q) => Math.max(1, q - 1))} onInc={() => setQuantity((q) => q + 1)} />
+              <QtyStepper value={quantity} onDec={() => setQuantity((q) => Math.max(1, q - 1))} onInc={incQuantity} />
             </div>
             {actionButtons}
           </div>
@@ -503,7 +680,7 @@ const ProductDetail = () => {
             <div className="section-gap" />
             <div className="app-container py-4 flex items-center justify-between">
               <span className="text-[15px] font-bold text-ink">Quantity</span>
-              <QtyStepper value={quantity} onDec={() => setQuantity((q) => Math.max(1, q - 1))} onInc={() => setQuantity((q) => q + 1)} />
+              <QtyStepper value={quantity} onDec={() => setQuantity((q) => Math.max(1, q - 1))} onInc={incQuantity} />
             </div>
           </div>
 

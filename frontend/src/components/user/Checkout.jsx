@@ -920,7 +920,7 @@ import { FiChevronLeft, FiTruck, FiShield, FiMinus, FiPlus, FiTrash2, FiCheck, F
 import { useShop } from '../../context/ShopContext';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
-import { sizePriceFor } from '../../utils/sizePricing';
+import { priceForChoice, lineChoice, findVariant, imageForPack, lineKey, choiceSummary } from '../../utils/sizePricing';
 
 const Checkout = () => {
   const { cart, products, removeFromCart, updateQuantity, cartTotal, cartCount, clearCart, verifyAndClearCart, orderId, user, isAuthenticated, isAuthLoading, settings, lastOrder, lastOrderTotal } = useShop();
@@ -1054,7 +1054,19 @@ const Checkout = () => {
   const liveDirect = directProduct && products.find((p) => p._id === directProduct._id);
   const directItem = directProduct
     ? (liveDirect
-      ? { ...directProduct, price: sizePriceFor(liveDirect, directProduct.selectedSize), oldPrice: liveDirect.oldPrice, name: liveDirect.name, image: liveDirect.image }
+      ? (() => {
+        const choice = lineChoice(directProduct);
+        const livePrice = priceForChoice(liveDirect, choice);
+        const variant = findVariant(liveDirect, choice);
+        return {
+          ...directProduct,
+          // A combination no longer sold keeps its price; the server rejects it at payment.
+          price: livePrice === null ? directProduct.price : livePrice,
+          oldPrice: variant ? (variant.oldPrice ?? undefined) : liveDirect.oldPrice,
+          name: liveDirect.name,
+          image: choice.pack ? imageForPack(liveDirect, choice.pack) : liveDirect.image,
+        };
+      })()
       : directProduct)
     : null;
   const displayItems = directItem ? [directItem] : cart;
@@ -1120,7 +1132,7 @@ const Checkout = () => {
     setIsPaymentLoading(true);
     try {
       const orderDetails = {
-        items: displayItems.map(i => ({ product: i._id, quantity: i.quantity || 1, price: i.price, name: i.name, image: i.image, size: i.selectedSize })),
+        items: displayItems.map(i => ({ product: i._id, quantity: i.quantity || 1, price: i.price, name: i.name, image: i.image, size: i.selectedSize, pack: i.selectedPack, color: i.selectedColor })),
         subTotal: subtotal,
         taxAmount: taxAmount,
         taxRate: currentTaxRate,
@@ -1181,7 +1193,9 @@ const Checkout = () => {
           price: i.price,
           name: i.name,
           image: i.image,
-          size: i.selectedSize
+          size: i.selectedSize,
+          pack: i.selectedPack,
+          color: i.selectedColor
         })),
         subTotal: subtotal,
         taxAmount: taxAmount,
@@ -1243,7 +1257,9 @@ const Checkout = () => {
           price: i.price,
           name: i.name,
           image: i.image,
-          size: i.selectedSize
+          size: i.selectedSize,
+          pack: i.selectedPack,
+          color: i.selectedColor
         })),
         subTotal: subtotal,
         taxAmount: taxAmount,
@@ -1287,7 +1303,9 @@ const Checkout = () => {
           price: i.price,
           name: i.name,
           image: i.image,
-          size: i.selectedSize
+          size: i.selectedSize,
+          pack: i.selectedPack,
+          color: i.selectedColor
         })),
         subTotal: subtotal,
         taxAmount: taxAmount,
@@ -1332,7 +1350,9 @@ const Checkout = () => {
           price: i.price,
           name: i.name,
           image: i.image,
-          size: i.selectedSize
+          size: i.selectedSize,
+          pack: i.selectedPack,
+          color: i.selectedColor
         })),
         couponCode: appliedCoupon?.code
       }, total, {
@@ -1671,13 +1691,13 @@ const Checkout = () => {
               {displayItems.length > 0 ? (
                 <ul className="mt-4 divide-y divide-line">
                   {displayItems.map((item) => (
-                    <li key={`${item._id}-${item.selectedSize || 'nosize'}`} className="py-4 first:pt-0 last:pb-0 flex gap-4">
+                    <li key={lineKey(item)} className="py-4 first:pt-0 last:pb-0 flex gap-4">
                       <div className="w-20 h-20 shrink-0 rounded-2xl bg-surface overflow-hidden">
                         {item.image && <img src={item.image} alt={item.name} className="w-full h-full object-contain mix-blend-multiply p-1.5" />}
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-[15px] font-semibold text-ink leading-snug line-clamp-2">{item.name}</p>
-                        {item.selectedSize && <p className="text-sm text-ink-muted">Size: {item.selectedSize}</p>}
+                        {choiceSummary(item) && <p className="text-sm text-ink-muted">{choiceSummary(item)}</p>}
                         <p className="mt-0.5 text-[13px] text-ink-muted">Delivery by {arrivingBy}</p>
                         <div className="mt-2 flex items-center gap-3">
                           {directProduct ? (
@@ -1685,11 +1705,11 @@ const Checkout = () => {
                           ) : (
                             <>
                               <div className="inline-flex items-center h-9 rounded-xl border border-line-strong">
-                                <button type="button" aria-label="Decrease quantity" onClick={() => updateQuantity(item._id, item.selectedSize, -1)} disabled={(item.quantity || 1) <= 1} className="w-9 h-full flex items-center justify-center disabled:text-ink-faint"><FiMinus size={14} /></button>
+                                <button type="button" aria-label="Decrease quantity" onClick={() => updateQuantity(item, -1)} disabled={(item.quantity || 1) <= 1} className="w-9 h-full flex items-center justify-center disabled:text-ink-faint"><FiMinus size={14} /></button>
                                 <span className="min-w-[24px] text-center text-[15px] font-bold tabular">{item.quantity || 1}</span>
-                                <button type="button" aria-label="Increase quantity" onClick={() => updateQuantity(item._id, item.selectedSize, 1)} className="w-9 h-full flex items-center justify-center text-primary"><FiPlus size={14} /></button>
+                                <button type="button" aria-label="Increase quantity" onClick={() => updateQuantity(item, 1)} className="w-9 h-full flex items-center justify-center text-primary"><FiPlus size={14} /></button>
                               </div>
-                              <button type="button" onClick={() => removeFromCart(item._id, item.selectedSize)} className="text-sm font-bold text-ink-muted hover:text-danger">Remove</button>
+                              <button type="button" onClick={() => removeFromCart(item)} className="text-sm font-bold text-ink-muted hover:text-danger">Remove</button>
                             </>
                           )}
                         </div>
@@ -1785,13 +1805,13 @@ const Checkout = () => {
                 <h2 className="text-[17px] font-extrabold text-ink">Order summary</h2>
                 <ul className="mt-3 space-y-3">
                   {displayItems.map((item) => (
-                    <li key={`${item._id}-${item.selectedSize || 'nosize'}`} className="flex items-center gap-3">
+                    <li key={lineKey(item)} className="flex items-center gap-3">
                       <div className="w-14 h-14 shrink-0 rounded-xl bg-surface overflow-hidden">
                         {item.image && <img src={item.image} alt="" className="w-full h-full object-contain mix-blend-multiply p-1" />}
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-[15px] font-semibold text-ink truncate">{item.name}</p>
-                        <p className="text-[13px] text-ink-muted">Qty {item.quantity || 1} · Delivery by {arrivingBy}</p>
+                        <p className="text-[13px] text-ink-muted">{choiceSummary(item) ? `${choiceSummary(item)} · ` : ''}Qty {item.quantity || 1} · Delivery by {arrivingBy}</p>
                       </div>
                       <span className="text-[15px] font-extrabold text-ink tabular">{fmt(item.price * (item.quantity || 1))}</span>
                     </li>
@@ -1907,7 +1927,7 @@ const Checkout = () => {
 
         {/* Desktop summary */}
         {displayItems.length > 0 && (
-          <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-[96px] space-y-4">
+          <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-[140px] space-y-4">
             {renderPriceDetails()}
             <button type="button" onClick={handleProceed} disabled={proceedDisabled} className="btn-cta btn-lg w-full">
               {proceedLabel}

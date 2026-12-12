@@ -1,9 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FiSearch, FiShoppingCart, FiChevronRight, FiGrid } from 'react-icons/fi';
+import { FiSearch, FiShoppingCart, FiArrowRight, FiArrowDown, FiGrid } from 'react-icons/fi';
 import { useShop } from '../../context/ShopContext';
 import { PageHeader, ProductImage, EmptyState, Spinner } from './app/ui';
 import { findCategory, categoryLink, inCategory as isInCategory, inSubCategory } from '../../utils/categories';
+
+// All Categories: header categories down the left rail; on the right, the
+// chosen header's banner and its main categories ("In the Spotlight"). A main
+// category opens the shop, where its subcategories show as chips.
+
+const SPOTLIGHT_LIMIT = 8;
 
 const CartIconLink = () => {
   const { cartCount } = useShop();
@@ -17,10 +23,30 @@ const CartIconLink = () => {
   );
 };
 
+const SectionTitle = ({ children }) => (
+  <h3 className="mt-6 mb-3 lg:mt-9 lg:mb-4 text-[15px] lg:text-xl font-extrabold text-ink">{children}</h3>
+);
+
+const TileGrid = ({ children }) => (
+  <ul className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-2.5 gap-y-4 lg:gap-x-4 lg:gap-y-6">{children}</ul>
+);
+
+const Tile = ({ to, picture, label }) => (
+  <li>
+    <Link to={to} className="group flex flex-col items-center gap-1.5 lg:gap-2 text-center">
+      <span className="w-full aspect-square rounded-2xl bg-primary-soft/70 overflow-hidden ring-1 ring-black/[0.04] group-hover:ring-2 group-hover:ring-primary transition">
+        <ProductImage src={picture} alt="" imgClassName="object-contain mix-blend-multiply p-1.5 lg:p-3 transition-transform duration-300 group-hover:scale-105" />
+      </span>
+      <span className="text-[11.5px] sm:text-[12.5px] lg:text-[14px] font-semibold text-ink leading-tight line-clamp-2">{label}</span>
+    </Link>
+  </li>
+);
+
 const CategoriesPage = () => {
   const { categories, products, loading } = useShop();
   const [params, setParams] = useSearchParams();
   const [active, setActive] = useState(params.get('c') || '');
+  const [expanded, setExpanded] = useState(null); // header code whose spotlight shows everything
 
   useEffect(() => {
     if (!active && categories.length) setActive(categories[0].slug);
@@ -34,19 +60,18 @@ const CategoriesPage = () => {
 
   const current = findCategory(categories, active) || categories[0];
 
-  // The category's subcategories in their set order, each with its product
-  // count and a picture (its own, else its first product's).
-  const { inCategory, types, brands } = useMemo(() => {
+  // Main categories in their set order, each with a picture: its own, else the
+  // first product photo found in it.
+  const { mains, brands } = useMemo(() => {
     const list = products.filter((p) => isInCategory(p, current));
+    const firstImage = (test) => list.find((p) => p.image && test(p))?.image || '';
     const brandMap = new Map();
     list.forEach((p) => { if (p.brand) brandMap.set(p.brand, (brandMap.get(p.brand) || 0) + 1); });
-    const subs = (current?.children || []).map((s) => {
-      const items = list.filter((p) => inSubCategory(p, s));
-      return { ...s, count: items.length, picture: s.image || items[0]?.image || '' };
-    });
     return {
-      inCategory: list,
-      types: subs,
+      mains: (current?.children || []).map((m) => ({
+        ...m,
+        picture: m.image || firstImage((p) => inSubCategory(p, m)),
+      })),
       brands: [...brandMap.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name).slice(0, 12),
     };
   }, [products, current]);
@@ -63,7 +88,7 @@ const CategoriesPage = () => {
   if (loading && categories.length === 0) {
     return (
       <>
-        <PageHeader title="Categories" back={false} actions={actions} />
+        <PageHeader title="All Categories" actions={actions} />
         <Spinner />
       </>
     );
@@ -72,7 +97,7 @@ const CategoriesPage = () => {
   if (!categories.length) {
     return (
       <>
-        <PageHeader title="Categories" back={false} actions={actions} />
+        <PageHeader title="All Categories" actions={actions} />
         <EmptyState
           icon={<FiGrid size={34} />}
           title="No categories yet"
@@ -84,33 +109,35 @@ const CategoriesPage = () => {
   }
 
   const shopLink = categoryLink(current);
+  const showAll = expanded === current.code;
+  const spotlight = showAll ? mains : mains.slice(0, SPOTLIGHT_LIMIT);
 
   return (
-    <div className="bg-white">
-      <PageHeader title="Categories" back={false} actions={actions} />
+    <div className="bg-white min-h-screen">
+      <PageHeader title="All Categories" actions={actions} />
 
-      <div className="lg:app-container lg:flex lg:gap-8 lg:pb-8">
-        {/* Category rail */}
+      <div className="lg:app-container lg:flex lg:gap-6 lg:pb-8">
+        {/* Header category rail */}
         <nav
           aria-label="Category list"
-          className="fixed lg:sticky top-14 lg:top-[96px] bottom-[calc(64px+env(safe-area-inset-bottom))] lg:bottom-auto left-0 w-[80px] sm:w-[92px] lg:w-64 shrink-0 bg-primary-soft border-r border-primary-line lg:bg-white lg:rounded-2xl lg:border lg:border-line overflow-y-auto no-scrollbar lg:max-h-[calc(100vh-120px)] lg:self-start z-20"
+          className="fixed lg:sticky top-14 lg:top-[140px] bottom-[calc(64px+env(safe-area-inset-bottom))] lg:bottom-auto left-0 w-[84px] sm:w-[96px] lg:w-[120px] shrink-0 bg-surface lg:rounded-2xl overflow-y-auto no-scrollbar lg:max-h-[calc(100vh-164px)] lg:self-start z-20"
         >
-          <ul className="lg:p-2">
+          <ul>
             {categories.map((c) => {
               const on = c.code === current.code;
               return (
-                <li key={c.code}>
+                <li key={c.code} className="border-b border-black/[0.06] last:border-0">
                   <button
                     type="button"
                     onClick={() => select(c.slug)}
                     aria-current={on ? 'true' : undefined}
-                    className={`relative w-full flex flex-col lg:flex-row items-center gap-1 lg:gap-3 px-1 py-2.5 lg:px-3 lg:py-2.5 lg:rounded-xl text-center lg:text-left transition-colors ${on ? 'bg-white lg:bg-primary-soft' : 'hover:bg-white/50 lg:hover:bg-surface'}`}
+                    className={`relative w-full flex flex-col items-center gap-1.5 px-1.5 pt-3 pb-2.5 text-center transition-colors ${on ? 'bg-white' : 'hover:bg-white/60'}`}
                   >
-                    {on && <span className="lg:hidden absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-primary" />}
-                    <span className={`w-11 h-11 lg:w-11 lg:h-11 shrink-0 rounded-full overflow-hidden transition ${on ? 'bg-primary-soft ring-2 ring-primary' : 'bg-white ring-1 ring-primary-line lg:bg-surface lg:ring-0'}`}>
-                      <ProductImage src={c.image} alt="" imgClassName="object-cover mix-blend-multiply" />
+                    {on && <span className="absolute left-0 inset-y-0 w-[3px] rounded-r bg-primary" />}
+                    <span className={`w-12 h-12 lg:w-14 lg:h-14 shrink-0 rounded-xl overflow-hidden ${on ? 'bg-primary-soft' : 'bg-white'}`}>
+                      <ProductImage src={c.image} alt="" imgClassName="object-contain mix-blend-multiply p-1" />
                     </span>
-                    <span className={`text-[10.5px] sm:text-[11.5px] lg:text-[15px] leading-tight ${on ? 'font-bold text-primary-dark' : 'font-medium text-primary-deep/70'}`}>
+                    <span className={`text-[11px] lg:text-[12.5px] leading-tight line-clamp-2 ${on ? 'font-bold text-primary' : 'font-medium text-ink-soft'}`}>
                       {c.name}
                     </span>
                   </button>
@@ -121,66 +148,69 @@ const CategoriesPage = () => {
         </nav>
 
         {/* Detail */}
-        <section className="pl-[92px] sm:pl-[106px] pr-4 lg:p-0 pt-4 lg:pt-0 flex-1 min-w-0" aria-live="polite">
+        <section className="pl-[96px] sm:pl-[110px] pr-3 lg:p-0 pt-3 lg:pt-0 flex-1 min-w-0" aria-live="polite">
+          {/* Banner */}
           <Link
             to={shopLink}
-            className="relative flex items-center overflow-hidden rounded-3xl bg-primary-soft min-h-[136px] lg:min-h-[200px] p-5 lg:p-8"
+            className="relative flex items-center h-[96px] sm:h-[120px] lg:h-[190px] rounded-2xl overflow-hidden bg-gradient-to-r from-primary-soft via-primary-soft to-white ring-1 ring-primary-line"
           >
-            <div className="relative z-10 max-w-[60%]">
-              <h2 className="text-[22px] lg:text-[32px] font-extrabold text-primary-dark leading-tight">{current.name}</h2>
-              <p className="mt-1 text-sm lg:text-base text-ink-soft">
-                {inCategory.length ? `${inCategory.length} product${inCategory.length === 1 ? '' : 's'} to choose from` : 'New stock arriving soon'}
-              </p>
-              <span className="mt-3 inline-flex items-center gap-1 text-[15px] font-bold text-primary">
-                View all <FiChevronRight size={18} />
+            <div className="relative z-10 pl-4 lg:pl-8 max-w-[55%]">
+              <h2 className="text-[16px] sm:text-[19px] lg:text-[30px] font-extrabold text-ink leading-tight line-clamp-2">{current.name}</h2>
+              <span className="mt-2 lg:mt-4 inline-flex items-center justify-center w-9 h-6 lg:w-12 lg:h-8 rounded-full bg-ink text-white">
+                <FiArrowRight size={15} />
               </span>
             </div>
-            <div className="absolute right-0 top-0 bottom-0 w-[45%]">
-              <ProductImage src={current.image} alt="" imgClassName="object-contain mix-blend-multiply p-3" />
+            <div className="absolute right-0 inset-y-0 w-[52%]">
+              <ProductImage src={current.image} alt="" imgClassName="object-contain object-right mix-blend-multiply p-2" />
             </div>
           </Link>
 
-          {types.length > 0 && (
-            <div className="mt-7">
-              <h3 className="text-[17px] lg:text-xl font-extrabold text-ink">Subcategories</h3>
-              <ul className="mt-4 grid grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-2.5 gap-y-4 lg:gap-x-3 lg:gap-y-5">
-                {types.map((t) => (
-                  <li key={t.code}>
-                    <Link
-                      to={categoryLink(current, t)}
-                      className="group flex flex-col items-center text-center gap-1.5 lg:gap-2"
-                    >
-                      <span className="w-full aspect-square max-w-[120px] rounded-xl lg:rounded-2xl bg-surface overflow-hidden ring-1 ring-line group-hover:ring-primary transition">
-                        <ProductImage src={t.picture || current.image} alt="" imgClassName="object-contain mix-blend-multiply p-1.5 lg:p-3" />
-                      </span>
-                      <span className="text-[12px] sm:text-[13px] lg:text-[15px] font-semibold text-ink leading-tight">{t.name}</span>
-                      {t.count > 0 && <span className="-mt-1 text-[11px] lg:text-xs text-ink-muted">{t.count} item{t.count === 1 ? '' : 's'}</span>}
-                    </Link>
-                  </li>
+          {/* Main categories */}
+          {mains.length > 0 && (
+            <>
+              <SectionTitle>In the Spotlight</SectionTitle>
+              <TileGrid>
+                {spotlight.map((m) => (
+                  <Tile key={m.code} to={categoryLink(current, m)} picture={m.picture || current.image} label={m.name} />
                 ))}
-              </ul>
-            </div>
+                {mains.length > SPOTLIGHT_LIMIT && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => setExpanded(showAll ? null : current.code)}
+                      aria-expanded={showAll}
+                      className="group w-full flex flex-col items-center gap-1.5 lg:gap-2 text-center"
+                    >
+                      <span className="w-full aspect-square rounded-full bg-primary-soft flex items-center justify-center text-primary group-hover:bg-primary-line transition-colors">
+                        <FiArrowDown size={30} className={`transition-transform ${showAll ? 'rotate-180' : ''}`} />
+                      </span>
+                      <span className="text-[11.5px] sm:text-[12.5px] lg:text-[14px] font-semibold text-ink leading-tight">{showAll ? 'Show less' : 'View All'}</span>
+                    </button>
+                  </li>
+                )}
+              </TileGrid>
+            </>
           )}
 
           {brands.length > 0 && (
-            <div className="mt-8">
-              <h3 className="text-[17px] lg:text-xl font-extrabold text-ink">Popular brands</h3>
-              <ul className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <>
+              <SectionTitle>Popular brands</SectionTitle>
+              <ul className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-3">
                 {brands.map((b) => (
                   <li key={b}>
                     <Link
-                      to={`${categoryLink(current)}&brand=${encodeURIComponent(b)}`}
-                      className="flex items-center justify-center h-14 px-3 rounded-2xl border border-line-strong text-[15px] font-bold text-ink-soft hover:border-primary hover:text-primary text-center truncate"
+                      to={`${shopLink}&brand=${encodeURIComponent(b)}`}
+                      className="flex items-center justify-center h-12 lg:h-14 px-3 rounded-2xl bg-surface text-[13px] lg:text-[15px] font-bold text-ink-soft hover:bg-primary-soft hover:text-primary text-center truncate transition-colors"
                     >
                       {b}
                     </Link>
                   </li>
                 ))}
               </ul>
-            </div>
+            </>
           )}
 
-          {types.length === 0 && brands.length === 0 && (
+          {mains.length === 0 && brands.length === 0 && (
             <Link to={shopLink} className="mt-6 btn-outline btn-md w-full lg:w-auto">
               Browse {current.name}
             </Link>

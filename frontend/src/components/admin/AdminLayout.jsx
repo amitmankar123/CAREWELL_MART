@@ -26,7 +26,9 @@ import {
   FiMapPin,
   FiZap,
   FiEye,
-  FiTarget
+  FiTarget,
+  FiFolder,
+  FiStar
 } from 'react-icons/fi';
 import { motion, AnimatePresence } from 'framer-motion';
 import { onMessageListener } from '../../utils/firebase-config';
@@ -34,9 +36,17 @@ import { onMessageListener } from '../../utils/firebase-config';
 const AdminLayout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth > 1024);
   const location = useLocation();
-  // The Marketing Tools group starts open while one of its pages is showing.
-  const marketingPaths = ['/admin/marketing', '/admin/banners', '/admin/coupons'];
-  const [isMarketingOpen, setIsMarketingOpen] = useState(() => marketingPaths.some((p) => location.pathname.startsWith(p)));
+  // Sidebar groups that are open. A group starts open while one of its pages is showing.
+  const [openGroups, setOpenGroups] = useState(() => new Set(
+    [['Categories', '/admin/categor'], ['Marketing Tools', ['/admin/marketing', '/admin/banners', '/admin/coupons']]]
+      .filter(([, paths]) => [].concat(paths).some((p) => location.pathname.startsWith(p)))
+      .map(([title]) => title)
+  ));
+  const toggleGroup = (title) => setOpenGroups((prev) => {
+    const next = new Set(prev);
+    if (next.has(title)) next.delete(title); else next.add(title);
+    return next;
+  });
   const navigate = useNavigate();
   const { isAuthenticated, isAuthLoading, logout, user } = useShop();
 
@@ -89,8 +99,17 @@ const AdminLayout = () => {
 
   const menuItems = [
     { title: 'Overview', path: '/admin', icon: <FiBox /> },
-    { title: 'Categories', path: '/admin/categories', icon: <FiLayers /> },
-    { title: 'Category Visibility', path: '/admin/category-visibility', icon: <FiEye /> },
+    {
+      title: 'Categories',
+      icon: <FiLayers />,
+      children: [
+        { title: 'All Categories', path: '/admin/categories', icon: <FiLayers /> },
+        { title: 'Header Categories', path: '/admin/categories/header', icon: <FiGrid /> },
+        { title: 'Main Categories', path: '/admin/categories/main', icon: <FiFolder /> },
+        { title: 'Subcategories', path: '/admin/categories/sub', icon: <FiTag /> },
+        { title: 'Category Visibility', path: '/admin/category-visibility', icon: <FiEye /> },
+      ],
+    },
     { title: 'Products', path: '/admin/products', icon: <FiShoppingBag /> },
     { title: 'Inventory', path: '/admin/inventory', icon: <FiBox /> },
     { title: 'Orders', path: '/admin/orders', icon: <FiShoppingBag /> },
@@ -105,6 +124,7 @@ const AdminLayout = () => {
       children: [
         { title: 'Marketing Overview', path: '/admin/marketing', icon: <FiGrid /> },
         { title: 'Offer Sections', path: '/admin/marketing/offers', icon: <FiZap /> },
+        { title: 'Brands in Spotlight', path: '/admin/marketing/brands', icon: <FiStar /> },
         { title: 'Banners', path: '/admin/banners', icon: <FiImage /> },
         { title: 'Coupons', path: '/admin/coupons', icon: <FiTag /> },
       ],
@@ -203,19 +223,20 @@ const AdminLayout = () => {
             // Collapsed sidebar: show the group's pages as plain icons.
             if (!isSidebarOpen) return item.children.map((child) => renderLink(child, true));
             const groupActive = item.children.some((c) => location.pathname === c.path);
+            const isOpen = openGroups.has(item.title);
             return (
               <div key={item.title}>
                 <button
                   type="button"
-                  onClick={() => setIsMarketingOpen((o) => !o)}
-                  aria-expanded={isMarketingOpen}
+                  onClick={() => toggleGroup(item.title)}
+                  aria-expanded={isOpen}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 ${groupActive ? 'text-white' : 'text-white/60 hover:text-white hover:bg-white/10'}`}
                 >
                   <div className="shrink-0">{React.cloneElement(item.icon, { size: 20 })}</div>
                   <span className="flex-1 text-left text-[14px] font-semibold whitespace-nowrap">{item.title}</span>
-                  <FiChevronDown size={16} className={`transition-transform ${isMarketingOpen ? 'rotate-180' : ''}`} />
+                  <FiChevronDown size={16} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                 </button>
-                {isMarketingOpen && <div className="space-y-0.5">{item.children.map((child) => renderLink(child, true))}</div>}
+                {isOpen && <div className="space-y-0.5">{item.children.map((child) => renderLink(child, true))}</div>}
               </div>
             );
           })}

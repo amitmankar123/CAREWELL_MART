@@ -28,6 +28,10 @@ const orderSchema = new mongoose.Schema({
             },
             image: String,
             size: String,
+            // Variant products only: the pack label, its number of items, and the colour.
+            pack: String,
+            packCount: Number,
+            color: String,
             // Copied from the product when the order is placed, so a later change to
             // the product does not change what this order allows. null = not returnable.
             returnWindowDays: Number
