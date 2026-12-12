@@ -39,6 +39,14 @@ const OptionRow = ({ children, onClick, control }) => (
   </button>
 );
 
+// A step back up the category tree ("‹ Medical Equipment").
+const BackRow = ({ children, onClick }) => (
+  <button type="button" onClick={onClick} className="w-full flex items-center gap-1.5 py-1.5 text-left text-sm font-semibold text-ink-muted hover:text-primary">
+    <FiChevronLeft size={16} className="shrink-0" />
+    <span className="flex-1 min-w-0">{children}</span>
+  </button>
+);
+
 const FilterGroup = ({ title, children }) => (
   <div className="py-4 border-b border-line last:border-0">
     <h3 className="text-[15px] font-bold text-ink mb-1">{title}</h3>
@@ -170,34 +178,44 @@ const Shop = () => {
 
   const filterPanel = (
     <div>
+      {/* Category tree, one level at a time: links back up to the levels
+          above, then the level below the current category, so on Nebulizers
+          the list is Nebulizers' own subcategories. */}
       <FilterGroup title="Category">
-        <OptionRow onClick={() => handleCategoryChange('all')} control={<Radio checked={activeCategory === 'all'} />}>All categories</OptionRow>
-        {categories.map((c) => (
-          <OptionRow key={c.code} onClick={() => handleCategoryChange(c.slug)} control={<Radio checked={currentCat?.code === c.code} />}>
-            {c.name}
-          </OptionRow>
-        ))}
+        {!currentCat ? (
+          <>
+            <OptionRow onClick={() => handleCategoryChange('all')} control={<Radio checked />}>All categories</OptionRow>
+            {categories.map((c) => (
+              <OptionRow key={c.code} onClick={() => handleCategoryChange(c.slug)} control={<Radio checked={false} />}>
+                {c.name}
+              </OptionRow>
+            ))}
+          </>
+        ) : currentSub && childOptions.length > 0 ? (
+          <>
+            <BackRow onClick={() => handleCategoryChange('all')}>All categories</BackRow>
+            <BackRow onClick={() => handleSubChange(null)}>{currentCat.name}</BackRow>
+            <p className="mt-2 mb-0.5 text-[15px] font-extrabold text-ink">{currentSub.name}</p>
+            <OptionRow onClick={() => handleChildChange(null)} control={<Radio checked={!currentChild} />}>All {currentSub.name}</OptionRow>
+            {childOptions.map((c) => (
+              <OptionRow key={c.code} onClick={() => handleChildChange(c.slug)} control={<Radio checked={currentChild?.code === c.code} />}>
+                {c.name}{c.count > 0 && <span className="text-ink-muted"> ({c.count})</span>}
+              </OptionRow>
+            ))}
+          </>
+        ) : (
+          <>
+            <BackRow onClick={() => handleCategoryChange('all')}>All categories</BackRow>
+            <p className="mt-2 mb-0.5 text-[15px] font-extrabold text-ink">{currentCat.name}</p>
+            <OptionRow onClick={() => handleSubChange(null)} control={<Radio checked={!currentSub} />}>All {currentCat.name}</OptionRow>
+            {subOptions.map((sub) => (
+              <OptionRow key={sub.code} onClick={() => handleSubChange(sub.slug)} control={<Radio checked={currentSub?.code === sub.code} />}>
+                {sub.name}{sub.count > 0 && <span className="text-ink-muted"> ({sub.count})</span>}
+              </OptionRow>
+            ))}
+          </>
+        )}
       </FilterGroup>
-      {subOptions.length > 0 && (
-        <FilterGroup title="Type">
-          <OptionRow onClick={() => handleSubChange(null)} control={<Radio checked={!activeSubCategory} />}>All types</OptionRow>
-          {subOptions.map((s) => (
-            <OptionRow key={s.code} onClick={() => handleSubChange(s.slug)} control={<Radio checked={currentSub?.code === s.code} />}>
-              {s.name}{s.count > 0 && <span className="text-ink-muted"> ({s.count})</span>}
-            </OptionRow>
-          ))}
-        </FilterGroup>
-      )}
-      {childOptions.length > 0 && (
-        <FilterGroup title={currentSub.name}>
-          <OptionRow onClick={() => handleChildChange(null)} control={<Radio checked={!activeChildCategory} />}>All {currentSub.name}</OptionRow>
-          {childOptions.map((c) => (
-            <OptionRow key={c.code} onClick={() => handleChildChange(c.slug)} control={<Radio checked={currentChild?.code === c.code} />}>
-              {c.name}{c.count > 0 && <span className="text-ink-muted"> ({c.count})</span>}
-            </OptionRow>
-          ))}
-        </FilterGroup>
-      )}
       {brandOptions.length > 0 && (
         <FilterGroup title="Brand">
           {brandOptions.map((b) => (
