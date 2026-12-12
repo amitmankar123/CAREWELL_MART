@@ -69,7 +69,7 @@ const Auth = () => {
 
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(1); // 1: Phone, 2: OTP (for customer)
-  const [otp, setOtp] = useState(['', '', '', '', '', '']);
+  const [otp, setOtp] = useState(['', '', '', '']);
   const [notification, setNotification] = useState(null);
   const [resendIn, setResendIn] = useState(0);
 
@@ -94,9 +94,9 @@ const Auth = () => {
     const digits = value.replace(/\D/g, '');
     if (digits.length > 1) {
       const next = [...otp];
-      digits.slice(0, 6 - index).split('').forEach((d, i) => { next[index + i] = d; });
+      digits.slice(0, 4 - index).split('').forEach((d, i) => { next[index + i] = d; });
       setOtp(next);
-      const last = Math.min(index + digits.length, 5);
+      const last = Math.min(index + digits.length, 3);
       document.getElementById(`otp-${last}`)?.focus();
       return;
     }
@@ -106,7 +106,7 @@ const Auth = () => {
     setOtp(newOtp);
 
     // Auto-focus move
-    if (value !== '' && index < 5) {
+    if (value !== '' && index < 3) {
       const nextInput = document.getElementById(`otp-${index + 1}`);
       if (nextInput) nextInput.focus();
     }
@@ -128,7 +128,7 @@ const Auth = () => {
           await api.post('/auth/send-otp', { phone: form.phone, isLogin: isLogin });
           setStep(2);
           setResendIn(30);
-          showNotification(`We sent a 6-digit code to +91 ${form.phone}.`);
+          showNotification(`We sent a 4-digit code to +91 ${form.phone}.`);
         } else {
           showNotification("Enter a valid 10-digit mobile number.", 'error');
         }
@@ -176,7 +176,7 @@ const Auth = () => {
     try {
       await api.post('/auth/send-otp', { phone: form.phone, isLogin: isLogin });
       setResendIn(30);
-      setOtp(['', '', '', '', '', '']);
+      setOtp(['', '', '', '']);
       showNotification(`We sent a new code to +91 ${form.phone}.`);
     } catch (err) {
       showNotification(err.response?.data?.message || "Couldn't resend the code. Try again.", 'error');
@@ -260,7 +260,7 @@ const Auth = () => {
   /* Customer: phone + OTP                                             */
   /* ---------------------------------------------------------------- */
   if (!isAdminPath) {
-    const otpComplete = otp.join('').length === 6;
+    const otpComplete = otp.join('').length === 4;
     return (
       <div className="fixed inset-0 z-[999] bg-white overflow-y-auto lg:flex">
         {/* Illustration panel */}
@@ -288,11 +288,11 @@ const Auth = () => {
               </>
             ) : (
               <>
-                <button type="button" onClick={() => { setStep(1); setOtp(['', '', '', '', '', '']); }} className="-ml-1 mb-4 inline-flex items-center gap-1.5 text-[15px] font-bold text-primary">
+                <button type="button" onClick={() => { setStep(1); setOtp(['', '', '', '']); }} className="-ml-1 mb-4 inline-flex items-center gap-1.5 text-[15px] font-bold text-primary">
                   <FiArrowLeft size={18} /> Change number
                 </button>
                 <h1 className="text-[30px] lg:text-[38px] font-extrabold text-ink leading-tight tracking-tight">Enter the code</h1>
-                <p className="mt-2 text-[17px] text-ink-muted">We sent a 6-digit code to <span className="font-bold text-ink">+91 {form.phone}</span></p>
+                <p className="mt-2 text-[17px] text-ink-muted">We sent a 4-digit code to <span className="font-bold text-ink">+91 {form.phone}</span></p>
               </>
             )}
 
@@ -339,7 +339,7 @@ const Auth = () => {
                 </div>
               ) : (
                 <div>
-                  <label htmlFor="otp-0" className="field-label">6-digit code</label>
+                  <label htmlFor="otp-0" className="field-label">4-digit code</label>
                   <div className="flex justify-between gap-2 sm:gap-3">
                     {otp.map((digit, index) => (
                       <input
@@ -349,7 +349,7 @@ const Auth = () => {
                         inputMode="numeric"
                         autoComplete={index === 0 ? "one-time-code" : "off"}
                         aria-label={`Digit ${index + 1}`}
-                        maxLength={index === 0 ? 6 : 1}
+                        maxLength={index === 0 ? 4 : 1}
                         value={digit}
                         onChange={(e) => handleOtpChange(index, e.target.value)}
                         onKeyDown={(e) => handleKeyDown(index, e)}

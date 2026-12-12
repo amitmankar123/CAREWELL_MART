@@ -52,12 +52,12 @@ exports.sendOtp = async (req, res, next) => {
         // Boolean condition for REAL OTP vs DEFAULT
         const USE_SMSHUB = String(process.env.USE_REAL_OTP).toLowerCase() === 'true';
 
-        // Generate 6-digit OTP (Hardcoded for Master Testing Account)
+        // Generate 4-digit OTP (Hardcoded for Master Testing Account)
         let otpCode;
         if (phone === '9999900000') {
-            otpCode = '123456';
+            otpCode = '1234';
         } else {
-            otpCode = USE_SMSHUB ? Math.floor(100000 + Math.random() * 900000).toString() : '123456';
+            otpCode = USE_SMSHUB ? Math.floor(1000 + Math.random() * 9000).toString() : '1234';
         }
 
         const otpExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
@@ -131,7 +131,7 @@ exports.verifyOtp = async (req, res, next) => {
         if (!phone || !otp) return res.status(400).json({ status: 'error', message: 'Phone and OTP required.' });
 
         let user;
-        if (phone === '9999900000' && otp === '123456') {
+        if (phone === '9999900000' && otp === '1234') {
             user = await User.findOne({ phone });
             if (!user) {
                 user = await User.create({ phone, role: 'customer', name: 'Master Tester' });

@@ -18,6 +18,9 @@ const formatPerItem = (value) =>
   `₹${(Number(value) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 // Days the admin set for this product; empty or 0 means it cannot be returned.
+// How much the desktop hover zoom enlarges the photo.
+const ZOOM_LEVEL = 2.5;
+
 const returnDaysOf = (product) => (product?.returnWindowDays > 0 ? product.returnWindowDays : 0);
 
 const policyCopy = (settings, returnDays = 0) => ({
@@ -74,6 +77,11 @@ const ProductDetail = () => {
   const { products, categories, addToCart, toggleWishlist, isInWishlist, loading, isAuthenticated, user, setIsCartDrawerOpen, cartCount, settings } = useShop();
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const swipeStartX = useRef(null);
+  // Desktop hover zoom: the cursor position over the main photo, as fractions
+  // of its box, plus the box and zoom pane sizes measured on entry.
+  const photoBoxRef = useRef(null);
+  const galleryColRef = useRef(null);
+  const [zoom, setZoom] = useState(null);
   const [isAdded, setIsAdded] = useState(false);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [selectedSize, setSelectedSize] = useState(null);
@@ -346,6 +354,39 @@ const ProductDetail = () => {
     },
   } : {};
   const currentImage = gallery[selectedImageIndex] || product.image;
+
+  // Hover zoom (desktop with a mouse only): a lens follows the cursor over the
+  // photo and a pane beside it, over the product info, shows that area enlarged.
+  const handlePhotoMove = (e) => {
+    if (!photoBoxRef.current || !galleryColRef.current) return;
+    if (!window.matchMedia('(min-width: 1024px) and (hover: hover)').matches) return;
+    const box = photoBoxRef.current.getBoundingClientRect();
+    const col = galleryColRef.current.getBoundingClientRect();
+    setZoom({
+      x: Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)),
+      y: Math.min(1, Math.max(0, (e.clientY - box.top) / box.height)),
+      w: box.width,
+      h: box.height,
+      pw: col.width,
+      ph: box.height,
+    });
+  };
+  let zoomView = null;
+  if (zoom) {
+    const zw = zoom.w * ZOOM_LEVEL;
+    const zh = zoom.h * ZOOM_LEVEL;
+    const tx = Math.min(0, Math.max(zoom.pw - zw, zoom.pw / 2 - zoom.x * zw));
+    const ty = Math.min(0, Math.max(zoom.ph - zh, zoom.ph / 2 - zoom.y * zh));
+    zoomView = {
+      zw, zh, tx, ty,
+      lens: {
+        left: -tx / ZOOM_LEVEL,
+        top: -ty / ZOOM_LEVEL,
+        width: Math.min(zoom.w, zoom.pw / ZOOM_LEVEL),
+        height: Math.min(zoom.h, zoom.ph / ZOOM_LEVEL),
+      },
+    };
+  }
   const liked = isInWishlist(product._id);
   const delivery = estimateDelivery(settings);
   const label = deliveryLabel(user);
@@ -397,7 +438,7 @@ const ProductDetail = () => {
       <InlineToast message={toast?.msg} tone={toast?.tone} onClose={() => setToast(null)} />
 
       {/* Desktop breadcrumb */}
-      <nav aria-label="Breadcrumb" className="hidden lg:block app-container pt-6 pb-4 text-sm text-ink-muted">
+      <nav aria-label="Breadcrumb" className="hidden lg:block app-container lg:max-w-[1500px] pt-6 pb-4 text-sm text-ink-muted">
         <Link to="/" className="hover:text-primary">Home</Link>
         <FiChevronRight className="inline mx-1.5" size={14} />
         {mainLink ? <Link to={mainLink} className="hover:text-primary">{product.category}</Link> : <span>{product.category}</span>}
@@ -415,11 +456,25 @@ const ProductDetail = () => {
         )}
       </nav>
 
-      <div className="lg:app-container lg:grid lg:grid-cols-12 lg:gap-12 lg:items-start">
+      <div className="lg:app-container lg:max-w-[1500px] lg:grid lg:grid-cols-[minmax(0,685fr)_minmax(0,394fr)_minmax(0,244fr)] lg:gap-6 lg:items-start">
         {/* Gallery */}
-        <div className="lg:col-span-6 lg:sticky lg:top-[140px]">
-          <div className="relative bg-surface lg:rounded-3xl aspect-square overflow-hidden group/photo" {...swipeHandlers}>
+        <div ref={galleryColRef} className={`lg:sticky lg:top-[140px] ${zoom ? 'z-30' : ''} ${gallery.length > 1 ? 'lg:grid lg:grid-cols-[48px_minmax(0,1fr)] lg:gap-3' : ''}`}>
+          <div
+            ref={photoBoxRef}
+            className={`relative bg-surface lg:rounded-3xl aspect-square overflow-hidden group/photo ${zoom ? 'cursor-crosshair' : ''}`}
+            onMouseMove={handlePhotoMove}
+            onMouseLeave={() => setZoom(null)}
+            {...swipeHandlers}
+          >
             <ProductImage key={currentImage} src={currentImage} alt={`${product.name}, photo ${selectedImageIndex + 1} of ${gallery.length}`} loading="eager" imgClassName="object-contain mix-blend-multiply p-6 lg:p-10" />
+
+            {zoomView && (
+              <div
+                aria-hidden="true"
+                className="hidden lg:block absolute pointer-events-none border border-primary/40 bg-primary/10"
+                style={zoomView.lens}
+              />
+            )}
 
             {gallery.length > 1 && (
               <>
@@ -462,32 +517,59 @@ const ProductDetail = () => {
             </button>
           </div>
 
+          {/* Thumbnails: a row under the photo on phones, a column to its left
+              on desktop (scrolls if there are more than fit beside the photo).
+              Hovering one on desktop shows it, as clicking does. */}
           {gallery.length > 1 && (
-            <div className="app-container lg:px-0 mt-3 flex gap-3 overflow-x-auto no-scrollbar">
-              {gallery.map((img, idx) => (
-                <button
-                  key={img + idx}
-                  type="button"
-                  onClick={() => setSelectedImageIndex(idx)}
-                  aria-label={`Photo ${idx + 1}`}
-                  aria-current={selectedImageIndex === idx}
-                  className={`w-[72px] h-[72px] lg:w-20 lg:h-20 shrink-0 rounded-2xl bg-surface overflow-hidden border-2 transition-colors ${selectedImageIndex === idx ? 'border-primary' : 'border-transparent hover:border-line-strong'}`}
-                >
-                  <ProductImage src={img} alt="" imgClassName="object-contain mix-blend-multiply p-1.5" />
-                </button>
-              ))}
+            <div className="lg:relative lg:order-first">
+              <div className="app-container lg:px-0 mt-3 lg:mt-0 flex gap-3 overflow-x-auto no-scrollbar lg:absolute lg:inset-0 lg:flex-col lg:gap-2.5 lg:overflow-x-hidden lg:overflow-y-auto">
+                {gallery.map((img, idx) => (
+                  <button
+                    key={img + idx}
+                    type="button"
+                    onClick={() => setSelectedImageIndex(idx)}
+                    onMouseEnter={() => { if (window.matchMedia('(hover: hover)').matches) setSelectedImageIndex(idx); }}
+                    aria-label={`Photo ${idx + 1}`}
+                    aria-current={selectedImageIndex === idx}
+                    className={`w-[72px] h-[72px] lg:w-12 lg:h-12 shrink-0 rounded-2xl lg:rounded-xl bg-surface overflow-hidden border-2 transition-colors ${selectedImageIndex === idx ? 'border-primary' : 'border-transparent hover:border-line-strong'}`}
+                  >
+                    <ProductImage src={img} alt="" imgClassName="object-contain mix-blend-multiply p-1.5 lg:p-1" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Desktop hover zoom pane, over the product info beside the photo. */}
+          {zoomView && (
+            <div
+              aria-hidden="true"
+              className="hidden lg:block absolute top-0 left-[calc(100%+1.5rem)] overflow-hidden rounded-3xl border border-line bg-white shadow-card pointer-events-none"
+              style={{ width: zoom.pw, height: zoom.ph }}
+            >
+              <img
+                src={currentImage}
+                alt=""
+                className="absolute max-w-none object-contain mix-blend-multiply"
+                style={{
+                  width: zoomView.zw,
+                  height: zoomView.zh,
+                  padding: 40 * ZOOM_LEVEL,
+                  transform: `translate(${zoomView.tx}px, ${zoomView.ty}px)`,
+                }}
+              />
             </div>
           )}
         </div>
 
         {/* Info */}
-        <div className="lg:col-span-6 mt-4 lg:mt-0">
+        <div className="mt-4 lg:mt-0 min-w-0">
           <div className="app-container lg:px-0">
             <p className="text-sm font-semibold text-primary lg:hidden">
               {product.category}{product.subCategory ? <span> · {product.subCategory}</span> : null}{product.childCategory ? <span> · {product.childCategory}</span> : null}
             </p>
-            {product.brand && <p className="hidden lg:block text-sm font-bold text-primary">{product.brand}</p>}
-            <h1 className="mt-1 text-[22px] lg:text-[32px] font-extrabold text-ink leading-tight">{product.name}</h1>
+            <h1 className="mt-1 text-[22px] lg:text-[24px] font-extrabold lg:font-bold text-ink leading-tight">{product.name}</h1>
+            {product.brand && <p className="mt-1 text-sm font-bold text-primary">{product.brand}</p>}
 
             <div className="mt-2.5 flex items-center gap-2">
               {ratingCount > 0 && <RatingPill rating={dynamicRating} />}
@@ -521,7 +603,7 @@ const ProductDetail = () => {
             )}
           </div>
 
-          {(validSizes.length > 0 || colors.length > 0 || packs.length > 0) && <div className="section-gap mt-5" />}
+          {(validSizes.length > 0 || colors.length > 0 || packs.length > 0) && <div className="section-gap mt-5 lg:h-px lg:bg-line" />}
           {validSizes.length > 0 && (
             <>
               <div id="size-picker" className="app-container lg:px-0 pt-4">
@@ -629,11 +711,11 @@ const ProductDetail = () => {
             </div>
           )}
 
-          <div className="section-gap mt-5 lg:mt-6" />
+          <div className="section-gap mt-5 lg:h-px lg:bg-line" />
 
           {/* Delivery */}
           <div className="app-container lg:px-0 py-5">
-            <div className="flex items-center gap-3">
+            <div className="lg:hidden flex items-center gap-3">
               <FiMapPin className="text-ink shrink-0" size={20} />
               <p className="flex-1 min-w-0 text-[15px] text-ink truncate">
                 Deliver to <span className="font-bold">{label || 'your address'}</span>
@@ -642,12 +724,12 @@ const ProductDetail = () => {
                 {isAuthenticated ? 'Change' : 'Log in'}
               </Link>
             </div>
-            <p className="mt-3 flex items-center gap-3 text-[15px]">
+            <p className="lg:hidden mt-3 flex items-center gap-3 text-[15px]">
               <FiTruck className="text-ok shrink-0" size={20} />
               <span><span className="font-bold text-ok">FREE delivery</span> <span className="text-ink">by {delivery}</span></span>
             </p>
 
-            <div className="mt-5 grid grid-cols-3 gap-2">
+            <div className="mt-5 lg:mt-0 grid grid-cols-3 gap-2">
               {[
                 { icon: FiRefreshCw, label: returnDaysOf(product) ? `${returnDaysOf(product)}-day return` : 'Returns not available', tab: '7 Days Return' },
                 ...(settings?.isCodEnabled !== false ? [{ icon: FiCreditCard, label: 'Cash on delivery', tab: 'Cash on delivery' }] : []),
@@ -664,15 +746,6 @@ const ProductDetail = () => {
                 </button>
               ))}
             </div>
-          </div>
-
-          {/* Quantity + actions (desktop) */}
-          <div className="hidden lg:block border-t border-line pt-6 pb-2">
-            <div className="flex items-center gap-4 mb-4">
-              <span className="text-[15px] font-bold text-ink">Quantity</span>
-              <QtyStepper value={quantity} onDec={() => setQuantity((q) => Math.max(1, q - 1))} onInc={incQuantity} />
-            </div>
-            {actionButtons}
           </div>
 
           {/* Quantity (mobile) */}
@@ -761,6 +834,83 @@ const ProductDetail = () => {
             </>
           )}
         </div>
+
+        {/* Buy box (desktop): price, delivery, stock, quantity and the buttons,
+            scrolling with the details (only the photo stays in view). Phones use
+            the sticky action bar at the bottom instead. */}
+        <aside aria-label="Buy this product" className="hidden lg:block rounded-3xl border border-line-strong bg-white p-4 xl:p-5">
+          <p className="flex items-baseline flex-wrap gap-x-2">
+            {showFrom && <span className="text-base font-bold text-ink-soft">From</span>}
+            <span className="text-[28px] font-extrabold text-ink tabular leading-none">{formatINR(finalPrice)}</span>
+            {activePack && activePack.count > 1 && (
+              <span className="text-sm font-semibold text-ink-soft tabular">({formatPerItem(finalPrice / activePack.count)} / count)</span>
+            )}
+          </p>
+          {(mrp || appliedCoupon) && (
+            <p className="mt-1.5 text-sm text-ink-muted">
+              M.R.P.: <span className="line-through tabular">{formatINR(mrp || unitPrice)}</span>
+              {discountPct > 0 && <span className="ml-2 font-bold text-ok">{discountPct}% off</span>}
+            </p>
+          )}
+
+          <p className="mt-4 flex items-start gap-2.5 text-[15px]">
+            <FiTruck className="text-ok shrink-0 mt-0.5" size={18} />
+            <span><span className="font-bold text-ok">FREE delivery</span> <span className="text-ink">by <span className="font-bold">{delivery}</span></span></span>
+          </p>
+          <p className="mt-2.5 flex items-start gap-2.5 text-sm">
+            <FiMapPin className="text-ink shrink-0 mt-0.5" size={18} />
+            <span className="min-w-0">
+              <span className="text-ink">Deliver to <span className="font-bold">{label || 'your address'}</span></span>
+              {' · '}
+              <Link to={isAuthenticated ? '/profile' : '/login'} className="font-bold text-primary hover:underline">
+                {isAuthenticated ? 'Change' : 'Log in'}
+              </Link>
+            </span>
+          </p>
+
+          <p className={`mt-4 text-lg font-bold ${outOfStock ? 'text-danger' : 'text-ok'}`}>
+            {outOfStock ? 'Out of stock' : 'In stock'}
+          </p>
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-bold text-ink">Quantity</span>
+            <QtyStepper value={quantity} onDec={() => setQuantity((q) => Math.max(1, q - 1))} onInc={incQuantity} disabled={outOfStock} size="sm" />
+          </div>
+
+          <div className="mt-4 space-y-2.5">
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={outOfStock}
+              className={`btn btn-lg w-full border-2 ${isAdded ? 'border-ok text-ok bg-ok-soft' : 'border-primary text-primary bg-white hover:bg-primary-soft'}`}
+            >
+              {isAdded ? <FiCheckCircle size={20} /> : <FiShoppingCart size={20} />}
+              {isAdded ? 'Added' : 'Add to cart'}
+            </button>
+            <button type="button" onClick={handleBuyNow} disabled={outOfStock} className="btn-cta btn-lg w-full">
+              {outOfStock ? 'Out of stock' : 'Buy now'}
+            </button>
+          </div>
+
+          <dl className="mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+            <dt className="text-ink-muted">Sold by</dt>
+            <dd className="font-semibold text-ink">Carewell Mart</dd>
+            <dt className="text-ink-muted">Payment</dt>
+            <dd className="font-semibold text-ink">Secure transaction</dd>
+            <dt className="text-ink-muted">Returns</dt>
+            <dd className="font-semibold text-ink">{returnDaysOf(product) ? `${returnDaysOf(product)}-day return` : 'Not returnable'}</dd>
+          </dl>
+
+          <button
+            type="button"
+            onClick={() => toggleWishlist(product)}
+            aria-pressed={liked}
+            className={`mt-5 w-full h-11 rounded-xl border border-line-strong text-[15px] font-bold flex items-center justify-center gap-2 hover:bg-surface ${liked ? 'text-cta' : 'text-ink'}`}
+          >
+            <FiHeart size={18} className={liked ? 'fill-current' : ''} />
+            {liked ? 'Saved to wishlist' : 'Add to wishlist'}
+          </button>
+        </aside>
       </div>
 
       {/* Ratings & reviews */}

@@ -6,7 +6,11 @@
 
 html {
   scroll-behavior: auto;
+  /* clip, not hidden: hidden makes html/body a scroll container, which stops
+     every position: sticky on the site from sticking. hidden stays as the
+     fallback for browsers without clip. */
   overflow-x: hidden;
+  overflow-x: clip;
   width: 100%;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
@@ -21,6 +25,7 @@ html.text-larger {
   body {
     @apply bg-white font-sans text-ink antialiased;
     overflow-x: hidden;
+    overflow-x: clip;
     width: 100%;
     margin: 0;
     padding: 0;

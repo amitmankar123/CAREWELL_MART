@@ -23,12 +23,12 @@ const otpRequestLimiter = rateLimit({
     handler: json('Too many OTP requests. Please wait a few minutes and try again.')
 });
 
-// A 6-digit OTP is 1,000,000 possibilities - trivially brute forced without a cap.
-// Successful verifications are not counted, so a legitimate user who mistypes once
-// or twice is unaffected.
+// A 4-digit OTP is only 10,000 possibilities - trivially brute forced without a
+// tight cap. Successful verifications are not counted, so a legitimate user who
+// mistypes once or twice is unaffected.
 const otpVerifyLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 10,
+    max: 5,
     standardHeaders: true,
     legacyHeaders: false,
     skipSuccessfulRequests: true,
