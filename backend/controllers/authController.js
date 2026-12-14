@@ -76,8 +76,9 @@ exports.sendOtp = async (req, res, next) => {
         await user.save({ validateBeforeSave: false });
 
         if (USE_SMSHUB) {
-            const apiKey = process.env.SMSINDIAHUB_API_KEY || 'd664aad9d83f4f0b8f0f63364db98496';
-            const senderId = process.env.SMSINDIAHUB_SENDER_ID || 'BGADEC';
+            // Credentials come only from .env - never commit a fallback key here.
+            const apiKey = process.env.SMSINDIAHUB_API_KEY;
+            const senderId = process.env.SMSINDIAHUB_SENDER_ID;
             const message = `Welcome to the Saundaryashringar powered by Appzeto.Your OTP for registration is ${otpCode}.BGADEC`;
 
             if (!apiKey || !senderId) {

@@ -1,4 +1,5 @@
 const Coupon = require('../models/Coupon');
+const { isCouponExpired, DAY_MS } = require('../utils/couponExpiry');
 
 exports.getAllCoupons = async (req, res, next) => {
     try {
@@ -9,12 +10,18 @@ exports.getAllCoupons = async (req, res, next) => {
 
 exports.getPublicCoupons = async (req, res, next) => {
     try {
-        const coupons = await Coupon.find({
+        // Coupons last until the end of their expiry day (IST), so look back a day
+        // in the query and apply the exact rule afterwards.
+        const candidates = await Coupon.find({
             isActive: true,
-            expiryDate: { $gte: new Date() }
+            expiryDate: { $gte: new Date(Date.now() - DAY_MS) }
         })
-            .select('code discountType discountValue expiryDate')
-            .sort('expiryDate');
+            .select('code discountType discountValue expiryDate usageLimit usedCount')
+            .sort('expiryDate')
+            .lean();
+        const coupons = candidates
+            .filter((c) => !isCouponExpired(c) && !(c.usageLimit && c.usedCount >= c.usageLimit))
+            .map(({ usageLimit, usedCount, ...c }) => c);
 
         res.status(200).json({ status: 'success', data: { coupons } });
     } catch (err) { next(err); }
@@ -56,8 +63,10 @@ exports.deleteCoupon = async (req, res, next) => {
 
 exports.validateCoupon = async (req, res, next) => {
     try {
-        const coupon = await Coupon.findOne({ code: req.body.code.toUpperCase(), isActive: true });
-        if (!coupon || new Date(coupon.expiryDate) < new Date()) {
+        const code = typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase() : '';
+        if (!code) return res.status(400).json({ status: 'error', message: 'Please enter a coupon code.' });
+        const coupon = await Coupon.findOne({ code, isActive: true });
+        if (!coupon || isCouponExpired(coupon)) {
             return res.status(400).json({ status: 'error', message: 'Invalid or expired coupon' });
         }
 

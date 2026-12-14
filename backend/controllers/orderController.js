@@ -361,11 +361,42 @@ exports.getMyOrders = async (req, res, next) => {
     }
 };
 
+// The logged-in user behind an optional Bearer token, or null. Never rejects.
+const optionalViewer = async (req) => {
+    try {
+        const header = req.headers.authorization || '';
+        if (!header.startsWith('Bearer ')) return null;
+        const decoded = require('jsonwebtoken').verify(header.slice(7), process.env.JWT_SECRET);
+        return await require('../models/User').findById(decoded.id).select('role').lean();
+    } catch {
+        return null;
+    }
+};
+
 // Public/Customer: Track Order
 exports.getOrder = async (req, res, next) => {
     try {
         const order = await Order.findOne({ orderId: req.params.orderId }).populate('user', 'name email phone').lean();
         if (!order) return res.status(404).json({ status: 'error', message: 'Order not found.' });
+
+        // Anyone can track by order ID, and IDs are short enough to guess, so only the
+        // order's owner (or an admin) gets the contact details and full address - the
+        // invoice needs them. Everyone else sees progress, items and the delivery area.
+        const viewer = await optionalViewer(req);
+        const ownerId = String(order.user?._id || order.user || '');
+        const isOwnerOrAdmin = viewer && (String(viewer._id) === ownerId || ['admin', 'super-admin'].includes(viewer.role));
+        if (!isOwnerOrAdmin) {
+            const a = order.shippingAddress || {};
+            order.user = undefined;
+            order.shippingAddress = {
+                name: String(a.name || '').trim().split(/\s+/)[0] || '',
+                city: a.city,
+                state: a.state,
+                pincode: a.pincode
+            };
+            order.refundAccountDetails = undefined;
+            order.returnImages = undefined;
+        }
         res.status(200).json({ status: 'success', data: { order } });
     } catch (err) {
         next(err);
@@ -390,6 +421,7 @@ exports.updateOrderStatus = async (req, res, next) => {
         if (!order) return res.status(404).json({ status: 'error', message: 'Order not found.' });
 
         const oldStatus = order.status;
+        const paymentStatusBefore = order.paymentStatus;
 
         // Prevent moving backwards in status
         if (status && status !== oldStatus) {
@@ -432,8 +464,11 @@ exports.updateOrderStatus = async (req, res, next) => {
 
         await order.save();
 
-        // DYNAMIC RESTOCKING: Add back to stock if order is Cancelled
-        if (status === 'Cancelled' && oldStatus !== 'Cancelled') {
+        // DYNAMIC RESTOCKING: Add back to stock if order is Cancelled - but only stock
+        // that was actually taken. COD orders take stock when placed; online orders
+        // only once their payment completes, so a Pending/Failed online order never did.
+        const stockWasTaken = order.paymentMethod === 'COD' || paymentStatusBefore === 'Completed' || paymentStatusBefore === 'Refunded';
+        if (status === 'Cancelled' && oldStatus !== 'Cancelled' && stockWasTaken) {
             try {
                 for (const item of order.items) {
                     await adjustItemStock(Product, item, Math.abs(item.quantity || 1));
@@ -945,7 +980,10 @@ exports.initiatePhonePePayment = async (req, res, next) => {
                 type: "PG_CHECKOUT",
                 message: "Carewellmart Order",
                 merchantUrls: {
-                    redirectUrl: callbackUrl,
+                    // PhonePe V2 sends the browser back to this exact URL without adding
+                    // any parameters, so the order ID has to be in it. The callback still
+                    // confirms the payment through PhonePe's status API before trusting it.
+                    redirectUrl: `${callbackUrl}?merchantOrderId=${encodeURIComponent(transactionId)}`,
                     serverCallbackUrl: callbackUrl
                 }
             }

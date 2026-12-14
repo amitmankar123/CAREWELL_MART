@@ -4,6 +4,7 @@
 // import { useShop } from '../../context/ShopContext';
 // import { Link, useLocation, useNavigate } from 'react-router-dom';
 // import api from '../../utils/api';
+import { markCartForPaidOrder } from '../../utils/paidCart';
 
 // const Checkout = () => {
 //   const { cart, removeFromCart, updateQuantity, cartTotal, cartCount, clearCart, verifyAndClearCart, orderId, user, isAuthenticated, isAuthLoading, settings } = useShop();
@@ -1173,6 +1174,7 @@ const Checkout = () => {
       });
 
       document.body.appendChild(form);
+      markCartForPaidOrder(!!directItem);
       form.submit();
 
     } catch (err) {
@@ -1237,6 +1239,7 @@ const Checkout = () => {
 
 
       document.body.appendChild(form);
+      markCartForPaidOrder(!!directItem);
       form.submit();
 
     } catch (err) {
@@ -1280,6 +1283,7 @@ const Checkout = () => {
 
       if (data.redirectUrl) {
         // Redirect the user to PhonePe payment page
+        markCartForPaidOrder(!!directItem);
         window.location.href = data.redirectUrl;
       } else {
         throw new Error('No redirect URL received from PhonePe');
@@ -1326,6 +1330,7 @@ const Checkout = () => {
 
       if (data.redirectUrl) {
         // Redirect the user to HDFC SmartGateway hosted checkout page
+        markCartForPaidOrder(!!directItem);
         window.location.href = data.redirectUrl;
       } else {
         throw new Error('No redirect URL received from HDFC SmartGateway');
@@ -1360,12 +1365,13 @@ const Checkout = () => {
         taxAmount,
         taxRate: currentTaxRate,
         shippingValue,
-        actualShipping
+        actualShipping,
+        keepCart: !!directItem
       });
       setIsSuccess(true);
     } catch (err) {
+      // clearCart already showed the server's reason (e.g. out of stock).
       console.error("COD checkout failed", err);
-      alert("Failed to place order. Please try again.");
     } finally {
       setIsPaymentLoading(false);
     }

@@ -6,6 +6,7 @@ import {
   FiFileText, FiInfo, FiPhone, FiBookOpen, FiLogOut, FiEdit2, FiCheckCircle, FiChevronRight
 } from 'react-icons/fi';
 import api from '../../utils/api';
+import { takeCartPaidNote } from '../../utils/paidCart';
 import { Sheet, Spinner, formatINR } from './app/ui';
 import { lookupPincode, isPincodeServiceable } from '../../utils/pincodeLookup';
 
@@ -44,7 +45,7 @@ const Toggle = ({ checked, onChange, label }) => (
 );
 
 const Profile = () => {
-  const { user, setUser, isAuthenticated, isAuthLoading, logout, wishlistCount } = useShop();
+  const { user, setUser, isAuthenticated, isAuthLoading, logout, wishlistCount, emptyCart } = useShop();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const paymentSuccess = searchParams.get('payment') === 'success';
@@ -114,6 +115,11 @@ const Profile = () => {
       }).catch(err => console.error(err));
     }
   }, [isAuthenticated, isAuthLoading, navigate, user, paidOrderId]);
+
+  // Back from a successful online payment of the cart: those items are bought now.
+  useEffect(() => {
+    if (paymentSuccess && takeCartPaidNote()) emptyCart();
+  }, [paymentSuccess, emptyCart]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('text-larger', largerText);

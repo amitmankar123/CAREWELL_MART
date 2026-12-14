@@ -100,7 +100,8 @@ exports.getAllProducts = async (req, res, next) => {
 // Public: Get single product
 exports.getProduct = async (req, res, next) => {
     try {
-        const product = await Product.findOne({ _id: req.params.id, isVisible: true }).lean();
+        // Same rule as the listing: drafts and archived products are not on sale.
+        const product = await Product.findOne({ _id: req.params.id, isVisible: true, status: 'active' }).lean();
         if (!product) return res.status(404).json({ status: 'error', message: 'Product not found or hidden.' });
         res.status(200).json({ status: 'success', data: { product } });
     } catch (err) {

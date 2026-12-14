@@ -282,7 +282,8 @@ export const ShopProvider = ({ children }) => {
       setOrderDetails(details);
       setLastOrder([...cart]);
       setLastOrderTotal(res.data.data.order.totalAmount ?? null);
-      setCart([]);
+      // A "Buy now" order is for one item only: the rest of the cart stays.
+      if (!breakdown?.keepCart) setCart([]);
       return newId;
     } catch (err) {
       console.error("Clear cart error:", err);
@@ -374,6 +375,8 @@ export const ShopProvider = ({ children }) => {
       orderDetails,
       clearCart,
       verifyAndClearCart,
+      // After an online payment of the cart succeeds (see utils/paidCart.js).
+      emptyCart: () => setCart([]),
       settings,
       cartCount: cart.reduce((acc, item) => acc + item.quantity, 0),
       wishlistCount: wishlist.length,

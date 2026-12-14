@@ -2,6 +2,7 @@ const Product = require('../models/Product');
 const Coupon = require('../models/Coupon');
 const Settings = require('../models/Settings');
 const { resolveLineVariant, comboName } = require('./variants');
+const { isCouponExpired } = require('./couponExpiry');
 
 /**
  * Recomputes an order's money from the database.
@@ -52,7 +53,10 @@ const buildOrderPricing = async ({ items, couponCode, paymentMethod, claimedTota
     const pricedItems = items.map((item) => {
         const id = String(item.product || item._id);
         const product = byId.get(id);
-        if (!product) fail('One or more products in your cart are no longer available.');
+        // A draft/archived or hidden product is off sale, even if it is still in an old cart.
+        if (!product || (product.status && product.status !== 'active') || product.isVisible === false) {
+            fail(`${product ? product.name : 'One or more products in your cart'} is no longer available. Please remove it from your cart.`);
+        }
 
         // Quantity is the only number the client gets to choose.
         const quantity = Math.max(1, Math.floor(Number(item.quantity) || 1));
@@ -82,8 +86,18 @@ const buildOrderPricing = async ({ items, couponCode, paymentMethod, claimedTota
             // A sized product may price each size differently (product.sizePrices);
             // a size without its own price falls back to the main price.
             const sizes = Array.isArray(product.sizes) ? product.sizes : [];
+            if (sizes.length > 0 && !size) {
+                fail(`Please choose a size for ${product.name}.`);
+            }
             if (size && sizes.length > 0 && !sizes.includes(size)) {
                 fail(`Size ${size} is no longer available for ${product.name}. Please remove it from your cart and choose again.`);
+            }
+            // Stock of a product without variants is one total for all its sizes.
+            const stock = Number(product.stock) || 0;
+            if (stock < quantity) {
+                fail(stock > 0
+                    ? `Only ${stock} left of ${product.name}. Please lower the quantity.`
+                    : `${product.name} is out of stock. Please remove it from your cart.`);
             }
             const sizeEntry = size && Array.isArray(product.sizePrices)
                 ? product.sizePrices.find((sp) => sp.size === size)
@@ -116,7 +130,7 @@ const buildOrderPricing = async ({ items, couponCode, paymentMethod, claimedTota
         const coupon = await Coupon.findOne({ code, isActive: true });
         const live =
             coupon &&
-            new Date(coupon.expiryDate) >= new Date() &&
+            !isCouponExpired(coupon) &&
             !(coupon.usageLimit && coupon.usedCount >= coupon.usageLimit);
 
         if (live) {
