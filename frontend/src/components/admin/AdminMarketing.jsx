@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FiZap, FiImage, FiTag, FiChevronRight, FiStar } from 'react-icons/fi';
+import { FiZap, FiImage, FiTag, FiChevronRight, FiStar, FiBell } from 'react-icons/fi';
 import api from '../../utils/api';
 
 // Admin → Marketing Tools: one place for everything that promotes products.
@@ -14,12 +14,12 @@ const isLiveSection = (s) => {
 };
 
 const AdminMarketing = () => {
-  const [stats, setStats] = useState({ sections: null, banners: null, coupons: null, brands: null });
+  const [stats, setStats] = useState({ sections: null, banners: null, coupons: null, brands: null, pushes: null });
 
   useEffect(() => {
     const get = (url) => api.get(url).then((r) => r.data?.data).catch(() => null);
     (async () => {
-      const [sec, ban, cou, bra] = await Promise.all([get('/offer-sections/all'), get('/banners/all'), get('/coupons'), get('/brand-spotlights/all')]);
+      const [sec, ban, cou, bra, pus] = await Promise.all([get('/offer-sections/all'), get('/banners/all'), get('/coupons'), get('/brand-spotlights/all'), get('/notifications/admin/campaigns')]);
       const sections = sec?.sections || [];
       const banners = ban?.banners || [];
       const coupons = cou?.coupons || [];
@@ -29,6 +29,7 @@ const AdminMarketing = () => {
         banners: ban ? `${banners.filter((b) => b.status === 'Live').length} live of ${banners.length}` : '—',
         coupons: cou ? `${coupons.filter((c) => c.isActive !== false).length} active of ${coupons.length}` : '—',
         brands: bra ? `${brandCards.filter((c) => c.isActive).length} live of ${brandCards.length}` : '—',
+        pushes: pus ? `${(pus.campaigns || []).length} sent` : '—',
       });
     })();
   }, []);
@@ -38,6 +39,7 @@ const AdminMarketing = () => {
     { to: '/admin/marketing/brands', icon: FiStar, title: 'Brands in Spotlight', stat: stats.brands, body: 'Brand cards with a picture, a price line and a short note, in a row on the Home page.' },
     { to: '/admin/banners', icon: FiImage, title: 'Banners', stat: stats.banners, body: 'Hero slider and promo banners on the Home page, with links to categories or offers.' },
     { to: '/admin/coupons', icon: FiTag, title: 'Coupons', stat: stats.coupons, body: 'Discount codes customers enter at checkout. Public coupons also show on the Offers page.' },
+    { to: '/admin/marketing/notifications', icon: FiBell, title: 'Push Notifications', stat: stats.pushes, body: 'Send an offer or announcement with a picture to customers\' phones, browsers and the store bell.' },
   ];
 
   return (

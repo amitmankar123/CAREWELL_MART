@@ -43,6 +43,36 @@ export const registerMessagingServiceWorker = () => {
     return swRegistrationPromise;
 };
 
+// Firebase's built-in Web Push key, used when VITE_FIREBASE_VAPID_KEY is empty
+// (same value as DEFAULT_VAPID_KEY inside the firebase/messaging SDK).
+const FIREBASE_DEFAULT_VAPID_KEY = 'BDOU99-h67HcA6JeFXHbSNMu7e2yNNu3RzoMj8TM4W88jITfq7ZmPvIM1Iv-4_l2LxQcYwhqby2xGpWwzjfAnG4';
+
+const base64UrlToBytes = (b64) => {
+    const padded = (b64 + '='.repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+    return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
+};
+
+// The SDK reuses whatever push subscription the browser already has, even one created
+// with a different Web Push key (e.g. from the site's old Firebase project). FCM then
+// can't sign pushes for it and every send fails with THIRD_PARTY_PERMISSION_DENIED.
+// Drop such a subscription so getToken() makes a fresh one with the current key.
+const dropMismatchedSubscription = async (registration) => {
+    try {
+        const subscription = await registration?.pushManager?.getSubscription();
+        const current = subscription?.options?.applicationServerKey;
+        if (!subscription || !current) return;
+        const have = new Uint8Array(current);
+        const want = base64UrlToBytes(vapidKey || FIREBASE_DEFAULT_VAPID_KEY);
+        const same = have.length === want.length && have.every((b, i) => b === want[i]);
+        if (!same) {
+            console.log('Replacing push subscription made with an old Web Push key.');
+            await subscription.unsubscribe();
+        }
+    } catch (err) {
+        console.log('Could not check the existing push subscription.', err);
+    }
+};
+
 export const requestForToken = async () => {
     try {
         const permission = await Notification.requestPermission();
@@ -52,6 +82,7 @@ export const requestForToken = async () => {
         }
 
         const serviceWorkerRegistration = await registerMessagingServiceWorker();
+        await dropMismatchedSubscription(serviceWorkerRegistration);
         const currentToken = await getToken(messaging, {
             vapidKey,
             ...(serviceWorkerRegistration && { serviceWorkerRegistration })

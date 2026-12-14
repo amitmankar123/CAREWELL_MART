@@ -20,6 +20,9 @@ messaging.onBackgroundMessage((payload) => {
         icon: '/favicon.ico', // Placeholder for app icon
         data: payload.data
     };
+    // Admin push campaigns can carry a picture (Marketing Tools → Push Notifications).
+    const image = payload.notification.image || payload.data?.image;
+    if (image) notificationOptions.image = image;
 
     self.registration.showNotification(notificationTitle, notificationOptions);
 });

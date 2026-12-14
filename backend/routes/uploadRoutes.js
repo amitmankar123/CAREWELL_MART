@@ -40,7 +40,7 @@ async function explainCloudinaryFailure() {
     }
 }
 
-const UPLOAD_FOLDERS = { products: 'carewellmart/products', brands: 'carewellmart/brands' };
+const UPLOAD_FOLDERS = { products: 'carewellmart/products', brands: 'carewellmart/brands', notifications: 'carewellmart/notifications' };
 
 router.post('/', protect, async (req, res, next) => {
     try {

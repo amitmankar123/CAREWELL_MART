@@ -23,6 +23,11 @@ const notificationSchema = new mongoose.Schema({
         type: Object,
         default: {}
     },
+    // Optional picture and tap target (set by admin push campaigns).
+    image: { type: String, default: '' },
+    link: { type: String, default: '' },
+    // The admin campaign this came from, so it can be withdrawn from every bell at once.
+    campaign: { type: mongoose.Schema.Types.ObjectId, ref: 'PushCampaign' },
     read: {
         type: Boolean,
         default: false
@@ -31,6 +36,7 @@ const notificationSchema = new mongoose.Schema({
 
 // Index for performance
 notificationSchema.index({ user: 1, createdAt: -1 });
+notificationSchema.index({ campaign: 1 }, { sparse: true });
 
 const Notification = mongoose.model('Notification', notificationSchema);
 

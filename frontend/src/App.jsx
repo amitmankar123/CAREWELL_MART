@@ -50,9 +50,8 @@ const AdminCoupons = lazy(() => import('./components/admin/AdminCoupons'));
 const AdminMarketing = lazy(() => import('./components/admin/AdminMarketing'));
 const AdminOfferSections = lazy(() => import('./components/admin/AdminOfferSections'));
 const AdminBrandSpotlight = lazy(() => import('./components/admin/AdminBrandSpotlight'));
+const AdminNotifications = lazy(() => import('./components/admin/AdminNotifications'));
 const AdminReturns = lazy(() => import('./components/admin/AdminReturns'));
-const AdminBlogs = lazy(() => import('./components/admin/AdminBlogs'));
-const AdminTestimonials = lazy(() => import('./components/admin/AdminTestimonials'));
 const AdminReplacements = lazy(() => import('./components/admin/AdminReplacements'));
 const AdminReviews = lazy(() => import('./components/admin/AdminReviews'));
 const AdminSupport = lazy(() => import('./components/admin/AdminSupport'));
@@ -135,11 +134,10 @@ const AdminRoutes = () => (
       <Route path="/marketing" element={<Suspense fallback={<Loading />}><AdminMarketing /></Suspense>} />
       <Route path="/marketing/offers" element={<Suspense fallback={<Loading />}><AdminOfferSections /></Suspense>} />
       <Route path="/marketing/brands" element={<Suspense fallback={<Loading />}><AdminBrandSpotlight /></Suspense>} />
+      <Route path="/marketing/notifications" element={<Suspense fallback={<Loading />}><AdminNotifications /></Suspense>} />
       {/* The old Divine Offers page was replaced by Offer Sections. */}
       <Route path="/offers" element={<Navigate to="/admin/marketing/offers" replace />} />
       <Route path="/customers" element={<Suspense fallback={<Loading />}><AdminUsers /></Suspense>} />
-      <Route path="/blogs" element={<Suspense fallback={<Loading />}><AdminBlogs /></Suspense>} />
-      <Route path="/testimonials" element={<Suspense fallback={<Loading />}><AdminTestimonials /></Suspense>} />
       <Route path="/reviews" element={<Suspense fallback={<Loading />}><AdminReviews /></Suspense>} />
       <Route path="/support" element={<Suspense fallback={<Loading />}><AdminSupport /></Suspense>} />
       <Route path="/logistics" element={<Suspense fallback={<Loading />}><AdminLogistics /></Suspense>} />
@@ -187,6 +185,8 @@ const NotificationListener = () => {
             body: displayData.body,
             icon: '/favicon.ico',
             badge: '/favicon.ico',
+            // Admin push campaigns can carry a picture.
+            ...((displayData.image || payload.data?.image) ? { image: displayData.image || payload.data.image } : {}),
             data: payload.data
           });
         });

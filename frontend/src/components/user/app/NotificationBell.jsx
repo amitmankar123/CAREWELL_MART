@@ -16,26 +16,35 @@ const NotificationList = ({ notifications, onItemClick }) => {
   }
   return (
     <ul className="divide-y divide-line">
-      {notifications.map((n) => (
+      {notifications.map((n) => {
+        const to = n.link || (n.type === 'rma_status' ? '/orders' : '#');
+        const external = /^https?:\/\//.test(to);
+        const Item = external ? 'a' : Link;
+        const itemProps = external ? { href: to, target: '_blank', rel: 'noopener noreferrer' } : { to };
+        return (
         <li key={n._id}>
-          <Link
-            to={n.type === 'rma_status' ? '/orders' : '#'}
+          <Item
+            {...itemProps}
             onClick={onItemClick}
             className={`flex gap-3 px-1 py-3.5 rounded-xl hover:bg-surface ${!n.read ? 'bg-primary-soft/60' : ''}`}
           >
             <span className={`mt-0.5 w-9 h-9 shrink-0 rounded-full flex items-center justify-center ${!n.read ? 'bg-primary text-white' : 'bg-surface text-ink-muted'}`}>
               <FiClock size={15} />
             </span>
-            <span className="min-w-0">
+            <span className="min-w-0 flex-1">
               <span className={`block text-[15px] leading-snug ${!n.read ? 'font-bold text-ink' : 'font-semibold text-ink-soft'}`}>{n.title}</span>
-              <span className="block text-sm text-ink-muted leading-snug mt-0.5">{n.body}</span>
+              <span className="block text-sm text-ink-muted leading-snug mt-0.5 whitespace-pre-line">{n.body}</span>
+              {n.image && (
+                <img src={n.image} alt="" loading="lazy" className="block mt-2 w-full aspect-[2/1] rounded-xl object-cover bg-surface border border-line" />
+              )}
               <span className="block text-xs text-ink-faint mt-1">
                 {new Date(n.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
               </span>
             </span>
-          </Link>
+          </Item>
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 };
