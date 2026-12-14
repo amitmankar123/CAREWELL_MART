@@ -23,7 +23,7 @@ const InvoiceTemplate = ({ order }) => {
   const orderDate = new Date(order.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
   const invoiceNo = order.orderId ? order.orderId.replace(/[^0-9]/g, '').slice(-3) : order._id.slice(-3);
   const totalAmount = order.totalAmount || 0;
-  
+
   // Example reverse calculation from screenshot: Total = 200, Taxable = 169.49, IGST = 30.51
   const taxableAmount = (totalAmount / 1.18).toFixed(2);
   const igstAmount = (totalAmount - taxableAmount).toFixed(2);
@@ -46,16 +46,16 @@ const InvoiceTemplate = ({ order }) => {
           <div className="absolute -bottom-1 -left-1 w-4 h-4 border-b-2 border-l-2 border-[#C94A0C]"></div>
           <div className="absolute -bottom-1 -right-1 w-4 h-4 border-b-2 border-r-2 border-[#C94A0C]"></div>
           <div className="absolute top-1 left-1 text-[#C94A0C]">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L9 9H2l5 5-2 7 7-4 7 4-2-7 5-5h-7z"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L9 9H2l5 5-2 7 7-4 7 4-2-7 5-5h-7z" /></svg>
           </div>
           <div className="absolute top-1 right-1 text-[#C94A0C]">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L9 9H2l5 5-2 7 7-4 7 4-2-7 5-5h-7z"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L9 9H2l5 5-2 7 7-4 7 4-2-7 5-5h-7z" /></svg>
           </div>
           <div className="absolute bottom-1 left-1 text-[#C94A0C]">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L9 9H2l5 5-2 7 7-4 7 4-2-7 5-5h-7z"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L9 9H2l5 5-2 7 7-4 7 4-2-7 5-5h-7z" /></svg>
           </div>
           <div className="absolute bottom-1 right-1 text-[#C94A0C]">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L9 9H2l5 5-2 7 7-4 7 4-2-7 5-5h-7z"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L9 9H2l5 5-2 7 7-4 7 4-2-7 5-5h-7z" /></svg>
           </div>
 
           <div className="px-6 pt-6 pb-2">
@@ -64,9 +64,9 @@ const InvoiceTemplate = ({ order }) => {
               <div className="flex gap-4">
                 {/* Logo */}
                 <div className="w-28 h-28 border border-[#F4A77F] rounded-md overflow-hidden flex-shrink-0">
-                  <img src="/logo_s.jpg" onError={(e)=>{e.target.src="/logo_invoice.jpg"}} alt="Carewellmart" className="w-full h-full object-cover" />
+                  <img src="/logo_s.jpg" onError={(e) => { e.target.src = "/logo_invoice.jpg" }} alt="Carewellmart" className="w-full h-full object-cover" />
                 </div>
-                
+
                 <div className="flex flex-col justify-center pt-2">
                   <h1 className="text-[26px] font-serif font-bold text-[#2b3a6b] leading-none mb-2">Carewellmart Pvt Ltd</h1>
                   <div className="flex items-center gap-4 text-[10px] font-bold text-[#2b3a6b] mb-1">
@@ -80,7 +80,7 @@ const InvoiceTemplate = ({ order }) => {
                   <p className="text-[10px] text-gray-500 flex items-center gap-1 mb-1.5"><span className="text-[#C94A0C]">📍</span> PLOT NO. 34, 4-291, ROAD NO. 13, P.S. RAO NAGAR, NEAR SAI BABA TEMPLE, DAMMAIGUDA, MEDCHAL-MALKAJGIRI DISTRICT, HYDERABAD, TELANGANA – 500083, INDIA</p>
                 </div>
               </div>
-              
+
               <div className="text-right flex flex-col items-center pt-2">
                 <h2 className="text-[22px] font-bold text-[#2b3a6b] leading-none mb-1">TAX INVOICE</h2>
                 <div className="border border-gray-300 px-3 py-0.5 text-[8px] text-gray-400 uppercase tracking-widest rounded-sm">ORIGINAL FOR RECIPIENT</div>
@@ -144,7 +144,7 @@ const InvoiceTemplate = ({ order }) => {
                   const itemTaxableAmount = totalItemPrice / 1.18;
                   const itemTax = totalItemPrice - itemTaxableAmount;
                   const rate = itemTaxableAmount; // assuming no disc
-                  
+
                   return (
                     <tr key={index} className="align-top">
                       <td className="py-3 px-4 text-gray-600">{index + 1}</td>
@@ -153,12 +153,12 @@ const InvoiceTemplate = ({ order }) => {
                       <td className="py-3 px-2 text-gray-600 text-center">{qty} PCS</td>
                       <td className="py-3 px-2 text-gray-600 text-center">{rate.toFixed(2)}</td>
                       <td className="py-3 px-2 text-gray-600 text-center text-[10px] leading-tight">
-                          <span className="block text-gray-600 text-[11px]">0.00</span>
-                          <span className="text-gray-400">(0%)</span>
+                        <span className="block text-gray-600 text-[11px]">0.00</span>
+                        <span className="text-gray-400">(0%)</span>
                       </td>
                       <td className="py-3 px-2 text-gray-600 text-center text-[10px] leading-tight">
-                          <span className="block text-gray-600 text-[11px]">{itemTax.toFixed(2)}</span>
-                          <span className="text-gray-400">(18%)</span>
+                        <span className="block text-gray-600 text-[11px]">{itemTax.toFixed(2)}</span>
+                        <span className="text-gray-400">(18%)</span>
                       </td>
                       <td className="py-3 px-4 text-gray-700 text-right">{totalItemPrice.toFixed(0)}</td>
                     </tr>
@@ -170,96 +170,79 @@ const InvoiceTemplate = ({ order }) => {
 
           {/* Subtotal Footer */}
           <div className="bg-[#F3F5F9] flex py-2 border-y border-[#C94A0C]">
-              <div className="w-10"></div>
-              <div className="font-bold text-[#2b3a6b] flex-1 text-[11px] px-2">SUBTOTAL</div>
-              <div className="w-24"></div>
-              <div className="w-16 text-center text-[11px] font-bold text-[#2b3a6b]">
-                  {(order.items || []).reduce((acc, item) => acc + item.quantity, 0)}
-              </div>
-              <div className="w-20"></div>
-              <div className="w-20 text-center text-[11px] font-bold text-[#2b3a6b]">₹ 0.00</div>
-              <div className="w-20 text-center text-[11px] font-bold text-[#2b3a6b]">₹ {igstAmount}</div>
-              <div className="w-20 px-4 text-right text-[11px] font-bold text-[#2b3a6b]">₹ {totalAmount.toFixed(0)}</div>
+            <div className="w-10"></div>
+            <div className="font-bold text-[#2b3a6b] flex-1 text-[11px] px-2">SUBTOTAL</div>
+            <div className="w-24"></div>
+            <div className="w-16 text-center text-[11px] font-bold text-[#2b3a6b]">
+              {(order.items || []).reduce((acc, item) => acc + item.quantity, 0)}
+            </div>
+            <div className="w-20"></div>
+            <div className="w-20 text-center text-[11px] font-bold text-[#2b3a6b]">₹ 0.00</div>
+            <div className="w-20 text-center text-[11px] font-bold text-[#2b3a6b]">₹ {igstAmount}</div>
+            <div className="w-20 px-4 text-right text-[11px] font-bold text-[#2b3a6b]">₹ {totalAmount.toFixed(0)}</div>
           </div>
 
           {/* Footer Details */}
           <div className="grid grid-cols-2">
-            {/* Left Col: T&C and Bank Details */}
+            {/* Left Col: T&C */}
             <div className="p-6">
-              <div className="mb-6">
-                  <h4 className="text-[11px] font-bold text-[#2b3a6b] mb-1">Terms & Conditions</h4>
-                  <div className="text-[9px] text-gray-500 space-y-0.5 leading-tight pr-4">
-                      <p>1. For Online Orders: Dispatch upto 15 working days; Delivery time after dispatch: Metro 3-5 days, Non-metro 7-10 days (delays possible).</p>
-                      <p>2. Returns only for online orders within 2 days (with approval).</p>
-                      <p>3. Cancellation allowed only before dispatch (online orders).</p>
-                      <p>4. These products do not cover any Warranty; seller not liable for any damages.</p>
-                      <p>5. Goods remain seller's property until full payment.</p>
-                      <p>6. All disputes are subject to Hyderabad, Telangana jurisdiction only.</p>
-                  </div>
-              </div>
-
               <div>
-                  <h4 className="text-[11px] font-bold text-[#2b3a6b] mb-2">Bank Details</h4>
-                  <div className="grid grid-cols-[80px_1fr] gap-y-1 text-[10px]">
-                      <span className="font-bold text-[#2b3a6b]">Name</span>
-                      <span className="text-gray-600 uppercase">CAREWELLMART PRIVATE LIMITED</span>
-                      
-                      <span className="font-bold text-[#2b3a6b]">IFSC</span>
-                      <span className="text-gray-600 uppercase">CLBL0000191</span>
-                      
-                      <span className="font-bold text-[#2b3a6b]">Account No</span>
-                      <span className="text-gray-600">191105000023</span>
-                      
-                      <span className="font-bold text-[#2b3a6b]">Bank Name</span>
-                      <span className="text-gray-600">Capital Small Finance Bank, FATEHABAD</span>
-                  </div>
+                <h4 className="text-[11px] font-bold text-[#2b3a6b] mb-1">Terms & Conditions</h4>
+                <div className="text-[9px] text-gray-500 space-y-0.5 leading-tight pr-4">
+                  <p>1. For Online Orders: Dispatch upto 15 working days; Delivery time after dispatch: Metro 3-5 days, Non-metro 7-10 days (delays possible).</p>
+                  <p>2. Returns only for online orders within 2 days (with approval).</p>
+                  <p>3. Cancellation allowed only before dispatch (online orders).</p>
+                  <p>4. These products do not cover any Warranty; seller not liable for any damages.</p>
+                  <p>5. Goods remain seller's property until full payment.</p>
+                  <p>6. All disputes are subject to Hyderabad, Telangana jurisdiction only.</p>
+                </div>
               </div>
             </div>
 
             {/* Right Col: Tax Totals and Signature */}
             <div className="p-6 pl-0 flex flex-col">
               <div className="mb-4">
-                  <div className="flex justify-between text-[11px] text-gray-600 mb-1">
-                      <span>Taxable Amount</span>
-                      <span>₹ {taxableAmount}</span>
-                  </div>
-                  <div className="flex justify-between text-[11px] text-gray-600">
-                      <span>IGST @18%</span>
-                      <span>₹ {igstAmount}</span>
-                  </div>
+                <div className="flex justify-between text-[11px] text-gray-600 mb-1">
+                  <span>Taxable Amount</span>
+                  <span>₹ {taxableAmount}</span>
+                </div>
+                <div className="flex justify-between text-[11px] text-gray-600">
+                  <span>IGST @18%</span>
+                  <span>₹ {igstAmount}</span>
+                </div>
               </div>
 
               <div className="border-t border-[#C94A0C] mb-4"></div>
 
               <div className="flex justify-between text-[12px] font-bold text-[#2b3a6b] mb-4">
-                  <span>Total Amount</span>
-                  <span>₹ {totalAmount.toFixed(0)}</span>
+                <span>Total Amount</span>
+                <span>₹ {totalAmount.toFixed(0)}</span>
               </div>
 
               <div className="border-t border-gray-100 mb-4"></div>
 
               <div className="flex justify-between text-[11px] text-gray-600 mb-1">
-                  <span>Received Amount</span>
-                  <span>₹ {totalAmount.toFixed(0)}</span>
+                <span>Received Amount</span>
+                <span>₹ {totalAmount.toFixed(0)}</span>
               </div>
               <div className="flex justify-between text-[11px] font-bold text-[#2b3a6b] mb-6">
-                  <span>Balance</span>
-                  <span>₹ 0</span>
+                <span>Balance</span>
+                <span>₹ 0</span>
               </div>
 
               <div className="mb-6">
-                  <p className="text-[11px] font-bold text-[#2b3a6b] mb-1">Total Amount (in words)</p>
-                  <p className="text-[11px] text-gray-600 capitalize">{numberToWords(totalAmount)}</p>
+                <p className="text-[11px] font-bold text-[#2b3a6b] mb-1">Total Amount (in words)</p>
+                <p className="text-[11px] text-gray-600 capitalize">{numberToWords(totalAmount)}</p>
               </div>
 
               <div className="mt-auto border border-[#C94A0C] rounded-lg p-3 flex flex-col items-center justify-center text-center relative h-24">
-                  {/* Signature graphic placeholder */}
-                  <img src="/admin_logo.png" className="h-10 w-auto object-contain opacity-70 absolute" alt="stamp" />
-                  <div className="absolute font-signature text-xl text-[#2b3a6b] mt-2 opacity-90" style={{ fontFamily: "'Dancing Script', cursive" }}>
-                      Sunil Kumar
-                  </div>
-                  <p className="text-[11px] font-bold text-[#2b3a6b] mt-10">Signature</p>
-                  <p className="text-[9px] text-gray-500">Carewellmart Pvt Ltd</p>
+                {/* Signature graphic placeholder */}
+                <img src="/admin_logo.png" className="h-10 w-auto object-contain opacity-70 absolute" alt="stamp" />
+                <div className="absolute font-signature text-xl text-[#2b3a6b] mt-2 opacity-90" style={{ fontFamily: "'Dancing Script', cursive" }}>
+                  BANDARI LINGAIAH
+                </div>
+                <p className="text-[11px] font-bold text-[#2b3a6b] mt-10">Signature</p>
+                <p className="text-[9px] text-gray-500">Carewellmart Pvt Ltd</p>
               </div>
             </div>
           </div>

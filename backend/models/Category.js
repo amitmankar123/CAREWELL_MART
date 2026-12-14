@@ -43,7 +43,14 @@ const categorySchema = new mongoose.Schema({
         default: null,
         index: true
     },
+    // Small picture shown in category lists (header categories: the round icon).
     image: {
+        type: String,
+        default: ''
+    },
+    // Header categories only: the wide picture in the banner of the
+    // Categories page. Falls back to image when empty.
+    bannerImage: {
         type: String,
         default: ''
     },

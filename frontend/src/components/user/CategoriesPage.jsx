@@ -161,7 +161,7 @@ const CategoriesPage = () => {
               </span>
             </div>
             <div className="absolute right-0 inset-y-0 w-[52%]">
-              <ProductImage src={current.image} alt="" imgClassName="object-contain object-right mix-blend-multiply p-2" />
+              <ProductImage src={current.bannerImage || current.image} alt="" imgClassName="object-contain object-right mix-blend-multiply p-2" />
             </div>
           </Link>
 

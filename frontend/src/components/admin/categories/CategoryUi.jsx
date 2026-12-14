@@ -56,28 +56,49 @@ export const CategoryForm = ({ level, category, parentCode, tree, productCount =
   const [form, setForm] = useState({
     name: category?.name || '',
     image: category?.image || '',
+    bannerImage: category?.bannerImage || '',
     header: level === 3 ? headerOfMain(startParent) : '',
     parentCode: startParent || '',
   });
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  // Which picture field is uploading: 'image', 'bannerImage' or null.
+  const [uploading, setUploading] = useState(null);
 
   const mains = tree.find((h) => h.code === form.header)?.children || [];
   const moving = Boolean(category) && level > 1 && form.parentCode && form.parentCode !== category.parentCode;
 
-  const handleFile = async (e) => {
+  const handleFile = (field) => async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    setUploading(true);
+    setUploading(field);
     try {
       const url = await uploadToCloudinary(file);
-      setForm((f) => ({ ...f, image: url }));
+      setForm((f) => ({ ...f, [field]: url }));
     } catch (err) {
       alert('Upload failed: ' + err.message);
     } finally {
-      setUploading(false);
+      setUploading(null);
     }
   };
+
+  const picturePicker = (field, label, hint) => (
+    <div className="space-y-1">
+      <span className="text-[11px] font-bold text-gray-600">{label} <span className="font-normal text-gray-400">({hint})</span></span>
+      <label className="relative h-28 border border-dashed border-gray-300 rounded-xl flex items-center justify-center cursor-pointer hover:bg-gray-50 overflow-hidden">
+        {uploading === field ? (
+          <span className="flex flex-col items-center gap-1 text-brand-pink text-[11px] font-bold"><FiUploadCloud className="animate-bounce" size={20} />Uploading…</span>
+        ) : form[field] ? (
+          <img src={form[field]} alt="" className="w-full h-full object-contain p-2" />
+        ) : (
+          <span className="flex flex-col items-center gap-1 text-gray-400 text-[11px]"><FiImage size={20} />Choose a picture</span>
+        )}
+        <input type="file" accept="image/*" className="hidden" onChange={handleFile(field)} />
+      </label>
+      {form[field] && (
+        <button type="button" onClick={() => setForm({ ...form, [field]: '' })} className="text-[11px] text-red-500 hover:underline">Remove picture</button>
+      )}
+    </div>
+  );
 
   const submit = async (e) => {
     e.preventDefault();
@@ -89,6 +110,7 @@ export const CategoryForm = ({ level, category, parentCode, tree, productCount =
     setSaving(true);
     try {
       const body = { name: form.name.trim(), image: form.image };
+      if (level === 1) body.bannerImage = form.bannerImage;
       if (level > 1) body.parentCode = form.parentCode;
       if (category) await api.patch(`/categories/${category._id}`, body);
       else await api.post('/categories', { ...body, level });
@@ -167,26 +189,16 @@ export const CategoryForm = ({ level, category, parentCode, tree, productCount =
           />
         </label>
 
-        <div className="space-y-1">
-          <span className="text-[11px] font-bold text-gray-600">Picture <span className="font-normal text-gray-400">(optional)</span></span>
-          <label className="relative h-28 border border-dashed border-gray-300 rounded-xl flex items-center justify-center cursor-pointer hover:bg-gray-50 overflow-hidden">
-            {uploading ? (
-              <span className="flex flex-col items-center gap-1 text-brand-pink text-[11px] font-bold"><FiUploadCloud className="animate-bounce" size={20} />Uploading…</span>
-            ) : form.image ? (
-              <img src={form.image} alt="" className="w-full h-full object-contain p-2" />
-            ) : (
-              <span className="flex flex-col items-center gap-1 text-gray-400 text-[11px]"><FiImage size={20} />Choose a picture</span>
-            )}
-            <input type="file" accept="image/*" className="hidden" onChange={handleFile} />
-          </label>
-          {form.image && (
-            <button type="button" onClick={() => setForm({ ...form, image: '' })} className="text-[11px] text-red-500 hover:underline">Remove picture</button>
-          )}
-        </div>
+        {level === 1 ? (
+          <div className="grid grid-cols-2 gap-3">
+            {picturePicker('image', 'Logo', 'list icon')}
+            {picturePicker('bannerImage', 'Banner picture', 'wide')}
+          </div>
+        ) : picturePicker('image', 'Picture', 'optional')}
 
         <button
           type="submit"
-          disabled={saving || uploading}
+          disabled={saving || Boolean(uploading)}
           className="w-full bg-brand-dark text-white py-2.5 rounded-lg text-xs font-bold uppercase tracking-widest hover:bg-black disabled:opacity-50"
         >
           {saving ? 'Saving…' : category ? 'Save changes' : 'Create'}

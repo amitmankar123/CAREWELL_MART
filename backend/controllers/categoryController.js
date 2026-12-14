@@ -170,6 +170,7 @@ exports.createCategory = async (req, res, next) => {
             level,
             parentCode,
             image: typeof req.body.image === 'string' ? req.body.image : '',
+            bannerImage: level === 1 && typeof req.body.bannerImage === 'string' ? req.body.bannerImage : '',
             isVisible: req.body.isVisible !== false,
             sortOrder,
         });
@@ -207,6 +208,7 @@ exports.updateCategory = async (req, res, next) => {
             category.slug = await uniqueSlug(category.name, parent?.slug, category._id);
         }
         if (typeof req.body.image === 'string') category.image = req.body.image;
+        if (category.level === 1 && typeof req.body.bannerImage === 'string') category.bannerImage = req.body.bannerImage;
         await category.save();
 
         // Products keep a copy of the names for display and search.
