@@ -3,14 +3,19 @@ import AdminLayout from './AdminLayout';
 import { FiSearch, FiFilter, FiExternalLink, FiTruck, FiCheckCircle, FiClock, FiMoreVertical, FiEye, FiArrowLeft, FiUsers, FiDownload, FiCreditCard } from 'react-icons/fi';
 import api from '../../utils/api';
 import { useShop } from '../../context/ShopContext';
-import html2pdf from 'html2pdf.js';
 import InvoiceTemplate from './InvoiceTemplate';
 import { choiceSummary } from '../../utils/sizePricing';
 
+// The last list loaded, kept while the admin moves between pages, so coming back
+// shows it straight away while a fresh copy loads. null = never loaded.
+let cachedOrders = null;
+
 const AdminOrders = () => {
   const { fetchData: fetchGlobalData, settings } = useShop(); // For inventory sync; settings for the COD fee
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [orders, setOrders] = useState(cachedOrders || []);
+  const [loading, setLoading] = useState(cachedOrders === null); // Only until the first list arrives
+  const [loadError, setLoadError] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
   const [filter, setFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -18,11 +23,14 @@ const AdminOrders = () => {
 
   const fetchOrders = useCallback(async () => {
     try {
-      setLoading(true);
+      setLoadError(false);
+      setLoading(cachedOrders === null);
       const res = await api.get('/orders');
-      setOrders(res.data.data.orders);
+      cachedOrders = res.data.data.orders;
+      setOrders(cachedOrders);
     } catch (err) {
       console.error("Failed to fetch orders:", err.message);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -57,7 +65,7 @@ const AdminOrders = () => {
     }
   };
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     const element = document.getElementById('actual-pdf-invoice');
     const opt = {
       margin: 0,
@@ -66,7 +74,17 @@ const AdminOrders = () => {
       html2canvas: { scale: 2 },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
     };
-    html2pdf().set(opt).from(element).save();
+    try {
+      setIsPrinting(true);
+      // About 1 MB, so it is loaded on the first print instead of with the page.
+      const { default: html2pdf } = await import('html2pdf.js');
+      await html2pdf().set(opt).from(element).save();
+    } catch (err) {
+      console.error('Invoice PDF failed:', err);
+      alert('Could not create the PDF. Please try again.');
+    } finally {
+      setIsPrinting(false);
+    }
   };
 
   const filteredOrders = orders.filter(order => {
@@ -89,8 +107,8 @@ const AdminOrders = () => {
             <FiArrowLeft size={10} /> Back to Logs
           </button>
           <div className="flex gap-1.5">
-            <button onClick={handlePrint} className="flex items-center gap-1.5 bg-white px-3 py-1.5 border border-brand-pink/10 text-[8px] font-black uppercase tracking-widest shadow-sm hover:bg-gray-50 transition-colors">
-              <FiDownload size={10} /> Print PDF
+            <button onClick={handlePrint} disabled={isPrinting} className="flex items-center gap-1.5 bg-white px-3 py-1.5 border border-brand-pink/10 text-[8px] font-black uppercase tracking-widest shadow-sm hover:bg-gray-50 transition-colors disabled:opacity-50">
+              <FiDownload size={10} /> {isPrinting ? 'Preparing...' : 'Print PDF'}
             </button>
             <button onClick={handleUpdateTracking} className="bg-brand-dark text-white px-5 py-1.5 text-[8px] font-black uppercase tracking-widest shadow-xl shadow-brand-dark/20 hover:bg-black transition-all">Update</button>
           </div>
@@ -270,8 +288,15 @@ const AdminOrders = () => {
           </div>
         </div>
 
+        {loadError && (
+          <div role="alert" className="mx-4 mb-2 flex items-center justify-between gap-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 font-sans text-[10px] font-bold text-red-600">
+            <span>{cachedOrders === null ? 'Could not load orders.' : 'Could not refresh orders. This list may be out of date.'}</span>
+            <button onClick={fetchOrders} className="font-black uppercase tracking-widest hover:underline">Retry</button>
+          </div>
+        )}
+
         <div className="overflow-x-auto">
-          <table className="w-full text-left font-sans">
+          <table className="w-full text-left font-sans" aria-busy={loading}>
             <thead>
               <tr className="border-b border-gray-50">
                 <th className="px-6 py-4 text-[7px] font-black uppercase tracking-widest text-brand-dark/40">Order ID</th>
@@ -282,7 +307,17 @@ const AdminOrders = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {filteredOrders.length > 0 ? (
+              {loading ? (
+                [0, 1, 2, 3, 4].map((row) => (
+                  <tr key={row}>
+                    {['w-16', 'w-24', 'w-12', 'w-20', 'w-24'].map((width, col) => (
+                      <td key={col} className="px-6 py-6">
+                        <div className={`h-3 ${width} rounded bg-gray-100 animate-pulse`} />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              ) : filteredOrders.length > 0 ? (
                 filteredOrders.map((order) => (
                   <tr key={order._id} className="hover:bg-brand-pink/[0.01] transition-colors group">
                     <td className="px-6 py-4">
@@ -317,7 +352,7 @@ const AdminOrders = () => {
                     </td>
                   </tr>
                 ))
-              ) : (
+              ) : cachedOrders !== null && (
                 <tr>
                   <td colSpan="5" className="px-6 py-10 text-center text-gray-400 text-[10px] font-bold uppercase tracking-widest italic">No orders found in the transaction logs</td>
                 </tr>

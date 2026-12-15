@@ -1,6 +1,7 @@
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const Coupon = require('../models/Coupon');
+const User = require('../models/User');
 const Razorpay = require('razorpay');
 const crypto = require('crypto');
 
@@ -406,7 +407,22 @@ exports.getOrder = async (req, res, next) => {
 // Admin: Get all orders
 exports.getAllOrders = async (req, res, next) => {
     try {
-        const orders = await Order.find().populate('user', 'name email phone').sort('-date').lean();
+        // $lookup instead of populate(): customers come back with the orders in one
+        // trip to the database, where populate() makes a second one.
+        const orders = await Order.aggregate([
+            { $sort: { date: -1 } },
+            {
+                $lookup: {
+                    from: User.collection.name,
+                    localField: 'user',
+                    foreignField: '_id',
+                    pipeline: [{ $project: { name: 1, email: 1, phone: 1 } }],
+                    as: 'user'
+                }
+            },
+            // null when the customer's account no longer exists
+            { $set: { user: { $ifNull: [{ $first: '$user' }, null] } } }
+        ]);
         res.status(200).json({ status: 'success', data: { orders } });
     } catch (err) {
         next(err);

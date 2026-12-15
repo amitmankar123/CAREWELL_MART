@@ -163,6 +163,10 @@ const Auth = () => {
       if (step === 1 && isLogin && err.response?.status === 404) {
         setIsLogin(false);
         showNotification("This number isn't registered yet. Add your name to create an account.", 'error');
+      } else if (step === 1 && !isLogin && err.response?.status === 409) {
+        // The number already has an account: switch to log-in, keeping the number filled in.
+        setIsLogin(true);
+        showNotification("This mobile number is already registered. Please log in.", 'error');
       } else {
         showNotification(err.response?.data?.message || "Something went wrong. Please try again.", 'error');
       }
@@ -210,17 +214,10 @@ const Auth = () => {
         setUser(data.user);
         setIsAuthenticated(true);
 
-        // FCM Token Registration
-        const fcmToken = await requestForToken();
-        if (fcmToken) {
-          await api.post('/auth/save-fcm-token', { token: fcmToken, platform: 'web' }, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-        }
-
-        showNotification("Login Successful! Welcome to the Admin Portal.");
+        // Open the dashboard straight away. Push notifications are set up in the
+        // background by NotificationListener (App.jsx) once isAuthenticated is true.
         const forwardState = location.state?.formData ? { formData: location.state.formData } : null;
-        setTimeout(() => navigate('/admin', { state: forwardState }), 1200);
+        navigate('/admin', { state: forwardState });
       } else {
         // Assume registering admin (requires special backend check or invite usually)
         if (form.name && form.email && form.password) {
@@ -468,6 +465,12 @@ const Auth = () => {
                 {loading ? 'Logging in…' : 'Log in to admin'}
               </button>
             </form>
+
+            <p className="mt-6 text-center text-sm text-ink-muted leading-relaxed">
+              By logging in, you agree to our{' '}
+              <Link to="/terms-conditions" className="font-semibold text-primary">Terms of Use</Link> and{' '}
+              <Link to="/privacy-policy" className="font-semibold text-primary">Privacy Policy</Link>.
+            </p>
           </div>
           <Link to="/" className="mt-6 inline-flex items-center gap-1.5 text-[15px] font-semibold text-ink-muted hover:text-primary">
             <FiArrowLeft size={16} /> Back to store

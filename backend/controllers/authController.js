@@ -40,6 +40,10 @@ const createSendToken = (user, statusCode, res) => {
     });
 };
 
+// Name given to the record sendOtp creates to hold an OTP. It is replaced by the
+// person's real name once they verify, so it marks a sign-up that isn't finished.
+const PLACEHOLDER_NAME = 'Valued Customer';
+
 // Customer Auth: Send OTP
 exports.sendOtp = async (req, res, next) => {
     try {
@@ -68,7 +72,11 @@ exports.sendOtp = async (req, res, next) => {
             if (req.body.isLogin) {
                 return res.status(404).json({ status: 'error', message: 'Phone number not registered. Please sign up first.' });
             }
-            user = new User({ phone, role: 'customer', name: 'Valued Customer' });
+            user = new User({ phone, role: 'customer', name: PLACEHOLDER_NAME });
+        } else if (req.body.isLogin === false && user.name !== PLACEHOLDER_NAME) {
+            // Signing up with a number that already has an account. Unfinished sign-ups
+            // are let through so they can retry or resend the code.
+            return res.status(409).json({ status: 'error', message: 'This mobile number is already registered. Please log in.' });
         }
 
         user.otp = otpCode;
@@ -147,7 +155,7 @@ exports.verifyOtp = async (req, res, next) => {
 
         if (!user) return res.status(401).json({ status: 'error', message: 'Invalid or expired OTP.' });
 
-        const isNewUser = (user.name === 'Valued Customer');
+        const isNewUser = (user.name === PLACEHOLDER_NAME);
         if (isNewUser && name) user.name = name;
         user.otp = undefined;
         user.otpExpires = undefined;

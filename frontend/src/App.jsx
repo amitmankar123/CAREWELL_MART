@@ -73,39 +73,39 @@ const Loading = () => (
 const UserRoutes = () => {
   const { pathname } = useLocation();
   return (
-  <>
-    <CartDrawer />
-    <div className="min-h-screen bg-white flex flex-col">
-      <Navbar />
-      <main className={`flex-1 ${showsTabBar(pathname) ? 'pb-tabbar' : ''}`}>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/about" element={<AboutSection />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/shop" element={<Shop />} />
-          <Route path="/categories" element={<CategoriesPage />} />
-          <Route path="/wishlist" element={<Wishlist />} />
-          <Route path="/checkout" element={<Checkout />} />
-          <Route path="/track-order" element={<TrackOrder />} />
-          <Route path="/blog" element={<BlogSection />} />
-          <Route path="/offers" element={<Offers />} />
-          <Route path="/login" element={<Auth />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/orders" element={<UserOrders />} />
-          <Route path="/product/:id" element={<ProductDetail />} />
-          <Route path="/bag" element={<Bag />} />
-          <Route path="/privacy-policy" element={<Suspense fallback={<Loading />}><PrivacyPolicy /></Suspense>} />
-          <Route path="/return-policy" element={<Suspense fallback={<Loading />}><ReturnPolicy /></Suspense>} />
-          <Route path="/terms-conditions" element={<Suspense fallback={<Loading />}><TermsAndConditions /></Suspense>} />
-          <Route path="/cancellation-policy" element={<Suspense fallback={<Loading />}><CancelPolicy /></Suspense>} />
-          <Route path="/shipping-policy" element={<Suspense fallback={<Loading />}><ShippingPolicy /></Suspense>} />
-          <Route path="/support" element={<RaiseTicket />} />
-        </Routes>
-      </main>
-      <Footer />
-      <BottomTabBar />
-    </div>
-  </>
+    <>
+      <CartDrawer />
+      <div className="min-h-screen bg-white flex flex-col">
+        <Navbar />
+        <main className={`flex-1 ${showsTabBar(pathname) ? 'pb-tabbar' : ''}`}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/about" element={<AboutSection />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/shop" element={<Shop />} />
+            <Route path="/categories" element={<CategoriesPage />} />
+            <Route path="/wishlist" element={<Wishlist />} />
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/track-order" element={<TrackOrder />} />
+            <Route path="/blog" element={<BlogSection />} />
+            <Route path="/offers" element={<Offers />} />
+            <Route path="/login" element={<Auth />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/orders" element={<UserOrders />} />
+            <Route path="/product/:id" element={<ProductDetail />} />
+            <Route path="/bag" element={<Bag />} />
+            <Route path="/privacy-policy" element={<Suspense fallback={<Loading />}><PrivacyPolicy /></Suspense>} />
+            <Route path="/return-policy" element={<Suspense fallback={<Loading />}><ReturnPolicy /></Suspense>} />
+            <Route path="/terms-conditions" element={<Suspense fallback={<Loading />}><TermsAndConditions /></Suspense>} />
+            <Route path="/cancellation-policy" element={<Suspense fallback={<Loading />}><CancelPolicy /></Suspense>} />
+            <Route path="/shipping-policy" element={<Suspense fallback={<Loading />}><ShippingPolicy /></Suspense>} />
+            <Route path="/support" element={<RaiseTicket />} />
+          </Routes>
+        </main>
+        <Footer />
+        <BottomTabBar />
+      </div>
+    </>
   );
 };
 
@@ -113,6 +113,10 @@ const AdminRoutes = () => (
   <Routes>
     {/* Standalone Route for Admin Login */}
     <Route path="/login" element={<Auth />} />
+
+    {/* Policy pages are public: send /admin/... policy URLs to the public pages (no admin login needed) */}
+    <Route path="/privacy-policy" element={<Navigate to="/privacy-policy" replace />} />
+    <Route path="/terms-conditions" element={<Navigate to="/terms-conditions" replace />} />
 
     {/* Nested Routes inside AdminLayout */}
     <Route element={<Suspense fallback={<Loading />}><AdminLayout /></Suspense>}>
