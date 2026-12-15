@@ -432,15 +432,32 @@ exports.getAllOrders = async (req, res, next) => {
 // Admin: Update Status
 exports.updateOrderStatus = async (req, res, next) => {
     try {
-        const { status, trackingId, paymentStatus } = req.body;
+        const { status, trackingId, paymentStatus, fulfilmentStage } = req.body;
         const order = await Order.findById(req.params.id);
         if (!order) return res.status(404).json({ status: 'error', message: 'Order not found.' });
+
+        if (fulfilmentStage !== undefined) {
+            if (!Order.schema.path('fulfilmentStage').enumValues.includes(fulfilmentStage)) {
+                return res.status(400).json({ status: 'error', message: 'Invalid order stage.' });
+            }
+            if (order.status !== 'Processing') {
+                return res.status(400).json({ status: 'error', message: `This order is already ${order.status}.` });
+            }
+            // Online orders are saved before the customer pays: don't pack those.
+            if (order.paymentMethod !== 'COD' && order.paymentStatus !== 'Completed') {
+                return res.status(400).json({ status: 'error', message: 'This order has not been paid for yet.' });
+            }
+            order.fulfilmentStage = fulfilmentStage;
+        }
 
         const oldStatus = order.status;
         const paymentStatusBefore = order.paymentStatus;
 
         // Prevent moving backwards in status
         if (status && status !== oldStatus) {
+            if (oldStatus === 'Delivered' && status === 'Cancelled') {
+                return res.status(400).json({ status: 'error', message: 'A delivered order cannot be cancelled. Use a return instead.' });
+            }
             const statusFlow = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
             const currentIndex = statusFlow.indexOf(oldStatus);
             const nextIndex = statusFlow.indexOf(status);

@@ -51,6 +51,13 @@ const orderSchema = new mongoose.Schema({
         enum: ['Processing', 'Shipped', 'Delivered', 'Cancelled'],
         default: 'Processing'
     },
+    // The store's own progress while status is 'Processing'. Admin only: customers are
+    // not shown or notified of it. Orders from before this field count as 'To Accept'.
+    fulfilmentStage: {
+        type: String,
+        enum: ['To Accept', 'To Pack', 'To Dispatch'],
+        default: 'To Accept'
+    },
     shippingAddress: {
         name: String,
         email: String,
