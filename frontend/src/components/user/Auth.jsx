@@ -45,19 +45,28 @@ const HeroIllustration = () => {
 };
 
 const Auth = () => {
-  const { isAuthenticated, setIsAuthenticated, setUser } = useShop();
+  const { isAuthenticated, isAuthLoading, user, setIsAuthenticated, setUser } = useShop();
   const navigate = useNavigate();
   const location = useLocation();
   const isAdminPath = location.pathname.includes('/admin');
+
+  // Someone already logged in has no use for this page. The admin console needs an
+  // admin account, so a customer can still log in there with another one.
+  const shouldLeave = isAuthenticated && (!isAdminPath || ['admin', 'super-admin'].includes(user?.role));
 
   useEffect(() => {
     if (isAdminPath) {
       setIsLogin(true);
     }
-    if (isAuthenticated && !isAdminPath) {
-      navigate('/');
-    }
-  }, [isAuthenticated, isAdminPath, navigate]);
+  }, [isAdminPath]);
+
+  // The only redirect after a login, whether it happened here, in another tab or earlier.
+  useEffect(() => {
+    if (!shouldLeave) return;
+    // Everything the sending page passed along (e.g. the checkout form) goes back to it.
+    const { from = '/', ...state } = location.state || {};
+    navigate(isAdminPath ? '/admin' : from, { replace: true, state });
+  }, [shouldLeave, isAdminPath, location.state, navigate]);
 
   const [isLogin, setIsLogin] = useState(true);
   const [form, setForm] = useState({
@@ -142,21 +151,10 @@ const Auth = () => {
 
         const { token, data } = response.data;
         localStorage.setItem('customer_token', token);
+        // The effect above then opens the next page. Push notifications are set up in
+        // the background by NotificationListener (App.jsx), so nothing waits for them.
         setUser(data.user);
         setIsAuthenticated(true);
-
-        // FCM Token Registration
-        const fcmToken = await requestForToken();
-        if (fcmToken) {
-          await api.post('/auth/save-fcm-token', { token: fcmToken, platform: 'web' }, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-        }
-
-        showNotification("You're logged in. Welcome to Carewellmart!");
-        const from = location.state?.from || '/';
-        const forwardState = location.state?.formData ? { formData: location.state.formData } : null;
-        setTimeout(() => navigate(from, { state: forwardState }), 1000);
       }
     } catch (err) {
       // A number that isn't registered yet: switch to sign-up so the person can add their name.
@@ -211,13 +209,9 @@ const Auth = () => {
 
         const { token, data } = response.data;
         localStorage.setItem('admin_token', token);
+        // The effect above then opens the dashboard.
         setUser(data.user);
         setIsAuthenticated(true);
-
-        // Open the dashboard straight away. Push notifications are set up in the
-        // background by NotificationListener (App.jsx) once isAuthenticated is true.
-        const forwardState = location.state?.formData ? { formData: location.state.formData } : null;
-        navigate('/admin', { state: forwardState });
       } else {
         // Assume registering admin (requires special backend check or invite usually)
         if (form.name && form.email && form.password) {
@@ -252,6 +246,15 @@ const Auth = () => {
       setLoading(false);
     }
   };
+
+  // Still checking for a saved login, or on the way to the next page: no form yet.
+  if (isAuthLoading || shouldLeave) {
+    return (
+      <div role="status" aria-label="Loading" className="fixed inset-0 z-[999] bg-white flex items-center justify-center">
+        <div className="h-10 w-10 rounded-full border-[3px] border-primary/20 border-t-primary animate-spin" />
+      </div>
+    );
+  }
 
   /* ---------------------------------------------------------------- */
   /* Customer: phone + OTP                                             */
