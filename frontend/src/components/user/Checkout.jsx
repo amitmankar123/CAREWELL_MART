@@ -1420,7 +1420,10 @@ const Checkout = () => {
         navigate('/login', {
           state: {
             from: '/checkout',
-            formData: formData
+            formData: formData,
+            // Without these a "Buy now" order comes back from login as the cart, at full price.
+            directProduct,
+            couponApplied: appliedCoupon?.code || passedCouponCode
           }
         });
         return;

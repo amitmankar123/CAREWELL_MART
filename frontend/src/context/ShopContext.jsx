@@ -95,18 +95,30 @@ export const ShopProvider = ({ children }) => {
     const isAdminScope = window.location.pathname.startsWith('/admin');
     const tokenKey = isAdminScope ? 'admin_token' : 'customer_token';
     const token = localStorage.getItem(tokenKey);
+    // The person may log in or out while a request is running; its answer is then stale.
+    const isCurrent = () => localStorage.getItem(tokenKey) === token;
 
-    if (token) {
+    for (let attempt = 0; token && attempt < 2 && isCurrent(); attempt++) {
       try {
-        const res = await api.get('/auth/me');
-        if (res.data.status === 'success') {
-          setIsAuthenticated(true);
+        const res = await api.get('/auth/me', { timeout: 8000 });
+        if (isCurrent() && res.data.status === 'success') {
           setUser(res.data.data.user);
+          setIsAuthenticated(true);
         }
+        break;
       } catch (err) {
-        localStorage.removeItem(tokenKey);
-        setIsAuthenticated(false);
-        setUser(null);
+        // Only a 401 means the token is no longer valid. A network or server
+        // problem keeps it, so a brief outage doesn't log the person out.
+        if (err.response?.status === 401) {
+          if (isCurrent()) {
+            localStorage.removeItem(tokenKey);
+            setIsAuthenticated(false);
+            setUser(null);
+          }
+          break;
+        }
+        console.error('Could not check the login:', err.message);
+        if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 1500));
       }
     }
 
@@ -118,6 +130,23 @@ export const ShopProvider = ({ children }) => {
     fetchData();
     checkAuth();
   }, [fetchData, checkAuth]);
+
+  // Follow a login or logout made in another tab. The browser fires `storage` only
+  // in the other tabs, never in the one that made the change.
+  useEffect(() => {
+    const onStorage = (e) => {
+      const tokenKey = window.location.pathname.startsWith('/admin') ? 'admin_token' : 'customer_token';
+      if (e.key !== null && e.key !== tokenKey) return; // null: storage was cleared
+      if (localStorage.getItem(tokenKey)) {
+        checkAuth();
+      } else {
+        setIsAuthenticated(false);
+        setUser(null);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [checkAuth]);
 
   // Re-fetch data when authentication status changes to sync admin-specific data
   useEffect(() => {
