@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { FiGrid, FiChevronDown, FiArrowRight } from 'react-icons/fi';
 import { useShop } from '../../../context/ShopContext';
 import { categoryLink } from '../../../utils/categories';
+import { resizedImage } from '../../../utils/image';
 import {
   LuStethoscope, LuSyringe, LuAccessibility, LuHeartPulse, LuBaby, LuSprayCan, LuSmartphone, LuTv,
   LuShirt, LuSparkles, LuCookingPot, LuWashingMachine, LuFootprints, LuDumbbell, LuLaptop, LuCar,
@@ -149,6 +150,22 @@ const lookOf = (name) => {
   return { Icon: LuLayoutGrid, short: String(name).split(/\s*[&,]\s*|\s+and\s+/i)[0].split(/\s+/).slice(0, 2).join(' ') };
 };
 
+const CategoryTileImage = ({ src, FallbackIcon }) => {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setFailed(false); }, [src]);
+  if (!src || failed) return <FallbackIcon size={20} strokeWidth={2} />;
+  return (
+    <img
+      src={resizedImage(src, 96)}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(true)}
+      className="w-full h-full object-contain mix-blend-multiply p-0.5"
+    />
+  );
+};
+
 /**
  * Phone version of the sub-navigation: the header categories in a strip that
  * scrolls sideways. A header opens the Categories screen with it selected.
@@ -157,7 +174,7 @@ export const MobileSubNav = ({ className = '' }) => {
   const { categories } = useShop();
   if (!categories.length) return null;
   const item = 'shrink-0 w-[62px] flex flex-col items-center gap-1 text-center';
-  const tile = 'w-11 h-11 rounded-xl bg-white ring-1 ring-primary-line flex items-center justify-center text-primary';
+  const tile = 'w-11 h-11 rounded-xl bg-white ring-1 ring-primary-line overflow-hidden flex items-center justify-center text-primary';
   return (
     <nav aria-label="Categories" className={className}>
       <ul className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-3 px-3 sm:-mx-6 sm:px-6 pt-1">
@@ -172,7 +189,7 @@ export const MobileSubNav = ({ className = '' }) => {
           return (
             <li key={h.code}>
               <Link to={`/categories?c=${encodeURIComponent(h.slug)}`} className={item} aria-label={h.name} title={h.name}>
-                <span className={tile}><Icon size={20} strokeWidth={2} /></span>
+                <span className={tile}><CategoryTileImage src={h.image} FallbackIcon={Icon} /></span>
                 <span className="w-full text-[11px] font-semibold text-ink leading-tight truncate">{short}</span>
               </Link>
             </li>
