@@ -12,7 +12,7 @@ const BrandSpotlightCard = ({ card, preview = false }) => {
   const body = (
     <>
       <span className="relative block w-full aspect-square rounded-2xl overflow-hidden bg-surface ring-1 ring-black/[0.04]">
-        <ProductImage src={card.image} alt={card.brand} imgClassName="object-cover transition-transform duration-300 group-hover:scale-105" />
+        <ProductImage src={card.image} alt={card.brand} width={500} imgClassName="object-cover transition-transform duration-300 group-hover:scale-105" />
         {card.showAdTag && (
           <span className="absolute top-2 right-2 rounded-md bg-black/25 backdrop-blur-sm px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white">AD</span>
         )}

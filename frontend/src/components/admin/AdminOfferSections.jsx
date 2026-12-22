@@ -211,7 +211,7 @@ const SectionEditor = ({ initial, products, categories, onClose, onSaved }) => {
           <button type="button" onClick={onClose} className="p-1.5 rounded-lg bg-gray-50 hover:bg-gray-100" aria-label="Close"><FiX size={14} /></button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 grid md:grid-cols-[300px_1fr] gap-5">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 grid md:grid-cols-[300px_minmax(0,1fr)] gap-5 min-w-0">
           {/* Settings */}
           <div className="space-y-4">
             <label className="block space-y-1">

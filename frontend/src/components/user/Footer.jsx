@@ -57,7 +57,7 @@ const Footer = () => {
       <div className="app-container py-12 grid grid-cols-12 gap-8">
         <div className="col-span-4">
           <Link to="/" className="flex items-center gap-2.5">
-            <img src="/logo.png" alt="" className="h-11 w-11 object-contain" />
+            <img src="/logo-small.webp" alt="" className="h-11 w-11 object-contain" />
             <span className="text-[19px] font-extrabold tracking-tight text-ink">
               Carewell<span className="text-primary">mart</span>
             </span>

@@ -33,7 +33,10 @@ export const ShopProvider = ({ children }) => {
     trackingUrl: 'https://shiprocket.co/tracking/',
     supportContact: '+91 74071 75567'
   });
+  // True until every part of the store data has arrived. Each part shows as soon as
+  // it is in, so pages check `loading` together with whether their own data is empty.
   const [loading, setLoading] = useState(true);
+  const [offerSectionsReady, setOfferSectionsReady] = useState(false);
 
   // Order States
   const [lastOrder, setLastOrder] = useState(null);
@@ -43,6 +46,41 @@ export const ShopProvider = ({ children }) => {
   const [orderId, setOrderId] = useState(null);
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
 
+  // Quick-commerce delivery location (persisted in localStorage so guest & logged-in users keep it)
+  const [selectedLocation, setSelectedLocation] = useState(() => {
+    try {
+      const raw = localStorage.getItem('carewell_location');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
+
+  const setDeliveryLocation = useCallback((loc) => {
+    setSelectedLocation(loc);
+    try {
+      localStorage.setItem('carewell_location', JSON.stringify(loc));
+    } catch { /* ignore storage errors */ }
+  }, []);
+
+  const clearDeliveryLocation = useCallback(() => {
+    setSelectedLocation(null);
+    try {
+      localStorage.removeItem('carewell_location');
+    } catch { /* ignore storage errors */ }
+  }, []);
+
+  const openLocationModal = useCallback(() => setIsLocationModalOpen(true), []);
+  const closeLocationModal = useCallback((markPrompted = false) => {
+    setIsLocationModalOpen(false);
+    if (markPrompted) {
+      try {
+        sessionStorage.setItem('carewell_location_prompted', '1');
+      } catch { /* ignore storage errors */ }
+    }
+  }, []);
+
   // Authentication & User State
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState(null);
@@ -50,44 +88,27 @@ export const ShopProvider = ({ children }) => {
 
   // Fetch Core Data
   const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const isAdminScope = window.location.pathname.startsWith('/admin');
-      const catEndpoint = isAdminScope ? '/categories/admin/all' : '/categories';
-      const prodEndpoint = isAdminScope ? '/products/admin/all' : '/products';
-      
-      let catRes, prodRes;
-      try {
-        [catRes, prodRes] = await Promise.all([
-            api.get(catEndpoint),
-            api.get(prodEndpoint)
-        ]);
-      } catch (err) {
-        [catRes, prodRes] = await Promise.all([
-            api.get('/categories'),
-            api.get('/products')
-        ]);
-      }
+    setLoading(true);
+    const isAdminScope = window.location.pathname.startsWith('/admin');
+    // The admin list, or the public one when the visitor isn't logged in as admin.
+    const getList = (path) => (isAdminScope
+      ? api.get(`${path}/admin/all`).catch(() => api.get(path))
+      : api.get(path));
+    // All parts load at the same time and show as they arrive: a slow or failed one
+    // doesn't hold back the rest.
+    const part = (request, apply) => request
+      .then((res) => apply(res.data?.data || {}))
+      .catch((err) => console.error('Failed to fetch store data:', err.message));
 
-      const [banRes, setRes, offRes] = await Promise.all([
-        api.get('/banners'),
-        api.get('/settings'),
-        // Optional: the store still works if sections cannot be loaded.
-        api.get('/offer-sections').catch(() => null)
-      ]);
-
-      setProducts(prodRes.data?.data?.products || []);
-      setCategories(catRes.data?.data?.categories || []);
-      setBanners(banRes.data?.data?.banners || []);
-      setOfferSections(offRes?.data?.data?.sections || []);
-      if (setRes.data?.data?.settings) {
-        setSettings(setRes.data.data.settings);
-      }
-    } catch (err) {
-      console.error("Failed to fetch store data:", err.message);
-    } finally {
-      setLoading(false);
-    }
+    await Promise.all([
+      part(api.get('/banners'), (d) => setBanners(d.banners || [])),
+      part(getList('/categories'), (d) => setCategories(d.categories || [])),
+      part(getList('/products'), (d) => setProducts(d.products || [])),
+      part(api.get('/offer-sections'), (d) => setOfferSections(d.sections || []))
+        .finally(() => setOfferSectionsReady(true)),
+      part(api.get('/settings'), (d) => { if (d.settings) setSettings(d.settings); }),
+    ]);
+    setLoading(false);
   }, []);
 
   // Check Authentication Status
@@ -131,6 +152,18 @@ export const ShopProvider = ({ children }) => {
     checkAuth();
   }, [fetchData, checkAuth]);
 
+  // Require delivery location on storefront routes until the user has a saved
+  // picked location or a profile address/pincode.
+  useEffect(() => {
+    if (isAuthLoading) return;
+    const path = window.location.pathname;
+    if (path.startsWith('/admin') || path.startsWith('/login')) return;
+    if (selectedLocation?.pincode || selectedLocation?.city) return;
+    const hasProfilePin = Boolean(user?.pincode || String(user?.address || '').trim());
+    if (hasProfilePin) return;
+    setIsLocationModalOpen(true);
+  }, [isAuthLoading, selectedLocation?.pincode, selectedLocation?.city, user?.pincode, user?.address]);
+
   // Follow a login or logout made in another tab. The browser fires `storage` only
   // in the other tabs, never in the one that made the change.
   useEffect(() => {
@@ -148,9 +181,10 @@ export const ShopProvider = ({ children }) => {
     return () => window.removeEventListener('storage', onStorage);
   }, [checkAuth]);
 
-  // Re-fetch data when authentication status changes to sync admin-specific data
+  // Re-fetch after an admin logs in, to get the admin lists. Customers see the same
+  // store data before and after logging in, so nothing is loaded twice for them.
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && window.location.pathname.startsWith('/admin')) {
       fetchData();
     }
   }, [isAuthenticated, fetchData]);
@@ -381,12 +415,19 @@ export const ShopProvider = ({ children }) => {
       categories,
       banners,
       offerSections,
+      offerSectionsReady,
       cart,
       wishlist,
       loading,
       isAuthLoading,
       isCartDrawerOpen,
       setIsCartDrawerOpen,
+      selectedLocation,
+      setDeliveryLocation,
+      clearDeliveryLocation,
+      isLocationModalOpen,
+      openLocationModal,
+      closeLocationModal,
       isAuthenticated,
       setIsAuthenticated,
       user,

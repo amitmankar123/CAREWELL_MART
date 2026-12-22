@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 const BrandMark = ({ className = '', compact = false }) => (
   <Link to="/" aria-label="Carewell Mart home" className={`flex items-center gap-1.5 min-w-0 ${className}`}>
     <img
-      src="/logo.png"
+      src="/logo-small.webp"
       alt=""
       className={`${compact ? 'w-10 h-10 max-[380px]:w-8 max-[380px]:h-8' : 'w-12 h-12 sm:w-14 sm:h-14'} shrink-0 object-contain`}
     />

@@ -30,48 +30,50 @@ const ProductPicker = ({ products, value, onPick }) => {
     .slice(0, 8);
 
   return (
-    <div className="space-y-1">
+    <div className="relative space-y-1 min-w-0">
       <span className="text-[11px] font-bold text-gray-600">Product <span className="text-red-500">*</span> <span className="font-normal text-gray-400">· the card opens this product</span></span>
       {chosen && !open ? (
-        <div className="flex items-center gap-3 border border-gray-200 rounded-xl p-2">
-          <img src={chosen.image} alt="" className="w-11 h-11 rounded-lg object-contain bg-gray-50" />
+        <div className="flex items-center gap-3 border border-gray-200 rounded-xl p-2 min-w-0">
+          <img src={chosen.image} alt="" className="w-10 h-10 rounded-lg object-contain bg-gray-50 shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-semibold text-brand-dark truncate">{chosen.name}</p>
-            <p className="text-[11px] text-gray-500">{chosen.brand || 'No brand'} · {rupees(chosen.price)}{productHidden(chosen) && <span className="text-amber-600 font-bold"> · hidden from customers</span>}</p>
+            <p className="text-[11px] text-gray-500 truncate">{chosen.brand || 'No brand'} · {rupees(chosen.price)}{productHidden(chosen) && <span className="text-amber-600 font-bold"> · hidden from customers</span>}</p>
           </div>
-          <button type="button" onClick={() => setOpen(true)} className="text-[11px] font-bold text-brand-dark hover:underline px-2">Change</button>
+          <button type="button" onClick={() => setOpen(true)} className="text-[11px] font-bold text-brand-dark hover:underline px-2 shrink-0">Change</button>
         </div>
       ) : (
-        <div className="border border-gray-200 rounded-xl overflow-hidden">
-          <label className="relative block border-b border-gray-100">
+        <div className="relative min-w-0">
+          <label className="relative block border border-gray-200 rounded-xl bg-white overflow-hidden">
             <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
             <input
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search products by name or brand"
-              className="w-full pl-9 pr-3 py-2.5 text-sm outline-none"
+              className="w-full pl-9 pr-3 py-2 text-sm outline-none"
             />
           </label>
-          <ul className="max-h-56 overflow-y-auto divide-y divide-gray-50">
-            {matches.map((p) => (
-              <li key={p._id}>
-                <button
-                  type="button"
-                  onClick={() => { onPick(p); setOpen(false); setQuery(''); }}
-                  className={`w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-gray-50 ${p._id === value ? 'bg-gray-50' : ''}`}
-                >
-                  <img src={p.image} alt="" className="w-9 h-9 rounded-lg object-contain bg-gray-50 shrink-0" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[12.5px] font-semibold text-gray-800 truncate">{p.name}</span>
-                    <span className="block text-[11px] text-gray-500">{p.brand || 'No brand'} · {rupees(p.price)}{productHidden(p) && ' · hidden'}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-            {matches.length === 0 && <li className="px-3 py-4 text-center text-[12px] text-gray-400">No product matches.</li>}
-          </ul>
-          {chosen && <button type="button" onClick={() => setOpen(false)} className="w-full py-2 text-[11px] font-bold text-gray-500 hover:bg-gray-50 border-t border-gray-100">Keep {chosen.name}</button>}
+          <div className="absolute z-30 left-0 right-0 mt-1 border border-gray-200 rounded-xl bg-white shadow-xl overflow-hidden">
+            <ul className="max-h-52 overflow-y-auto divide-y divide-gray-50">
+              {matches.map((p) => (
+                <li key={p._id} className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => { onPick(p); setOpen(false); setQuery(''); }}
+                    className={`w-full min-w-0 flex items-center gap-3 px-3 py-2 text-left hover:bg-gray-50 ${p._id === value ? 'bg-gray-50' : ''}`}
+                  >
+                    <img src={p.image} alt="" className="w-8 h-8 rounded-lg object-contain bg-gray-50 shrink-0" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[12.5px] font-semibold text-gray-800 truncate">{p.name}</span>
+                      <span className="block text-[11px] text-gray-500 truncate">{p.brand || 'No brand'} · {rupees(p.price)}{productHidden(p) && ' · hidden'}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {matches.length === 0 && <li className="px-3 py-4 text-center text-[12px] text-gray-400">No product matches.</li>}
+            </ul>
+            {chosen && <button type="button" onClick={() => setOpen(false)} className="w-full py-2 text-[11px] font-bold text-gray-500 hover:bg-gray-50 border-t border-gray-100 truncate px-3">Keep {chosen.name}</button>}
+          </div>
         </div>
       )}
     </div>
@@ -180,20 +182,20 @@ const CardForm = ({ card, products, brands, onClose, onSaved }) => {
         initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }}
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-3xl max-h-[92vh] overflow-y-auto bg-white rounded-2xl shadow-2xl"
+        className="w-full max-w-4xl max-h-[94vh] overflow-y-auto overflow-x-hidden bg-white rounded-2xl shadow-2xl flex flex-col"
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 shrink-0">
           <h2 className="text-base font-black text-brand-dark">{card ? 'Edit brand card' : 'New brand card'}</h2>
           <button type="button" onClick={onClose} className="p-1.5 rounded-lg bg-gray-50 hover:bg-gray-100" aria-label="Close"><FiX size={14} /></button>
         </div>
 
-        <div className="grid md:grid-cols-[1fr_220px] gap-6 p-5">
-          <div className="space-y-4">
+        <div className="grid md:grid-cols-[minmax(0,1fr)_220px] gap-5 p-5 min-w-0">
+          <div className="space-y-3 min-w-0">
             <ProductPicker products={products} value={form.product} onPick={pickProduct} />
 
             <div className="space-y-1">
               <span className="text-[11px] font-bold text-gray-600">Picture <span className="text-red-500">*</span> <span className="font-normal text-gray-400">· the product photo, or tap to upload your own (square works best)</span></span>
-              <label className="relative h-36 border border-dashed border-gray-300 rounded-xl flex items-center justify-center cursor-pointer hover:bg-gray-50 overflow-hidden">
+              <label className="relative h-28 border border-dashed border-gray-300 rounded-xl flex items-center justify-center cursor-pointer hover:bg-gray-50 overflow-hidden">
                 {uploading ? (
                   <span className="flex flex-col items-center gap-1 text-brand-pink text-[11px] font-bold"><FiUploadCloud className="animate-bounce" size={20} />Uploading…</span>
                 ) : form.image ? (
@@ -214,13 +216,13 @@ const CardForm = ({ card, products, brands, onClose, onSaved }) => {
               <TextField label="Subtitle" value={form.subtitle} onChange={(v) => set({ subtitle: v })} max={LIMITS.subtitle} placeholder="Sale price contd." />
             </div>
 
-            <div className="space-y-3 pt-1">
-              <Toggle on={form.showAdTag} onChange={(v) => set({ showAdTag: v })} label="Show AD tag" hint="Small “AD” label on the picture" />
-              <Toggle on={form.isActive} onChange={(v) => set({ isActive: v })} label="Live" hint="Off keeps the card as a draft, hidden from customers" />
+            <div className="grid sm:grid-cols-2 gap-3 pt-1">
+              <Toggle on={form.showAdTag} onChange={(v) => set({ showAdTag: v })} label="Show AD tag" hint="Small “AD” label" />
+              <Toggle on={form.isActive} onChange={(v) => set({ isActive: v })} label="Live" hint="Visible to customers" />
             </div>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <p className="text-[11px] font-bold text-gray-600 mb-2">Preview</p>
             <div className="rounded-2xl bg-gray-50 p-4">
               <BrandSpotlightCard card={{ ...form, brand: form.brand || 'Brand' }} preview />
@@ -228,7 +230,7 @@ const CardForm = ({ card, products, brands, onClose, onSaved }) => {
           </div>
         </div>
 
-        <div className="px-5 py-4 border-t border-gray-100">
+        <div className="px-5 py-3.5 border-t border-gray-100 shrink-0">
           <button
             type="submit"
             disabled={saving || uploading}

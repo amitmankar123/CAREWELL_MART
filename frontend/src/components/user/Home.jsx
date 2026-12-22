@@ -1,9 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Swiper, SwiperSlide } from 'swiper/react';
-import { Autoplay, Pagination } from 'swiper/modules';
-import 'swiper/css';
-import 'swiper/css/pagination';
 import { FiHeart, FiShoppingCart, FiMenu, FiChevronDown, FiChevronRight, FiClock, FiTruck } from 'react-icons/fi';
 import { HiMapPin } from 'react-icons/hi2';
 import { TbTruckDelivery, TbRosetteDiscountCheck, TbPackageImport, TbShieldLock } from 'react-icons/tb';
@@ -17,8 +13,12 @@ import MenuDrawer from './app/MenuDrawer';
 import { MobileSubNav } from './app/SubNav';
 import BrandSpotlightCard from './app/BrandSpotlightCard';
 import api from '../../utils/api';
+import { lazyPage } from '../../utils/lazyPage';
+import { resizedImage, imageSrcSet } from '../../utils/image';
 import { SectionTitle, EmptyState } from './app/ui';
 import { deliveryPlace } from './app/delivery';
+
+const BannerSwiper = lazyPage(() => import('./app/BannerSwiper'));
 
 /** Home sections use a slightly tighter side gutter on phones than other pages. */
 const wrap = 'w-full max-w-screen-xl mx-auto px-3 sm:px-6 lg:px-8';
@@ -35,9 +35,9 @@ const CountBadge = ({ count }) =>
   ) : null;
 
 const HomeHeader = () => {
-  const { user, isAuthenticated, wishlistCount, cartCount } = useShop();
+  const { user, isAuthenticated, wishlistCount, cartCount, selectedLocation, openLocationModal } = useShop();
   const [menuOpen, setMenuOpen] = useState(false);
-  const place = deliveryPlace(user);
+  const place = deliveryPlace(user, selectedLocation);
 
   return (
     <div className="lg:hidden">
@@ -65,19 +65,20 @@ const HomeHeader = () => {
       </div>
 
       <div className="bg-[#EDF4FC] pb-3">
-        <Link
-          to={isAuthenticated ? '/profile' : '/login'}
-          className={`${wrap} h-11 flex items-center gap-2 text-[15px] text-ink`}
+        <button
+          type="button"
+          onClick={openLocationModal}
+          className={`${wrap} h-11 flex items-center gap-2 text-[15px] text-ink text-left w-full`}
         >
           <HiMapPin size={20} className="text-[#1E73E8] shrink-0" />
           <span className="truncate">
             Deliver to <span className="font-bold">{place || (isAuthenticated ? 'Add your address' : 'Select your location')}</span>
           </span>
           <FiChevronDown size={18} className="shrink-0 text-ink-soft" />
-        </Link>
+        </button>
         <div className={wrap}>
+          <MobileSubNav className="mb-3" />
           <SearchField variant="outline" size="sm" voice placeholder="Search for products, brands and more..." />
-          <MobileSubNav />
         </div>
       </div>
 
@@ -98,7 +99,7 @@ const BannerLink = ({ banner, children, className = '' }) => {
 
 /** Shown only while no hero banner has been published in the admin. */
 const WelcomeSlide = () => (
-  <Link to="/categories" className="relative block aspect-[2416/1126] lg:rounded-3xl overflow-hidden bg-gradient-to-br from-[#0A3D91] via-[#1450B4] to-[#1E73E8]">
+  <Link to="/categories" className="relative block aspect-[2416/1126] rounded-2xl lg:rounded-3xl overflow-hidden bg-gradient-to-br from-[#0A3D91] via-[#1450B4] to-[#1E73E8]">
     <div className="absolute -right-12 top-1/2 -translate-y-1/2 w-[55%] aspect-square rounded-full bg-white/10" aria-hidden="true" />
     <div className="absolute right-[8%] top-1/2 -translate-y-1/2 w-[22%] aspect-square rounded-[28%] bg-white/15 flex items-center justify-center" aria-hidden="true">
       <FiTruck className="text-white w-1/2 h-1/2" />
@@ -113,36 +114,33 @@ const WelcomeSlide = () => (
   </Link>
 );
 
+const renderHero = (b, i) => (
+  <BannerLink banner={b} className="block aspect-[2416/1126] bg-[#0A3D91] overflow-hidden">
+    <img
+      src={resizedImage(b.image, 1280)}
+      srcSet={imageSrcSet(b.image, [640, 960, 1280, 1920, 2416])}
+      sizes="(min-width: 1280px) 1216px, 100vw"
+      alt={b.title || ''}
+      className="w-full h-full object-cover"
+      loading={i === 0 ? 'eager' : 'lazy'}
+      fetchPriority={i === 0 ? 'high' : undefined}
+    />
+  </BannerLink>
+);
+
 const HeroBanners = ({ banners, loading }) => (
-  <section className="lg:pt-6" aria-label="Featured offers">
+  <section className="bg-[linear-gradient(#EDF4FC_50%,#fff_50%)] lg:bg-none lg:pt-6" aria-label="Featured offers">
     <div className="lg:max-w-screen-xl lg:mx-auto lg:px-8">
       {banners.length === 0 && loading ? (
-        <div className="aspect-[2416/1126] lg:rounded-3xl bg-[#E3ECF7] animate-pulse" aria-hidden="true" />
+        <div className="aspect-[2416/1126] rounded-2xl lg:rounded-3xl bg-[#E3ECF7] animate-pulse" aria-hidden="true" />
       ) : banners.length === 0 ? (
         <WelcomeSlide />
+      ) : banners.length === 1 ? (
+        <div className="rounded-2xl lg:rounded-3xl overflow-hidden">{renderHero(banners[0], 0)}</div>
       ) : (
-        <Swiper
-          modules={[Autoplay, Pagination]}
-          slidesPerView={1}
-          loop={banners.length > 1}
-          autoplay={banners.length > 1 ? { delay: 4500, disableOnInteraction: false, pauseOnMouseEnter: true } : false}
-          pagination={banners.length > 1 ? { clickable: true } : false}
-          className="home-banner-swiper lg:rounded-3xl"
-        >
-          {banners.map((b, i) => (
-            <SwiperSlide key={b._id || b.title}>
-              <BannerLink banner={b} className="block aspect-[2416/1126] bg-[#0A3D91] overflow-hidden">
-                <img
-                  src={b.image}
-                  alt={b.title || ''}
-                  className="w-full h-full object-cover"
-                  loading={i === 0 ? 'eager' : 'lazy'}
-                  fetchpriority={i === 0 ? 'high' : undefined}
-                />
-              </BannerLink>
-            </SwiperSlide>
-          ))}
-        </Swiper>
+        <Suspense fallback={<div className="rounded-2xl lg:rounded-3xl overflow-hidden">{renderHero(banners[0], 0)}</div>}>
+          <BannerSwiper banners={banners} renderBanner={renderHero} loop delay={4500} className="rounded-2xl lg:rounded-3xl" />
+        </Suspense>
       )}
     </div>
   </section>
@@ -216,7 +214,14 @@ const PromoBanners = ({ banners }) => {
   if (!banners.length) return null;
   const card = (b, i) => (
     <BannerLink banner={b} className="block rounded-[18px] overflow-hidden">
-      <img src={b.image} alt={b.title || ''} loading={i === 0 ? 'eager' : 'lazy'} className="w-full h-auto block" />
+      <img
+        src={resizedImage(b.image, 1280)}
+        srcSet={imageSrcSet(b.image, [640, 960, 1280, 1920])}
+        sizes="(min-width: 1280px) 1216px, 100vw"
+        alt={b.title || ''}
+        loading={i === 0 ? 'eager' : 'lazy'}
+        className="w-full h-auto block"
+      />
     </BannerLink>
   );
   return (
@@ -224,20 +229,16 @@ const PromoBanners = ({ banners }) => {
       {banners.length === 1 ? (
         card(banners[0], 0)
       ) : (
-        <Swiper
-          modules={[Autoplay, Pagination]}
-          slidesPerView={1}
-          spaceBetween={12}
-          breakpoints={{ 1024: { slidesPerView: 2, spaceBetween: 20 } }}
-          loop={banners.length > 2}
-          autoplay={{ delay: 5000, disableOnInteraction: false, pauseOnMouseEnter: true }}
-          pagination={{ clickable: true }}
-          className="home-banner-swiper"
-        >
-          {banners.map((b, i) => (
-            <SwiperSlide key={b._id || b.title}>{card(b, i)}</SwiperSlide>
-          ))}
-        </Swiper>
+        <Suspense fallback={card(banners[0], 0)}>
+          <BannerSwiper
+            banners={banners}
+            renderBanner={card}
+            loop={banners.length > 2}
+            delay={5000}
+            spaceBetween={12}
+            breakpoints={{ 1024: { slidesPerView: 2, spaceBetween: 20 } }}
+          />
+        </Suspense>
       )}
     </section>
   );
@@ -363,7 +364,7 @@ const RailSkeleton = () => (
 /* ---------------- Home ---------------- */
 
 const Home = () => {
-  const { products, banners, offerSections, loading } = useShop();
+  const { products, banners, offerSections, offerSectionsReady, loading } = useShop();
 
   const heroBanners = useMemo(
     () => banners.filter((b) => b.type === 'Main Slider' && isLiveImage(b)).slice(0, 8),
@@ -391,7 +392,7 @@ const Home = () => {
       .forEach((b) => {
         let slot = slotOf(b);
         if (slot !== SLOT_TOP) {
-          if (stillLoading) return; // place it once the sections are known
+          if (stillLoading || !offerSectionsReady) return; // place it once the sections are known
           const sectionId = sectionIdOf(slot);
           const fits = storeEmpty ? false : sectionId ? onPage.has(sectionId) : slot === SLOT_BOTTOM;
           if (!fits) slot = SLOT_TOP;
@@ -400,7 +401,7 @@ const Home = () => {
         groups.get(slot).push(b);
       });
     return groups;
-  }, [banners, homeSections, stillLoading, storeEmpty]);
+  }, [banners, homeSections, stillLoading, offerSectionsReady, storeEmpty]);
   const promoAt = (slot) => (promoBySlot.get(slot) || []).slice(0, 6);
 
   return (
@@ -421,6 +422,8 @@ const Home = () => {
         />
       ) : (
         <>
+          {/* Products can arrive before the offer sections: hold their place meanwhile. */}
+          {!offerSectionsReady && <RailSkeleton />}
           {homeSections.map((s) => (
             <React.Fragment key={s._id}>
               <OfferSectionRow section={s} />

@@ -70,7 +70,7 @@ const MenuDrawer = ({ open, onClose }) => {
       <aside className="absolute inset-y-0 left-0 w-[84%] max-w-[320px] bg-white shadow-raised flex flex-col animate-drawer-in">
         <div className="bg-gradient-to-br from-[#0A3D91] to-[#1450B4] text-white px-5 pt-5 pb-5">
           <div className="flex items-center justify-between">
-            <img src="/logo.png" alt="" className="w-12 h-12 object-contain bg-white rounded-2xl p-1" />
+            <img src="/logo-small.webp" alt="" className="w-12 h-12 object-contain bg-white rounded-2xl p-1" />
             <div className="flex items-center gap-1 text-white [&_button]:text-white [&_a]:text-white">
               <NotificationBell />
               <button type="button" onClick={onClose} aria-label="Close menu" className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-white/10">

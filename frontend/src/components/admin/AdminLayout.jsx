@@ -31,7 +31,6 @@ import {
   FiStar
 } from 'react-icons/fi';
 import { motion, AnimatePresence } from 'framer-motion';
-import { onMessageListener } from '../../utils/firebase-config';
 
 const AdminLayout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth > 1024);
@@ -61,14 +60,26 @@ const AdminLayout = () => {
   const [notifications, setNotifications] = useState([]);
 
   React.useEffect(() => {
-    const unsubscribe = onMessageListener((payload) => {
+    const onMessage = (payload) => {
       setNotifications(prev => [{
         id: Date.now(),
         text: payload.notification?.body || 'New Notification',
         time: 'Just now'
       }, ...prev]);
-    });
-    return () => unsubscribe();
+    };
+
+    // Firebase throws while loading in browsers without service workers, so it is
+    // imported here: there the panel still opens, just without live notifications.
+    let active = true;
+    let unsubscribe = null;
+    import('../../utils/firebase-config')
+      .then((m) => { if (active) unsubscribe = m.onMessageListener(onMessage); })
+      .catch((err) => console.error('Notifications are unavailable:', err));
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
   }, []);
 
   // Route protection
@@ -114,7 +125,8 @@ const AdminLayout = () => {
     { title: 'Inventory', path: '/admin/inventory', icon: <FiBox /> },
     { title: 'Orders', path: '/admin/orders', icon: <FiShoppingBag /> },
     { title: 'Logistics & Taxes', path: '/admin/logistics', icon: <FiTruck /> },
-    { title: 'Service Locations', path: '/admin/locations', icon: <FiMapPin /> },
+    // Service Locations temporarily disabled
+    // { title: 'Service Locations', path: '/admin/locations', icon: <FiMapPin /> },
     { title: 'Finance', path: '/admin/finance', icon: <FiDollarSign /> },
     { title: 'Customers', path: '/admin/customers', icon: <FiUsers /> },
     { title: 'Returns', path: '/admin/returns', icon: <FiRotateCcw /> },

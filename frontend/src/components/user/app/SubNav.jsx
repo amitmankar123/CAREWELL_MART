@@ -160,7 +160,7 @@ export const MobileSubNav = ({ className = '' }) => {
   const tile = 'w-11 h-11 rounded-xl bg-white ring-1 ring-primary-line flex items-center justify-center text-primary';
   return (
     <nav aria-label="Categories" className={className}>
-      <ul className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-3 px-3 sm:-mx-6 sm:px-6 pt-3">
+      <ul className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-3 px-3 sm:-mx-6 sm:px-6 pt-1">
         <li>
           <Link to="/categories" className={item}>
             <span className={tile}><FiGrid size={20} /></span>

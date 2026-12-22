@@ -17,11 +17,11 @@ import { deliveryLabel } from './app/delivery';
  */
 const Navbar = () => {
   const location = useLocation();
-  const { cartCount, wishlistCount, isAuthenticated, user } = useShop();
+  const { cartCount, wishlistCount, isAuthenticated, user, selectedLocation, openLocationModal } = useShop();
 
   if (location.pathname.startsWith('/admin')) return null;
 
-  const label = deliveryLabel(user);
+  const label = deliveryLabel(user, selectedLocation);
   const links = [
     { to: '/categories', label: 'Categories' },
     { to: '/offers', label: 'Offers' },
@@ -34,18 +34,19 @@ const Navbar = () => {
       <div className="app-container h-[72px] flex items-center gap-6">
         <BrandMark className="shrink-0" compact />
 
-        <Link
-          to={isAuthenticated ? '/profile' : '/login'}
-          className="hidden 2xl:flex items-center gap-2 shrink-0 rounded-xl px-2.5 py-1.5 hover:bg-surface"
+        <button
+          type="button"
+          onClick={openLocationModal}
+          className="hidden 2xl:flex items-center gap-2 shrink-0 rounded-xl px-2.5 py-1.5 hover:bg-surface text-left transition-colors"
         >
-          <FiMapPin className="text-ink-muted" size={18} />
+          <FiMapPin className="text-primary shrink-0" size={18} />
           <span className="leading-tight">
             <span className="block text-xs text-ink-muted">Deliver to</span>
             <span className="flex items-center gap-1 text-sm font-bold text-ink max-w-[150px] truncate">
-              {label || 'Add your address'} <FiChevronDown size={14} />
+              {label || 'Select location'} <FiChevronDown size={14} />
             </span>
           </span>
-        </Link>
+        </button>
 
         <SearchField className="flex-1 min-w-[240px] max-w-2xl" variant="outline" voice placeholder="Search for products, brands and more..." />
 

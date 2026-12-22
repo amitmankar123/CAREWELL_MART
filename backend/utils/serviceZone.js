@@ -1,13 +1,17 @@
 const Location = require('../models/Location');
 
+// Temporarily disabled: flip to true to re-enable admin Service Locations restrictions.
+const SERVICE_ZONE_ENABLED = false;
+
 /**
  * Service zone = the pincodes an admin has added under Service Locations and
- * left marked Serviceable (isActive). Only those pincodes can receive orders;
- * with no pincodes added, nothing is deliverable.
+ * left marked Serviceable (isActive). When SERVICE_ZONE_ENABLED is false, any
+ * valid 6-digit pincode is accepted as serviceable.
  */
 const findServiceableLocation = async (pincode) => {
     const pin = String(pincode || '').trim();
     if (!/^\d{6}$/.test(pin)) return null;
+    if (!SERVICE_ZONE_ENABLED) return { pincode: pin, isActive: true };
     return Location.findOne({ pincode: pin, isActive: true }).lean();
 };
 
@@ -19,6 +23,7 @@ const assertServiceable = async (pincode) => {
         err.statusCode = 400;
         throw err;
     }
+    if (!SERVICE_ZONE_ENABLED) return { pincode: pin, isActive: true };
     const location = await findServiceableLocation(pin);
     if (!location) {
         const err = new Error(`Sorry, we do not deliver to pincode ${pin} yet.`);
@@ -28,4 +33,4 @@ const assertServiceable = async (pincode) => {
     return location;
 };
 
-module.exports = { findServiceableLocation, assertServiceable };
+module.exports = { findServiceableLocation, assertServiceable, SERVICE_ZONE_ENABLED };

@@ -122,18 +122,25 @@ const CategoriesPage = () => {
           aria-label="Category list"
           className="fixed lg:sticky top-14 lg:top-[140px] bottom-[calc(64px+env(safe-area-inset-bottom))] lg:bottom-auto left-0 w-[84px] sm:w-[96px] lg:w-[120px] shrink-0 bg-surface lg:rounded-2xl overflow-y-auto no-scrollbar lg:max-h-[calc(100vh-164px)] lg:self-start z-20"
         >
-          <ul>
-            {categories.map((c) => {
+          {/* Phones: the sections touching the selected one curve away from it. */}
+          <ul className="min-h-full flex flex-col">
+            {categories.map((c, i) => {
               const on = c.code === current.code;
+              const beforeOn = categories[i + 1]?.code === current.code;
+              const afterOn = categories[i - 1]?.code === current.code;
+              const curve = beforeOn ? 'rounded-br-2xl' : afterOn ? 'rounded-tr-2xl' : '';
               return (
-                <li key={c.code} className="border-b border-black/[0.06] last:border-0">
+                <li
+                  key={c.code}
+                  className={`border-b last:border-0 ${on || curve ? 'bg-white lg:bg-transparent' : ''} ${on || beforeOn ? 'border-transparent lg:border-black/[0.06]' : 'border-black/[0.06]'}`}
+                >
                   <button
                     type="button"
                     onClick={() => select(c.slug)}
                     aria-current={on ? 'true' : undefined}
-                    className={`relative w-full flex flex-col items-center gap-1.5 px-1.5 pt-3 pb-2.5 text-center transition-colors ${on ? 'bg-white' : 'hover:bg-white/60'}`}
+                    className={`relative w-full flex flex-col items-center gap-1.5 px-1.5 pt-3 pb-2.5 text-center transition-colors ${on ? 'bg-white' : `${curve ? `bg-surface lg:bg-transparent ${curve} lg:rounded-none` : ''} hover:bg-white/60 lg:hover:bg-white/60`}`}
                   >
-                    {on && <span className="absolute left-0 inset-y-0 w-[3px] rounded-r bg-primary" />}
+                    {on && <span className="absolute right-0 lg:right-auto lg:left-0 inset-y-0 w-[3px] rounded-l lg:rounded-l-none lg:rounded-r bg-primary" />}
                     <span className={`w-12 h-12 lg:w-14 lg:h-14 shrink-0 rounded-xl overflow-hidden ${on ? 'bg-primary-soft' : 'bg-white'}`}>
                       <ProductImage src={c.image} alt="" imgClassName="object-contain mix-blend-multiply p-1" />
                     </span>
@@ -144,6 +151,11 @@ const CategoriesPage = () => {
                 </li>
               );
             })}
+            {categories[categories.length - 1].code === current.code && (
+              <li className="flex-1 flex bg-white lg:hidden" aria-hidden="true">
+                <span className="flex-1 bg-surface rounded-tr-2xl" />
+              </li>
+            )}
           </ul>
         </nav>
 

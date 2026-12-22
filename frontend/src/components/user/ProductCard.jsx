@@ -46,6 +46,7 @@ const ProductCard = ({ product, className = '' }) => {
         <ProductImage
           src={product.image}
           alt={product.name}
+          width={500}
           imgClassName="object-contain mix-blend-multiply p-3 transition-transform duration-300 group-hover:scale-[1.03]"
         />
         <button

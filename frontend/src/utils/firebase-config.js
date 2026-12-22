@@ -101,6 +101,25 @@ export const requestForToken = async () => {
 };
 
 export const getMessagingInstance = () => messaging;
-export const onMessageListener = (callback) => onMessage(messaging, callback);
+
+// Firebase keeps only one foreground handler: a second onMessage() call replaces the
+// first. So it is registered once here and each message goes to every listener
+// (the browser pop-up in App.jsx and the bell in AdminLayout.jsx).
+const messageListeners = new Set();
+onMessage(messaging, (payload) => {
+    messageListeners.forEach((listener) => {
+        try {
+            listener(payload);
+        } catch (err) {
+            console.error('A notification listener failed:', err);
+        }
+    });
+});
+
+// Returns a function that removes only this listener.
+export const onMessageListener = (callback) => {
+    messageListeners.add(callback);
+    return () => messageListeners.delete(callback);
+};
 
 export default app;

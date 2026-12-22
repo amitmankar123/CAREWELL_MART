@@ -8,7 +8,7 @@ import api from '../../utils/api';
 import { PageHeader, ProductImage, QtyStepper, EmptyState, formatINR, estimateDelivery } from './app/ui';
 
 const Bag = () => {
-  const { cart, updateQuantity, removeFromCart, cartTotal, cartCount, toggleWishlist, isInWishlist, user, isAuthenticated, settings } = useShop();
+  const { cart, updateQuantity, removeFromCart, cartTotal, cartCount, toggleWishlist, isInWishlist, user, isAuthenticated, settings, selectedLocation, openLocationModal } = useShop();
   const navigate = useNavigate();
 
   const [couponCode, setCouponCode] = useState('');
@@ -137,15 +137,15 @@ const Bag = () => {
             <FiMapPin className="text-ink shrink-0" size={20} />
             <div className="min-w-0 flex-1">
               <p className="text-[15px] text-ink truncate">
-                Deliver to <span className="font-bold">{user?.name && user.name !== 'Valued Customer' ? user.name : 'you'}</span>
+                Deliver to <span className="font-bold">{selectedLocation ? [selectedLocation.area || selectedLocation.city, selectedLocation.pincode].filter(Boolean).join(' - ') : (user?.name && user.name !== 'Valued Customer' ? user.name : 'you')}</span>
               </p>
               <p className="text-[13px] text-ink-muted truncate">
-                {address || (isAuthenticated ? 'Add your address at checkout' : 'Log in to use a saved address')}
+                {selectedLocation ? [selectedLocation.district, selectedLocation.state].filter(Boolean).join(', ') || 'Delivery location selected' : (address || (isAuthenticated ? 'Add your address at checkout' : 'Select your delivery location'))}
               </p>
             </div>
-            <Link to={isAuthenticated ? '/profile' : '/login'} className="shrink-0 h-9 px-4 rounded-xl border border-line-strong text-sm font-bold text-primary flex items-center">
-              {isAuthenticated ? 'Change' : 'Log in'}
-            </Link>
+            <button type="button" onClick={openLocationModal} className="shrink-0 h-9 px-4 rounded-xl border border-line-strong text-sm font-bold text-primary flex items-center hover:bg-primary-soft transition-colors">
+              {selectedLocation || address ? 'Change' : 'Select'}
+            </button>
           </div>
 
           {/* Items */}

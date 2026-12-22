@@ -1,5 +1,11 @@
-/** Short "Ramesh · 560034" label for the delivery chip, derived from the profile. */
-export const deliveryLabel = (user) => {
+/** Short "Ramesh · 560034" or "Koramangala · 560034" label for the delivery chip. */
+export const deliveryLabel = (user, selectedLocation = null) => {
+  if (selectedLocation) {
+    const place = selectedLocation.area || selectedLocation.city;
+    const pin = selectedLocation.pincode;
+    if (place && pin) return `${place} · ${pin}`;
+    if (place || pin) return place || pin;
+  }
   if (!user) return null;
   const first = (user.name || '').trim().split(/\s+/)[0];
   const pin = user.pincode || (String(user.address || '').match(/\b\d{6}\b/) || [])[0];
@@ -8,11 +14,16 @@ export const deliveryLabel = (user) => {
 };
 
 /**
- * "Hyderabad - 500083" for the home "Deliver to" strip. The profile keeps the
- * address as one string ("street, city, state, 500083"), so the city is taken
- * as the part just before the state.
+ * "Hyderabad - 500083" for the home "Deliver to" strip. Uses the quick-commerce
+ * location picker selection first, then falls back to the saved profile address.
  */
-export const deliveryPlace = (user) => {
+export const deliveryPlace = (user, selectedLocation = null) => {
+  if (selectedLocation) {
+    const place = selectedLocation.area || selectedLocation.city;
+    const pin = selectedLocation.pincode;
+    if (place && pin) return `${place} - ${pin}`;
+    if (place || pin) return place || pin;
+  }
   if (!user) return null;
   const address = String(user.address || '');
   const pin = user.pincode || (address.match(/\b\d{6}\b/) || [])[0];

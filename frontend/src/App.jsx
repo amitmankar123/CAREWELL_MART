@@ -1,62 +1,91 @@
-import React, { lazy, Suspense } from 'react';
+import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { ShopProvider, useShop } from './context/ShopContext';
+import { lazyPage, whenIdle } from './utils/lazyPage';
 
-// User Module Imports (core components)
+// User Module Imports (on every page, so always loaded)
 import Navbar from './components/user/Navbar';
 import Home from './components/user/Home';
-import AboutSection from './components/user/AboutSection';
-import Contact from './components/user/Contact';
-import Shop from './components/user/Shop';
-import Wishlist from './components/user/Wishlist';
-import Checkout from './components/user/Checkout';
-import TrackOrder from './components/user/TrackOrder';
 import Footer from './components/user/Footer';
 import CartDrawer from './components/user/CartDrawer';
-import Auth from './components/user/Auth';
-import Profile from './components/user/Profile';
-import BlogSection from './components/user/BlogSection';
-import Offers from './components/user/Offers';
-import ProductDetail from './components/user/ProductDetail';
-import Bag from './components/user/Bag';
-import UserOrders from './components/user/UserOrders';
+import LocationModal from './components/user/app/LocationModal';
 import ScrollToTop from './components/user/ScrollToTop';
-import RaiseTicket from './components/user/RaiseTicket';
-import CategoriesPage from './components/user/CategoriesPage';
 import BottomTabBar, { showsTabBar } from './components/user/app/BottomTabBar';
 
+// Each page is its own file, loaded when it is first opened. Home stays in the main
+// bundle because it is where most visits start.
+const pages = {
+  AboutSection: () => import('./components/user/AboutSection'),
+  Contact: () => import('./components/user/Contact'),
+  Shop: () => import('./components/user/Shop'),
+  Wishlist: () => import('./components/user/Wishlist'),
+  Checkout: () => import('./components/user/Checkout'),
+  TrackOrder: () => import('./components/user/TrackOrder'),
+  Auth: () => import('./components/user/Auth'),
+  Profile: () => import('./components/user/Profile'),
+  BlogSection: () => import('./components/user/BlogSection'),
+  Offers: () => import('./components/user/Offers'),
+  ProductDetail: () => import('./components/user/ProductDetail'),
+  Bag: () => import('./components/user/Bag'),
+  UserOrders: () => import('./components/user/UserOrders'),
+  RaiseTicket: () => import('./components/user/RaiseTicket'),
+  CategoriesPage: () => import('./components/user/CategoriesPage'),
+};
+const AboutSection = lazyPage(pages.AboutSection);
+const Contact = lazyPage(pages.Contact);
+const Shop = lazyPage(pages.Shop);
+const Wishlist = lazyPage(pages.Wishlist);
+const Checkout = lazyPage(pages.Checkout);
+const TrackOrder = lazyPage(pages.TrackOrder);
+const Auth = lazyPage(pages.Auth);
+const Profile = lazyPage(pages.Profile);
+const BlogSection = lazyPage(pages.BlogSection);
+const Offers = lazyPage(pages.Offers);
+const ProductDetail = lazyPage(pages.ProductDetail);
+const Bag = lazyPage(pages.Bag);
+const UserOrders = lazyPage(pages.UserOrders);
+const RaiseTicket = lazyPage(pages.RaiseTicket);
+const CategoriesPage = lazyPage(pages.CategoriesPage);
+
+// Fetch the pages people usually open next while the browser is idle, so moving to
+// them feels instant. Skipped when the visitor has asked to save data.
+const preloadCommonPages = () => {
+  if (navigator.connection?.saveData) return;
+  [pages.Auth, pages.Shop, pages.ProductDetail, pages.CategoriesPage, pages.Bag].forEach((load) => load().catch(() => { /* loads again when opened */ }));
+};
+
 // Policy Imports - Dynamic imports to reduce initial bundle
-const PrivacyPolicy = lazy(() => import('./components/user/policies/PrivacyPolicy'));
-const ReturnPolicy = lazy(() => import('./components/user/policies/ReturnPolicy'));
-const TermsAndConditions = lazy(() => import('./components/user/policies/TermsAndConditions'));
-const CancelPolicy = lazy(() => import('./components/user/policies/CancelPolicy'));
-const ShippingPolicy = lazy(() => import('./components/user/policies/ShippingPolicy'));
+const PrivacyPolicy = lazyPage(() => import('./components/user/policies/PrivacyPolicy'));
+const ReturnPolicy = lazyPage(() => import('./components/user/policies/ReturnPolicy'));
+const TermsAndConditions = lazyPage(() => import('./components/user/policies/TermsAndConditions'));
+const CancelPolicy = lazyPage(() => import('./components/user/policies/CancelPolicy'));
+const ShippingPolicy = lazyPage(() => import('./components/user/policies/ShippingPolicy'));
 
 // Admin Module Imports - Dynamic imports
-const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
-const AdminProducts = lazy(() => import('./components/admin/AdminProducts'));
-const CategoryExplorer = lazy(() => import('./components/admin/categories/CategoryExplorer'));
-const CategoryLevelPage = lazy(() => import('./components/admin/categories/CategoryLevelPage'));
-const AdminCategoryVisibility = lazy(() => import('./components/admin/AdminCategoryVisibility'));
-const AdminUsers = lazy(() => import('./components/admin/AdminUsers'));
-const AdminOrders = lazy(() => import('./components/admin/AdminOrders'));
-const AdminFinance = lazy(() => import('./components/admin/AdminFinance'));
-const AdminBanners = lazy(() => import('./components/admin/AdminBanners'));
-const AdminSettings = lazy(() => import('./components/admin/AdminSettings'));
-const AdminLayout = lazy(() => import('./components/admin/AdminLayout'));
-const AdminComingSoon = lazy(() => import('./components/admin/AdminComingSoon'));
-const AdminInventory = lazy(() => import('./components/admin/AdminInventory'));
-const AdminCoupons = lazy(() => import('./components/admin/AdminCoupons'));
-const AdminMarketing = lazy(() => import('./components/admin/AdminMarketing'));
-const AdminOfferSections = lazy(() => import('./components/admin/AdminOfferSections'));
-const AdminBrandSpotlight = lazy(() => import('./components/admin/AdminBrandSpotlight'));
-const AdminNotifications = lazy(() => import('./components/admin/AdminNotifications'));
-const AdminReturns = lazy(() => import('./components/admin/AdminReturns'));
-const AdminReplacements = lazy(() => import('./components/admin/AdminReplacements'));
-const AdminReviews = lazy(() => import('./components/admin/AdminReviews'));
-const AdminSupport = lazy(() => import('./components/admin/AdminSupport'));
-const AdminLogistics = lazy(() => import('./components/admin/AdminLogistics'));
-const AdminLocations = lazy(() => import('./components/admin/AdminLocations'));
+const AdminDashboard = lazyPage(() => import('./components/admin/AdminDashboard'));
+const AdminProducts = lazyPage(() => import('./components/admin/AdminProducts'));
+const CategoryExplorer = lazyPage(() => import('./components/admin/categories/CategoryExplorer'));
+const CategoryLevelPage = lazyPage(() => import('./components/admin/categories/CategoryLevelPage'));
+const AdminCategoryVisibility = lazyPage(() => import('./components/admin/AdminCategoryVisibility'));
+const AdminUsers = lazyPage(() => import('./components/admin/AdminUsers'));
+const AdminOrders = lazyPage(() => import('./components/admin/AdminOrders'));
+const AdminFinance = lazyPage(() => import('./components/admin/AdminFinance'));
+const AdminBanners = lazyPage(() => import('./components/admin/AdminBanners'));
+const AdminSettings = lazyPage(() => import('./components/admin/AdminSettings'));
+const AdminLayout = lazyPage(() => import('./components/admin/AdminLayout'));
+const AdminComingSoon = lazyPage(() => import('./components/admin/AdminComingSoon'));
+const AdminInventory = lazyPage(() => import('./components/admin/AdminInventory'));
+const AdminCoupons = lazyPage(() => import('./components/admin/AdminCoupons'));
+const AdminMarketing = lazyPage(() => import('./components/admin/AdminMarketing'));
+const AdminOfferSections = lazyPage(() => import('./components/admin/AdminOfferSections'));
+const AdminBrandSpotlight = lazyPage(() => import('./components/admin/AdminBrandSpotlight'));
+const AdminNotifications = lazyPage(() => import('./components/admin/AdminNotifications'));
+const AdminReturns = lazyPage(() => import('./components/admin/AdminReturns'));
+const AdminReplacements = lazyPage(() => import('./components/admin/AdminReplacements'));
+const AdminReviews = lazyPage(() => import('./components/admin/AdminReviews'));
+const AdminSupport = lazyPage(() => import('./components/admin/AdminSupport'));
+const AdminLogistics = lazyPage(() => import('./components/admin/AdminLogistics'));
+const AdminLocations = lazyPage(() => import('./components/admin/AdminLocations'));
 
 import { FiBox, FiRotateCcw, FiRefreshCw, FiTag, FiShoppingBag, FiUsers } from 'react-icons/fi';
 
@@ -75,9 +104,11 @@ const UserRoutes = () => {
   return (
     <>
       <CartDrawer />
+      <LocationModal />
       <div className="min-h-screen bg-white flex flex-col">
         <Navbar />
         <main className={`flex-1 ${showsTabBar(pathname) ? 'pb-tabbar' : ''}`}>
+          <Suspense fallback={<Loading />}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/about" element={<AboutSection />} />
@@ -101,6 +132,7 @@ const UserRoutes = () => {
             <Route path="/shipping-policy" element={<Suspense fallback={<Loading />}><ShippingPolicy /></Suspense>} />
             <Route path="/support" element={<RaiseTicket />} />
           </Routes>
+          </Suspense>
         </main>
         <Footer />
         <BottomTabBar />
@@ -112,7 +144,7 @@ const UserRoutes = () => {
 const AdminRoutes = () => (
   <Routes>
     {/* Standalone Route for Admin Login */}
-    <Route path="/login" element={<Auth />} />
+    <Route path="/login" element={<Suspense fallback={<Loading />}><Auth /></Suspense>} />
 
     {/* Policy pages are public: send /admin/... policy URLs to the public pages (no admin login needed) */}
     <Route path="/privacy-policy" element={<Navigate to="/privacy-policy" replace />} />
@@ -150,10 +182,10 @@ const AdminRoutes = () => (
   </Routes>
 );
 
-import { onMessageListener, requestForToken } from './utils/firebase-config';
 import api from './utils/api';
-import { AnimatePresence, motion } from 'framer-motion';
-import { FiX, FiBell } from 'react-icons/fi';
+
+// Firebase is large and only serves notifications, so it stays out of the main bundle.
+const loadMessaging = () => import('./utils/firebase-config');
 
 const NotificationListener = () => {
   const shopData = useShop();
@@ -165,16 +197,17 @@ const NotificationListener = () => {
     // 1. Sync Token
     const syncToken = async () => {
       if (isAuthenticated) {
+        const { requestForToken } = await loadMessaging();
         const token = await requestForToken();
         if (token) {
           await api.post('/auth/save-fcm-token', { token, platform: 'web' });
         }
       }
     };
-    syncToken();
+    syncToken().catch((err) => console.error('Could not set up notifications:', err));
 
     // 2. Listen for Foreground Messages (Fire Native Browser Notification only)
-    const unsubscribe = onMessageListener((payload) => {
+    const onMessage = (payload) => {
       console.log('Received foreground message:', payload);
 
       const displayData = payload.notification || {
@@ -195,9 +228,21 @@ const NotificationListener = () => {
           });
         });
       }
+    };
+
+    let active = true;
+    let unsubscribe = null;
+    whenIdle(() => {
+      if (!active) return;
+      loadMessaging()
+        .then((m) => { if (active) unsubscribe = m.onMessageListener(onMessage); })
+        .catch(() => { /* this browser does not support push messages */ });
     });
 
-    return () => unsubscribe && unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
   }, [isAuthenticated]);
 
   return null; // No In-App UI, only Browser alerts
@@ -210,6 +255,8 @@ function App() {
       document.documentElement.classList.toggle('text-larger', localStorage.getItem('cwm_larger_text') === '1');
     } catch (e) { /* storage unavailable */ }
   }, []);
+
+  React.useEffect(() => { whenIdle(preloadCommonPages); }, []);
 
   return (
     <ShopProvider>

@@ -74,7 +74,7 @@ const PolicySheet = ({ open, onClose, initialTab = 'Genuine', settings, returnDa
 const ProductDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { products, categories, addToCart, toggleWishlist, isInWishlist, loading, isAuthenticated, user, setIsCartDrawerOpen, cartCount, settings } = useShop();
+  const { products, categories, addToCart, toggleWishlist, isInWishlist, loading, isAuthenticated, user, setIsCartDrawerOpen, cartCount, settings, selectedLocation, openLocationModal } = useShop();
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const swipeStartX = useRef(null);
   // Desktop hover zoom: the cursor position over the main photo, as fractions
@@ -389,7 +389,7 @@ const ProductDetail = () => {
   }
   const liked = isInWishlist(product._id);
   const delivery = estimateDelivery(settings);
-  const label = deliveryLabel(user);
+  const label = deliveryLabel(user, selectedLocation);
 
   // Links come from the live tree, so a renamed category still links correctly.
   const { mainLink, subLink, childLink } = productCategoryLinks(categories, product);
@@ -720,9 +720,9 @@ const ProductDetail = () => {
               <p className="flex-1 min-w-0 text-[15px] text-ink truncate">
                 Deliver to <span className="font-bold">{label || 'your address'}</span>
               </p>
-              <Link to={isAuthenticated ? '/profile' : '/login'} className="shrink-0 h-9 px-4 rounded-xl border border-line-strong text-sm font-bold text-primary flex items-center">
-                {isAuthenticated ? 'Change' : 'Log in'}
-              </Link>
+              <button type="button" onClick={openLocationModal} className="shrink-0 h-9 px-4 rounded-xl border border-line-strong text-sm font-bold text-primary flex items-center">
+                {label ? 'Change' : 'Select'}
+              </button>
             </div>
             <p className="lg:hidden mt-3 flex items-center gap-3 text-[15px]">
               <FiTruck className="text-ok shrink-0" size={20} />
@@ -862,9 +862,9 @@ const ProductDetail = () => {
             <span className="min-w-0">
               <span className="text-ink">Deliver to <span className="font-bold">{label || 'your address'}</span></span>
               {' · '}
-              <Link to={isAuthenticated ? '/profile' : '/login'} className="font-bold text-primary hover:underline">
-                {isAuthenticated ? 'Change' : 'Log in'}
-              </Link>
+              <button type="button" onClick={openLocationModal} className="font-bold text-primary hover:underline">
+                {label ? 'Change' : 'Select location'}
+              </button>
             </span>
           </p>
 

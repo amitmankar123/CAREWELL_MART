@@ -5,7 +5,6 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 
 import api from '../../utils/api';
-import { requestForToken } from '../../utils/firebase-config';
 
 const Notice = ({ notification }) => {
   if (!notification) return null;
@@ -45,7 +44,7 @@ const HeroIllustration = () => {
 };
 
 const Auth = () => {
-  const { isAuthenticated, isAuthLoading, user, setIsAuthenticated, setUser } = useShop();
+  const { isAuthenticated, isAuthLoading, user, setIsAuthenticated, setUser, openLocationModal } = useShop();
   const navigate = useNavigate();
   const location = useLocation();
   const isAdminPath = location.pathname.includes('/admin');
@@ -155,6 +154,7 @@ const Auth = () => {
         // the background by NotificationListener (App.jsx), so nothing waits for them.
         setUser(data.user);
         setIsAuthenticated(true);
+        openLocationModal();
       }
     } catch (err) {
       // A number that isn't registered yet: switch to sign-up so the person can add their name.
@@ -228,6 +228,7 @@ const Auth = () => {
           setIsAuthenticated(true);
 
           // FCM Token Registration
+          const { requestForToken } = await import('../../utils/firebase-config');
           const fcmToken = await requestForToken();
           if (fcmToken) {
             await api.post('/auth/save-fcm-token', { token: fcmToken, platform: 'web' }, {

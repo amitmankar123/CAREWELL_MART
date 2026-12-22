@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
+import { resizedImage } from '../../../utils/image';
 import { FiChevronLeft, FiX, FiStar, FiMinus, FiPlus } from 'react-icons/fi';
 
 /* ------------------------------------------------------------------ */
@@ -89,20 +90,22 @@ export const PriceLine = ({ price, oldPrice, size = 'md', wrap = true, prefix })
 
 const Fallback = ({ className = '' }) => (
   <div className={`w-full h-full flex items-center justify-center bg-surface ${className}`}>
-    <img src="/logo.png" alt="" className="w-1/3 max-w-[72px] opacity-20 grayscale" />
+    <img src="/logo-small.webp" alt="" className="w-1/3 max-w-[72px] opacity-20 grayscale" />
   </div>
 );
 
 /** Product photo with a quiet fallback when the image is missing or broken. */
-export const ProductImage = ({ src, alt = '', className = '', imgClassName = 'object-contain', loading = 'lazy' }) => {
+/** `width`: about how many pixels wide the image is shown, to fetch a smaller copy. */
+export const ProductImage = ({ src, alt = '', className = '', imgClassName = 'object-contain', loading = 'lazy', width }) => {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
   if (!src || failed) return <Fallback className={className} />;
   const img = (
     <img
-      src={src}
+      src={resizedImage(src, width)}
       alt={alt}
       loading={loading}
+      decoding="async"
       onError={() => setFailed(true)}
       className={`w-full h-full ${imgClassName}`}
     />
