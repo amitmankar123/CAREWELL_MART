@@ -39,6 +39,24 @@ router.get('/:id', protect, restrictTo('admin', 'super-admin'), async (req, res,
     }
 });
 
+router.delete('/delete-me', protect, async (req, res, next) => {
+    try {
+        if (req.user.role !== 'customer') {
+            return res.status(403).json({
+                status: 'fail',
+                message: 'Only customer accounts can be deleted from this endpoint.'
+            });
+        }
+
+        await SessionLog.deleteMany({ user: req.user._id });
+        await User.findByIdAndDelete(req.user._id);
+
+        res.status(200).json({ status: 'success', message: 'Account deleted successfully.' });
+    } catch (err) {
+        next(err);
+    }
+});
+
 router.delete('/:id', protect, restrictTo('admin', 'super-admin'), async (req, res, next) => {
     try {
         await User.findByIdAndDelete(req.params.id);

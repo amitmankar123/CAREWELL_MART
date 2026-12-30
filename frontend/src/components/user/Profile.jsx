@@ -3,7 +3,7 @@ import { useShop } from '../../context/ShopContext';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   FiPackage, FiHeart, FiTag, FiHelpCircle, FiMapPin, FiCreditCard, FiTruck, FiType,
-  FiFileText, FiInfo, FiPhone, FiBookOpen, FiLogOut, FiEdit2, FiCheckCircle, FiChevronRight
+  FiFileText, FiInfo, FiPhone, FiBookOpen, FiLogOut, FiTrash2, FiEdit2, FiCheckCircle, FiChevronRight
 } from 'react-icons/fi';
 import api from '../../utils/api';
 import { takeCartPaidNote } from '../../utils/paidCart';
@@ -55,6 +55,9 @@ const Profile = () => {
   const [isEditingAddress, setIsEditingAddress] = useState(false);
   const [isEditingBank, setIsEditingBank] = useState(false);
   const [isPoliciesOpen, setIsPoliciesOpen] = useState(false);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const [totalOrders, setTotalOrders] = useState(0);
   const [saveError, setSaveError] = useState('');
   const [addressErrors, setAddressErrors] = useState({});
@@ -133,6 +136,22 @@ const Profile = () => {
   const handleLogout = () => {
     logout();
     navigate('/');
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeleteError('');
+    setIsDeletingAccount(true);
+    try {
+      await api.delete('/users/delete-me');
+      emptyCart();
+      logout();
+      setIsDeleteConfirmOpen(false);
+      navigate('/');
+    } catch (err) {
+      setDeleteError(err.response?.data?.message || 'Could not delete your account. Please try again.');
+    } finally {
+      setIsDeletingAccount(false);
+    }
   };
 
   const setAddressField = (key, value) => {
@@ -305,6 +324,13 @@ const Profile = () => {
               <button type="button" onClick={handleLogout} className="btn btn-lg w-full border border-line-strong text-danger hover:bg-danger-soft">
                 <FiLogOut size={20} /> Log out
               </button>
+              <button
+                type="button"
+                onClick={() => { setDeleteError(''); setIsDeleteConfirmOpen(true); }}
+                className="btn btn-lg w-full mt-3 border border-danger/30 bg-danger-soft/50 text-danger hover:bg-danger hover:text-white transition-colors"
+              >
+                <FiTrash2 size={20} /> Delete account
+              </button>
             </div>
           </div>
         </div>
@@ -442,6 +468,41 @@ const Profile = () => {
             </li>
           ))}
         </ul>
+      </Sheet>
+
+      {/* Delete account confirmation */}
+      <Sheet
+        open={isDeleteConfirmOpen}
+        onClose={() => { if (!isDeletingAccount) setIsDeleteConfirmOpen(false); }}
+        title="Delete account"
+        footer={
+          <div className="flex gap-3 w-full">
+            <button
+              type="button"
+              disabled={isDeletingAccount}
+              onClick={() => setIsDeleteConfirmOpen(false)}
+              className="btn btn-md flex-1 border border-line-strong text-ink hover:bg-surface"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isDeletingAccount}
+              onClick={handleDeleteAccount}
+              className="btn btn-md flex-1 bg-danger text-white hover:opacity-90 disabled:opacity-60"
+            >
+              {isDeletingAccount ? 'Deleting…' : 'Delete account'}
+            </button>
+          </div>
+        }
+      >
+        <p className="text-base text-ink">
+          Are you sure you want to permanently delete your Carewellmart account?
+        </p>
+        <p className="mt-2 text-sm text-ink-muted">
+          Your profile, saved address, refund bank details, and active sessions will be removed. This action cannot be undone.
+        </p>
+        {deleteError && <p className="field-error mt-3" role="alert">{deleteError}</p>}
       </Sheet>
     </div>
   );
