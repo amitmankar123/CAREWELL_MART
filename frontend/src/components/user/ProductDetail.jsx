@@ -528,7 +528,7 @@ const ProductDetail = () => {
         )}
       </nav>
 
-      <div className="lg:app-container lg:max-w-[1500px] lg:grid lg:grid-cols-[minmax(0,625fr)_minmax(0,394fr)_minmax(0,304fr)] lg:gap-6 lg:items-start">
+      <div className="lg:app-container lg:max-w-[1500px] lg:grid lg:grid-cols-[minmax(0,625fr)_minmax(0,722fr)] lg:gap-6 lg:items-start">
         {/* Gallery */}
         <div ref={galleryColRef} className={`lg:sticky lg:top-[140px] ${zoom ? 'z-30' : ''} ${gallery.length > 1 ? 'lg:grid lg:grid-cols-[48px_minmax(0,1fr)] lg:gap-3' : ''}`}>
           <div
@@ -634,6 +634,8 @@ const ProductDetail = () => {
           )}
         </div>
 
+        {/* Info + Buy box */}
+        <div className="min-w-0 lg:grid lg:grid-cols-[minmax(0,394fr)_minmax(0,304fr)] lg:gap-3 lg:items-start">
         {/* Info */}
         <div className="mt-4 lg:mt-0 min-w-0">
           <div className="app-container lg:px-0">
@@ -1053,6 +1055,7 @@ const ProductDetail = () => {
             {liked ? 'Saved to wishlist' : 'Add to wishlist'}
           </button>
         </aside>
+        </div>
       </div>
 
       {/* Ratings & reviews */}
