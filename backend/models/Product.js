@@ -147,6 +147,12 @@ const productSchema = new mongoose.Schema({
             message: 'Return window must be a whole number of days'
         }
     },
+    // ProductBadge IDs chosen by the admin for this product. Undefined on older
+    // products means "use default badges"; an explicit [] hides all badges.
+    badges: {
+        type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'ProductBadge' }],
+        default: undefined
+    },
     sizes: [String],
     // Optional price per size. A size listed in `sizes` with no entry here
     // sells at the product's main `price`.

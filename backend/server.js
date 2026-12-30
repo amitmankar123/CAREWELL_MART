@@ -74,6 +74,7 @@ const locationRoutes = require('./routes/locationRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const offerSectionRoutes = require('./routes/offerSectionRoutes');
 const brandSpotlightRoutes = require('./routes/brandSpotlightRoutes');
+const productBadgeRoutes = require('./routes/productBadgeRoutes');
 
 
 // Broad flood protection for the whole API. Per-endpoint limits for the sensitive
@@ -110,6 +111,7 @@ app.use('/api/locations', locationRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/offer-sections', offerSectionRoutes);
 app.use('/api/brand-spotlights', brandSpotlightRoutes);
+app.use('/api/product-badges', productBadgeRoutes);
 
 
 // Centralized Error Handling Middleware (Professional Implementation)

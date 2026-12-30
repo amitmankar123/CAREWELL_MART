@@ -2,12 +2,21 @@ import React, { useState, useEffect } from 'react';
 import { FiUser, FiMail, FiShield, FiLock, FiBell, FiChevronRight, FiEdit3, FiSettings, FiX, FiCheck, FiSave, FiImage, FiLogOut } from 'react-icons/fi';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useShop } from '../../context/ShopContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import api from '../../utils/api';
+import AdminProductBadges from './AdminProductBadges';
 
 const AdminSettings = () => {
   const { user, setUser, setIsAuthenticated } = useShop();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.hash === '#product-badges') {
+      const el = document.getElementById('product-badges');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [location.hash]);
 
   const [adminInfo, setAdminInfo] = useState({
     name: user?.name || '',
@@ -411,6 +420,8 @@ const AdminSettings = () => {
           </AnimatePresence>
         </div>
       </div>
+
+      <AdminProductBadges />
     </div>
   );
 };

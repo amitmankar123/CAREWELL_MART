@@ -19,10 +19,11 @@ import api from '../../utils/api';
 import ProductPhotoManager from './ProductPhotoManager';
 import VariantEditor from './VariantEditor';
 import { variantKey, newPackUid, packLabelOf, isVariantForm, combosOf } from '../../utils/variantForm';
+import BadgeIcon from '../BadgeIcon';
 
 const SIZE_PRESETS = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 
-const EMPTY_FORM = { name: '', brand: '', categoryCode: '', subCategoryCode: '', childCategoryCode: '', price: '', oldPrice: '', stock: 100, returnWindowDays: '', image: '', description: '', badge: '', about: [], skinType: 'All', skinConcern: 'All', gallery: [], sizes: [], sizePrices: {}, hasSizes: false, hasPacks: false, packs: [], hasColors: false, colors: [], variants: {} };
+const EMPTY_FORM = { name: '', brand: '', categoryCode: '', subCategoryCode: '', childCategoryCode: '', price: '', oldPrice: '', stock: 100, returnWindowDays: '', badges: null, image: '', description: '', badge: '', about: [], skinType: 'All', skinConcern: 'All', gallery: [], sizes: [], sizePrices: {}, hasSizes: false, hasPacks: false, packs: [], hasColors: false, colors: [], variants: {} };
 
 const productToForm = (product) => ({
   name: product.name,
@@ -33,6 +34,9 @@ const productToForm = (product) => ({
   oldPrice: product.oldPrice ?? '',
   stock: product.stock,
   returnWindowDays: product.returnWindowDays > 0 ? String(product.returnWindowDays) : '',
+  badges: Array.isArray(product.badges)
+    ? product.badges.map((id) => (typeof id === 'object' && id?._id ? String(id._id) : String(id)))
+    : null,
   image: product.image,
   description: product.description || '',
   badge: product.badge || '',
@@ -63,8 +67,9 @@ const productToForm = (product) => ({
 });
 
 const AdminProducts = () => {
-  const { products, categories, fetchData, refreshProducts } = useShop();
+  const { products, categories, settings, fetchData, refreshProducts } = useShop();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [allBadges, setAllBadges] = useState([]);
   const [isAdding, setIsAdding] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [customSize, setCustomSize] = useState('');
@@ -229,9 +234,25 @@ const AdminProducts = () => {
 
   const openCreateForm = () => {
     setEditingProduct(null);
-    setForm(EMPTY_FORM);
+    const defaultIds = allBadges.filter((b) => b.isActive !== false && b.isDefault).map((b) => String(b._id));
+    setForm({ ...EMPTY_FORM, badges: defaultIds });
     setCustomSize('');
     setIsAdding(true);
+  };
+
+  const defaultBadgeIds = allBadges
+    .filter((b) => b.isActive !== false && b.isDefault)
+    .map((b) => String(b._id));
+
+  const effectiveSelectedBadges = Array.isArray(form.badges) ? form.badges : defaultBadgeIds;
+
+  const toggleProductBadge = (badgeId) => {
+    const id = String(badgeId);
+    setForm((prev) => {
+      const current = Array.isArray(prev.badges) ? prev.badges : defaultBadgeIds;
+      const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
+      return { ...prev, badges: next };
+    });
   };
 
   const handleSaveProduct = async (e) => {
@@ -325,6 +346,8 @@ const AdminProducts = () => {
         returnWindowDays: String(form.returnWindowDays ?? '').trim() === '' || !(Math.floor(Number(form.returnWindowDays)) > 0)
           ? null
           : Math.floor(Number(form.returnWindowDays)),
+        // Leave undefined for legacy products whose badge selection was untouched.
+        badges: Array.isArray(form.badges) ? form.badges : undefined,
         status: 'active',
         about: (Array.isArray(form.about) ? form.about : []).filter(point => typeof point === 'string' && point.trim() !== ''), // Clean empty points
         sizes: cleanSizes,
@@ -366,6 +389,21 @@ const AdminProducts = () => {
   useEffect(() => {
     refreshProducts?.();
   }, [refreshProducts]);
+
+  // Load the latest badges (including hidden ones, so saved selections remain visible).
+  const fetchAllBadges = useCallback(async () => {
+    try {
+      const res = await api.get('/product-badges/all');
+      const list = res.data?.data?.badges;
+      if (Array.isArray(list)) setAllBadges(list);
+    } catch (err) {
+      console.error('Could not load product badges:', err.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchAllBadges();
+  }, [fetchAllBadges]);
 
   return (
     <div className="w-full space-y-5 pb-10">
@@ -798,6 +836,103 @@ const AdminProducts = () => {
                       </>
                     )}
                   </div>
+                </div>
+
+                <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-[10px] font-bold text-gray-800 uppercase tracking-wider">Product Badges</h3>
+                      <p className="text-[11px] text-gray-500 mt-0.5">
+                        {Array.isArray(form.badges)
+                          ? 'Choose which badges customers see under this product.'
+                          : 'Currently following default badges. Toggle any badge to customize this product.'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 text-[11px] font-bold">
+                      <button
+                        type="button"
+                        onClick={() => setForm((prev) => ({ ...prev, badges: defaultBadgeIds }))}
+                        className="text-gray-500 hover:text-gray-800 hover:underline"
+                      >
+                        Use defaults
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setForm((prev) => ({ ...prev, badges: [] }))}
+                        className="text-gray-500 hover:text-gray-800 hover:underline"
+                      >
+                        Clear all
+                      </button>
+                      <Link
+                        to="/admin/settings#product-badges"
+                        className="text-primary hover:underline"
+                      >
+                        Manage badges in Settings →
+                      </Link>
+                    </div>
+                  </div>
+
+                  {allBadges.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-gray-200 bg-gray-50/50 px-3 py-4 text-center text-[11px] text-gray-500">
+                      No badges configured yet.{' '}
+                      <Link to="/admin/settings#product-badges" className="font-bold text-primary hover:underline">
+                        Create badges in Settings
+                      </Link>
+                      .
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+                      {allBadges
+                        .filter((b) => b.isActive !== false || effectiveSelectedBadges.includes(String(b._id)))
+                        .map((badge) => {
+                          const id = String(badge._id);
+                          const checked = effectiveSelectedBadges.includes(id);
+                          const hidden = badge.isActive === false;
+                          const codOff = badge.dynamicType === 'cod' && settings?.isCodEnabled === false;
+                          const returnEmpty = badge.dynamicType === 'return_window' && !(Number(form.returnWindowDays) > 0);
+                          const previewLabel = badge.dynamicType === 'return_window'
+                            ? (Number(form.returnWindowDays) > 0
+                              ? badge.label.replace(/\{days\}/gi, String(Math.floor(Number(form.returnWindowDays))))
+                              : 'Returns not available')
+                            : badge.label;
+
+                          return (
+                            <label
+                              key={id}
+                              className={`flex items-start gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-colors ${
+                                checked
+                                  ? 'border-primary bg-primary-soft/60'
+                                  : 'border-gray-200 bg-white hover:border-gray-300'
+                              } ${hidden ? 'opacity-60' : ''}`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleProductBadge(id)}
+                                className="mt-1 rounded border-gray-300 accent-primary shrink-0"
+                              />
+                              <span className="w-8 h-8 rounded-full bg-white text-primary flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                                <BadgeIcon icon={badge.icon} iconImage={badge.iconImage} size={15} imgClassName="w-full h-full object-contain p-1.5" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-xs font-bold text-gray-800 leading-tight">{previewLabel}</span>
+                                <span className="block text-[10px] text-gray-500 mt-0.5 leading-snug">
+                                  {hidden
+                                    ? 'Hidden in Settings'
+                                    : codOff
+                                      ? 'Auto-hidden (COD is disabled)'
+                                      : returnEmpty
+                                        ? 'Set return days above to show return window'
+                                        : badge.isDefault
+                                          ? 'Default badge'
+                                          : 'Optional badge'}
+                                </span>
+                              </span>
+                            </label>
+                          );
+                        })}
+                    </div>
+                  )}
                 </div>
 
                 <VariantEditor

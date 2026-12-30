@@ -12,6 +12,8 @@ export const ShopProvider = ({ children }) => {
   const [banners, setBanners] = useState([]);
   // Hand-picked product rows from Admin → Marketing Tools → Offer Sections.
   const [offerSections, setOfferSections] = useState([]);
+  // Trust & service badges managed in Admin → Settings → Product Badges.
+  const [productBadges, setProductBadges] = useState([]);
   // Read saved items synchronously so the first render already has them;
   // otherwise the sync effect below writes [] over the saved cart before it loads.
   const readStored = (key) => {
@@ -106,6 +108,7 @@ export const ShopProvider = ({ children }) => {
       part(getList('/products'), (d) => setProducts(d.products || [])),
       part(api.get('/offer-sections'), (d) => setOfferSections(d.sections || []))
         .finally(() => setOfferSectionsReady(true)),
+      part(api.get('/product-badges'), (d) => setProductBadges(d.badges || [])),
       part(api.get('/settings'), (d) => { if (d.settings) setSettings(d.settings); }),
     ]);
     setLoading(false);
@@ -206,6 +209,16 @@ export const ShopProvider = ({ children }) => {
       if (Array.isArray(list)) setProducts(list);
     } catch (err) {
       console.error('Failed to refresh products:', err.message);
+    }
+  }, []);
+
+  const refreshProductBadges = useCallback(async () => {
+    try {
+      const res = await api.get('/product-badges');
+      const list = res.data?.data?.badges;
+      if (Array.isArray(list)) setProductBadges(list);
+    } catch (err) {
+      console.error('Failed to refresh product badges:', err.message);
     }
   }, []);
 
@@ -411,7 +424,9 @@ export const ShopProvider = ({ children }) => {
     <ShopContext.Provider value={{
       fetchData,
       refreshProducts,
+      refreshProductBadges,
       products,
+      productBadges,
       categories,
       banners,
       offerSections,

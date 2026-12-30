@@ -66,6 +66,10 @@ const settingsSchema = new mongoose.Schema({
         type: String,
         default: '+91 74071 75567'
     },
+    productBadgesSeeded: {
+        type: Boolean,
+        default: false
+    },
     updatedBy: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User'

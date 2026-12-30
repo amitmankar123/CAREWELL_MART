@@ -1,5 +1,7 @@
+const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const Category = require('../models/Category');
+const ProductBadge = require('../models/ProductBadge');
 const { normalizeVariantFields, usesVariants, VARIANT_FIELDS } = require('../utils/variants');
 
 // Sets a product's category path from its codes. The admin picks a header
@@ -133,6 +135,36 @@ exports.getAdminProduct = async (req, res, next) => {
 
 const MAX_GALLERY_IMAGES = 9;
 
+// Selected product badges: undefined leaves them untouched; [] explicitly hides all.
+// Any deleted badge IDs are filtered out so saving never fails due to a stale form.
+const cleanBadges = async (body) => {
+    if (!body || body.badges === undefined) return null;
+    if (body.badges === null) {
+        delete body.badges;
+        return null;
+    }
+    if (!Array.isArray(body.badges)) return 'badges must be a list of badge IDs.';
+    const seen = new Set();
+    const ids = [];
+    for (const raw of body.badges) {
+        const id = typeof raw === 'object' && raw?._id ? String(raw._id) : String(raw ?? '').trim();
+        if (!id) continue;
+        if (!mongoose.isValidObjectId(id)) return 'One of the selected badges is invalid.';
+        if (!seen.has(id)) {
+            seen.add(id);
+            ids.push(id);
+        }
+    }
+    if (ids.length === 0) {
+        body.badges = [];
+        return null;
+    }
+    const existing = await ProductBadge.find({ _id: { $in: ids } }, '_id').lean();
+    const valid = new Set(existing.map((b) => String(b._id)));
+    body.badges = ids.filter((id) => valid.has(id));
+    return null;
+};
+
 // Extra photos: trimmed strings only, no blanks, no repeats, never the main image.
 const cleanGallery = (body, mainImage) => {
     if (!body || body.gallery === undefined) return null;
@@ -196,6 +228,8 @@ exports.createProduct = async (req, res, next) => {
         if (pathError) return res.status(400).json({ status: 'error', message: pathError });
         const galleryError = cleanGallery(req.body);
         if (galleryError) return res.status(400).json({ status: 'error', message: galleryError });
+        const badgeError = await cleanBadges(req.body);
+        if (badgeError) return res.status(400).json({ status: 'error', message: badgeError });
         const variantError = await applyVariantFields(req.body, null);
         if (variantError) return res.status(400).json({ status: 'error', message: variantError });
         const newProduct = await Product.create(req.body);
@@ -220,6 +254,8 @@ exports.updateProduct = async (req, res, next) => {
             const galleryError = cleanGallery(req.body, mainImage);
             if (galleryError) return res.status(400).json({ status: 'error', message: galleryError });
         }
+        const badgeError = await cleanBadges(req.body);
+        if (badgeError) return res.status(400).json({ status: 'error', message: badgeError });
         const variantError = await applyVariantFields(req.body, req.params.id);
         if (variantError) return res.status(400).json({ status: 'error', message: variantError });
         const product = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });

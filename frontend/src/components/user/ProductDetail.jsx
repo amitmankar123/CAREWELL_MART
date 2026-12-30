@@ -1,80 +1,31 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   FiStar, FiHeart, FiShare2, FiShoppingCart, FiChevronLeft, FiChevronRight,
-  FiShield, FiTruck, FiRefreshCw, FiCheckCircle, FiTag, FiX, FiMapPin, FiCreditCard
+  FiTruck, FiCheckCircle, FiTag, FiX, FiMapPin
 } from 'react-icons/fi';
 import { useShop } from '../../context/ShopContext';
 import api from '../../utils/api';
 import { sizePriceFor, sizePriceRange, usesVariants, productColors, productPacks } from '../../utils/sizePricing';
 import { PENDING_COUPON_KEY } from '../../utils/pendingCoupon';
 import { productCategoryLinks } from '../../utils/categories';
+import { resolveProductBadges, returnDaysOf } from '../../utils/productBadges';
+import BadgeIcon from '../BadgeIcon';
 import ProductCard from './ProductCard';
-import { ProductImage, RatingPill, QtyStepper, Sheet, Spinner, EmptyState, formatINR, estimateDelivery, InlineToast } from './app/ui';
+import { ProductImage, RatingPill, QtyStepper, Spinner, EmptyState, formatINR, estimateDelivery, InlineToast } from './app/ui';
 import { deliveryLabel } from './app/delivery';
 
 // Price per item in a pack, to the paisa: ₹961 for 20 → "₹48.05".
 const formatPerItem = (value) =>
   `₹${(Number(value) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-// Days the admin set for this product; empty or 0 means it cannot be returned.
 // How much the desktop hover zoom enlarges the photo.
 const ZOOM_LEVEL = 2.5;
-
-const returnDaysOf = (product) => (product?.returnWindowDays > 0 ? product.returnWindowDays : 0);
-
-const policyCopy = (settings, returnDays = 0) => ({
-  'Genuine': {
-    title: 'Genuine products',
-    icon: <FiShield />,
-    desc: 'Every product is sourced from the brand or its authorised distributors, and checked before it is packed.'
-  },
-  'Fast Delivery': {
-    title: 'Free delivery',
-    icon: <FiTruck />,
-    desc: `Delivery is free on this product. Most orders arrive within ${(settings?.estDeliveryDays || '3-5 business days').toLowerCase()}, and you can follow every step from My orders.`
-  },
-  '7 Days Return': {
-    title: returnDays ? `${returnDays}-day return` : 'No returns',
-    icon: <FiRefreshCw />,
-    desc: returnDays
-      ? `If the product arrives damaged, faulty or different from what you ordered, return it for a refund from My orders within ${returnDays} ${returnDays === 1 ? 'day' : 'days'} of delivery.`
-      : 'This product cannot be returned once it is delivered. Please check the details before you order.'
-  },
-  'Cash on delivery': {
-    title: 'Cash on delivery',
-    icon: <FiCreditCard />,
-    desc: 'Pay in cash or by UPI when your order arrives at your door.'
-  }
-});
-
-const PolicySheet = ({ open, onClose, initialTab = 'Genuine', settings, returnDays = 0 }) => {
-  const [activeTab, setActiveTab] = useState(initialTab);
-  useEffect(() => setActiveTab(initialTab), [initialTab, open]);
-  const policies = policyCopy(settings, returnDays);
-  const p = policies[activeTab] || policies.Genuine;
-  return (
-    <Sheet open={open} onClose={onClose} title="Shop with confidence" footer={<button type="button" onClick={onClose} className="btn-primary btn-md w-full">Got it</button>}>
-      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 pb-3">
-        {Object.keys(policies).map((tab) => (
-          <button key={tab} type="button" onClick={() => setActiveTab(tab)} className={activeTab === tab ? 'chip-on' : 'chip-off'}>
-            {policies[tab].title}
-          </button>
-        ))}
-      </div>
-      <div className="flex flex-col items-center text-center py-6">
-        <div className="w-16 h-16 rounded-full bg-primary-soft text-primary flex items-center justify-center text-2xl mb-4">{p.icon}</div>
-        <h3 className="text-lg font-extrabold text-ink">{p.title}</h3>
-        <p className="mt-2 text-[15px] text-ink-muted leading-relaxed max-w-sm">{p.desc}</p>
-      </div>
-    </Sheet>
-  );
-};
 
 const ProductDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { products, categories, addToCart, toggleWishlist, isInWishlist, loading, isAuthenticated, user, setIsCartDrawerOpen, cartCount, settings, selectedLocation, openLocationModal } = useShop();
+  const { products, productBadges, categories, addToCart, toggleWishlist, isInWishlist, loading, isAuthenticated, user, setIsCartDrawerOpen, cartCount, settings, selectedLocation, openLocationModal } = useShop();
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const swipeStartX = useRef(null);
   // Desktop hover zoom: the cursor position over the main photo, as fractions
@@ -102,8 +53,12 @@ const ProductDetail = () => {
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: '' });
   const [reviewLoading, setReviewLoading] = useState(true);
   const [visibleReviews, setVisibleReviews] = useState(5);
-  const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
-  const [selectedPolicyTab, setSelectedPolicyTab] = useState('Genuine');
+  const [activeBadgeKey, setActiveBadgeKey] = useState(null);
+  const [badgePopoverPos, setBadgePopoverPos] = useState(null);
+  const badgeAreaRef = useRef(null);
+  const badgeStripRef = useRef(null);
+  const badgeBtnRefs = useRef({});
+  const [badgeScroll, setBadgeScroll] = useState({ left: false, right: false });
   const [availableCoupons, setAvailableCoupons] = useState([]);
 
   const fetchAvailableCoupons = async () => {
@@ -170,6 +125,8 @@ const ProductDetail = () => {
     setColorError('');
     setQuantity(1);
     setVisibleReviews(5); // Reset visible reviews
+    setActiveBadgeKey(null);
+    setBadgePopoverPos(null);
 
     if (id) {
       fetchReviews();
@@ -184,6 +141,122 @@ const ProductDetail = () => {
       .filter((p) => p._id !== product._id && p.image && p.categoryCode === product.categoryCode)
       .slice(0, 10);
   }, [products, product]);
+
+  const resolvedBadges = useMemo(
+    () => (product ? resolveProductBadges(product, productBadges, settings) : []),
+    [product, productBadges, settings]
+  );
+
+  const activeBadge = useMemo(
+    () => (activeBadgeKey ? resolvedBadges.find((b) => b.key === activeBadgeKey) || null : null),
+    [activeBadgeKey, resolvedBadges]
+  );
+
+  const updateBadgePopoverPos = useCallback((key = activeBadgeKey) => {
+    const area = badgeAreaRef.current;
+    const strip = badgeStripRef.current;
+    const btn = key ? badgeBtnRefs.current[key] : null;
+    if (!key || !area || !strip || !btn) {
+      setBadgePopoverPos(null);
+      return;
+    }
+    const areaRect = area.getBoundingClientRect();
+    const stripRect = strip.getBoundingClientRect();
+    const btnRect = btn.getBoundingClientRect();
+
+    // Hide the popover if the badge has scrolled out of view in the carousel.
+    if (btnRect.right < stripRect.left + 8 || btnRect.left > stripRect.right - 8) {
+      setActiveBadgeKey(null);
+      setBadgePopoverPos(null);
+      return;
+    }
+
+    const btnCenterViewport = btnRect.left + btnRect.width / 2;
+    if (window.innerWidth < 640) {
+      setBadgePopoverPos({
+        left: 0,
+        width: areaRect.width,
+        arrowLeft: Math.max(20, Math.min(areaRect.width - 20, btnCenterViewport - areaRect.left)),
+      });
+      return;
+    }
+
+    const width = Math.min(500, Math.max(areaRect.width, 400), window.innerWidth - 32);
+    const desiredViewportLeft = btnCenterViewport - Math.min(160, width * 0.35);
+    const viewportLeft = Math.max(16, Math.min(window.innerWidth - 16 - width, desiredViewportLeft));
+    setBadgePopoverPos({
+      left: viewportLeft - areaRect.left,
+      width,
+      arrowLeft: Math.max(22, Math.min(width - 22, btnCenterViewport - viewportLeft)),
+    });
+  }, [activeBadgeKey]);
+
+  const updateBadgeScroll = useCallback(() => {
+    const el = badgeStripRef.current;
+    if (!el) {
+      setBadgeScroll({ left: false, right: false });
+      return;
+    }
+    setBadgeScroll({
+      left: el.scrollLeft > 4,
+      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
+    });
+    if (activeBadgeKey) updateBadgePopoverPos(activeBadgeKey);
+  }, [activeBadgeKey, updateBadgePopoverPos]);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      updateBadgeScroll();
+      if (activeBadgeKey) updateBadgePopoverPos(activeBadgeKey);
+    });
+    const onResize = () => {
+      updateBadgeScroll();
+      if (activeBadgeKey) updateBadgePopoverPos(activeBadgeKey);
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [resolvedBadges.length, id, activeBadgeKey, updateBadgeScroll, updateBadgePopoverPos]);
+
+  useEffect(() => {
+    if (!activeBadgeKey) return undefined;
+    const onOutsideClick = (e) => {
+      if (badgeAreaRef.current && !badgeAreaRef.current.contains(e.target)) {
+        setActiveBadgeKey(null);
+        setBadgePopoverPos(null);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setActiveBadgeKey(null);
+        setBadgePopoverPos(null);
+      }
+    };
+    document.addEventListener('mousedown', onOutsideClick);
+    document.addEventListener('touchstart', onOutsideClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onOutsideClick);
+      document.removeEventListener('touchstart', onOutsideClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [activeBadgeKey]);
+
+  const scrollBadges = (dir) => {
+    badgeStripRef.current?.scrollBy({ left: dir * 220, behavior: 'smooth' });
+  };
+
+  const handleBadgeClick = (key) => {
+    if (activeBadgeKey === key) {
+      setActiveBadgeKey(null);
+      setBadgePopoverPos(null);
+    } else {
+      setActiveBadgeKey(key);
+      requestAnimationFrame(() => updateBadgePopoverPos(key));
+    }
+  };
 
   if (loading && !product) return <Spinner className="min-h-[60vh]" />;
 
@@ -434,7 +507,6 @@ const ProductDetail = () => {
 
   return (
     <div className="bg-white pb-actionbar lg:pb-12">
-      <PolicySheet open={isPolicyModalOpen} onClose={() => setIsPolicyModalOpen(false)} initialTab={selectedPolicyTab} settings={settings} returnDays={returnDaysOf(product)} />
       <InlineToast message={toast?.msg} tone={toast?.tone} onClose={() => setToast(null)} />
 
       {/* Desktop breadcrumb */}
@@ -729,23 +801,93 @@ const ProductDetail = () => {
               <span><span className="font-bold text-ok">FREE delivery</span> <span className="text-ink">by {delivery}</span></span>
             </p>
 
-            <div className="mt-5 lg:mt-0 grid grid-cols-3 gap-2">
-              {[
-                { icon: FiRefreshCw, label: returnDaysOf(product) ? `${returnDaysOf(product)}-day return` : 'Returns not available', tab: '7 Days Return' },
-                ...(settings?.isCodEnabled !== false ? [{ icon: FiCreditCard, label: 'Cash on delivery', tab: 'Cash on delivery' }] : []),
-                { icon: FiShield, label: 'Genuine product', tab: 'Genuine' },
-              ].map(({ icon: Icon, label: text, tab }) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => { setSelectedPolicyTab(tab); setIsPolicyModalOpen(true); }}
-                  className="flex flex-col items-center gap-2 text-center rounded-2xl py-2 hover:bg-surface"
+            {resolvedBadges.length > 0 && (
+              <div ref={badgeAreaRef} className="relative mt-5 lg:mt-0">
+                <div
+                  ref={badgeStripRef}
+                  onScroll={updateBadgeScroll}
+                  className="flex items-start gap-2 sm:gap-3 overflow-x-auto no-scrollbar scroll-smooth pb-1"
                 >
-                  <span className="w-12 h-12 rounded-full bg-primary-soft text-primary flex items-center justify-center"><Icon size={20} /></span>
-                  <span className="text-[13px] font-medium text-ink-soft leading-tight">{text}</span>
-                </button>
-              ))}
-            </div>
+                  {resolvedBadges.map((badge) => {
+                    const isOpen = activeBadgeKey === badge.key;
+                    return (
+                      <button
+                        key={badge.key}
+                        ref={(el) => {
+                          if (el) badgeBtnRefs.current[badge.key] = el;
+                          else delete badgeBtnRefs.current[badge.key];
+                        }}
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-controls={isOpen ? 'badge-info-popover' : undefined}
+                        onClick={() => handleBadgeClick(badge.key)}
+                        className={`w-[82px] sm:w-[88px] shrink-0 flex flex-col items-center gap-2 text-center rounded-2xl py-2 px-1 transition-colors ${isOpen ? 'bg-surface' : 'hover:bg-surface'}`}
+                      >
+                        <span className="w-11 h-11 rounded-full bg-primary-soft text-primary flex items-center justify-center overflow-hidden">
+                          <BadgeIcon icon={badge.icon} iconImage={badge.iconImage} size={20} imgClassName="w-full h-full object-contain p-2" />
+                        </span>
+                        <span className="text-[12px] font-medium text-primary leading-tight line-clamp-2">
+                          {badge.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {badgeScroll.left && (
+                  <button
+                    type="button"
+                    onClick={() => scrollBadges(-1)}
+                    aria-label="Scroll badges left"
+                    className="hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white border border-line-strong shadow-card items-center justify-center text-ink hover:bg-surface"
+                  >
+                    <FiChevronLeft size={16} />
+                  </button>
+                )}
+                {badgeScroll.right && (
+                  <button
+                    type="button"
+                    onClick={() => scrollBadges(1)}
+                    aria-label="Scroll badges right"
+                    className="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white border border-line-strong shadow-card items-center justify-center text-ink hover:bg-surface"
+                  >
+                    <FiChevronRight size={16} />
+                  </button>
+                )}
+
+                {activeBadge && badgePopoverPos && (
+                  <div
+                    id="badge-info-popover"
+                    role="dialog"
+                    aria-label={activeBadge.title || activeBadge.label}
+                    style={{ left: badgePopoverPos.left, width: badgePopoverPos.width }}
+                    className="absolute top-[calc(100%+8px)] z-20 rounded-xl border border-line-strong bg-white p-4 sm:p-5 shadow-raised animate-fade-in"
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{ left: badgePopoverPos.arrowLeft }}
+                      className="absolute -top-[7px] -translate-x-1/2 w-3.5 h-3.5 rotate-45 bg-white border-l border-t border-line-strong"
+                    />
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="text-[15px] sm:text-[16px] font-bold text-ink leading-snug">
+                        {activeBadge.title || activeBadge.label}
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => { setActiveBadgeKey(null); setBadgePopoverPos(null); }}
+                        aria-label="Close"
+                        className="-mr-1 -mt-1 p-1 rounded-full text-ink-muted hover:text-ink hover:bg-surface shrink-0"
+                      >
+                        <FiX size={20} />
+                      </button>
+                    </div>
+                    <p className="mt-2 text-[14px] text-ink-soft leading-relaxed">
+                      {activeBadge.description || 'Quality and customer satisfaction guaranteed by Carewell Mart.'}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Quantity (mobile) */}
