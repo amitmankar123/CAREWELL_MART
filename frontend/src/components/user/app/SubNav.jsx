@@ -151,16 +151,40 @@ const lookOf = (name) => {
 };
 
 const CategoryTileImage = ({ src, FallbackIcon }) => {
+  const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
-  useEffect(() => { setFailed(false); }, [src]);
+  const retryTimer = useRef(null);
+
+  useEffect(() => {
+    setAttempt(0);
+    setFailed(false);
+    return () => {
+      if (retryTimer.current) clearTimeout(retryTimer.current);
+    };
+  }, [src]);
+
+  useEffect(() => () => {
+    if (retryTimer.current) clearTimeout(retryTimer.current);
+  }, []);
+
   if (!src || failed) return <FallbackIcon size={20} strokeWidth={2} />;
+  const imgSrc = attempt === 0 ? resizedImage(src, 96) : src;
+
+  const handleError = () => {
+    if (attempt === 0 && imgSrc !== src) {
+      retryTimer.current = setTimeout(() => setAttempt(1), 600);
+    } else {
+      setFailed(true);
+    }
+  };
+
   return (
     <img
-      src={resizedImage(src, 96)}
+      src={imgSrc}
       alt=""
-      loading="lazy"
-      decoding="async"
-      onError={() => setFailed(true)}
+      loading="eager"
+      decoding="sync"
+      onError={handleError}
       className="w-full h-full object-contain mix-blend-multiply p-0.5"
     />
   );

@@ -7,6 +7,7 @@ import {
 } from 'react-icons/fi';
 import { useShop } from '../../../context/ShopContext';
 import { categoryLink } from '../../../utils/categories';
+import { resizedImage } from '../../../utils/image';
 import NotificationBell from './NotificationBell';
 
 /** Left slide-in menu opened from the hamburger on the phone home header. */
@@ -106,7 +107,7 @@ const MenuDrawer = ({ open, onClose }) => {
                       className="flex items-center gap-3.5 h-11 px-5 text-[14.5px] font-medium text-ink-soft hover:bg-surface"
                     >
                       <span className="w-7 h-7 rounded-lg bg-[#EAF3FD] overflow-hidden shrink-0">
-                        {c.image && <img src={c.image} alt="" className="w-full h-full object-contain" loading="lazy" />}
+                        {c.image && <img src={resizedImage(c.image, 96)} alt="" className="w-full h-full object-contain" loading="lazy" />}
                       </span>
                       <span className="truncate">{c.name}</span>
                     </Link>

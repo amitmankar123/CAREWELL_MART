@@ -267,12 +267,12 @@ const useMidnightCountdown = () => {
   return `${pad(t.h)}h : ${pad(t.m)}m : ${pad(t.s)}s`;
 };
 
-const ProductRail = ({ products }) => (
+const ProductRail = ({ products, eager = false }) => (
   <div className={`${wrap} mt-3 lg:mt-5`}>
     <div className="-mx-3 px-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 flex gap-3 lg:gap-5 overflow-x-auto no-scrollbar lg:grid lg:grid-cols-5 lg:overflow-visible">
-      {products.map((p) => (
+      {products.map((p, idx) => (
         <div key={p._id} className="w-[44%] sm:w-[30%] lg:w-auto shrink-0">
-          <ProductCard product={p} />
+          <ProductCard product={p} eager={eager && idx < 4} />
         </div>
       ))}
     </div>
@@ -289,7 +289,7 @@ const Countdown = () => {
 };
 
 // One hand-picked row from Admin → Marketing Tools → Offer Sections.
-const OfferSectionRow = ({ section }) => (
+const OfferSectionRow = ({ section, eager = false }) => (
   <section className="pt-8 lg:pt-12" aria-label={section.title}>
     <div className={wrap}>
       <SectionTitle
@@ -301,7 +301,7 @@ const OfferSectionRow = ({ section }) => (
         )}
       />
     </div>
-    <ProductRail products={section.items} />
+    <ProductRail products={section.items} eager={eager} />
   </section>
 );
 
@@ -333,7 +333,7 @@ const AllProducts = ({ products, shownIds, total }) => {
         )}
       />
       <div className="mt-3 lg:mt-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 lg:gap-5">
-        {items.map((p) => <ProductCard key={p._id} product={p} />)}
+        {items.map((p, idx) => <ProductCard key={p._id} product={p} eager={idx < 4} />)}
       </div>
       {total > items.length && (
         <Link
@@ -424,9 +424,9 @@ const Home = () => {
         <>
           {/* Products can arrive before the offer sections: hold their place meanwhile. */}
           {!offerSectionsReady && <RailSkeleton />}
-          {homeSections.map((s) => (
+          {homeSections.map((s, idx) => (
             <React.Fragment key={s._id}>
-              <OfferSectionRow section={s} />
+              <OfferSectionRow section={s} eager={idx < 2} />
               <PromoBanners banners={promoAt(sectionSlot(s._id))} />
             </React.Fragment>
           ))}

@@ -156,7 +156,7 @@ const Bag = () => {
                 <li key={lineKey(item)} className="bg-white lg:card px-4 py-4 lg:p-5">
                   <div className="flex gap-4">
                     <Link to={`/product/${item._id}`} className="w-24 h-24 lg:w-28 lg:h-28 shrink-0 rounded-2xl bg-surface overflow-hidden">
-                      <ProductImage src={item.image} alt={item.name} imgClassName="object-contain mix-blend-multiply p-2" />
+                      <ProductImage src={item.image} alt={item.name} width={240} loading="eager" imgClassName="object-contain mix-blend-multiply p-2" />
                     </Link>
                     <div className="min-w-0 flex-1">
                       <Link to={`/product/${item._id}`} className="text-[15px] lg:text-base font-semibold text-ink leading-snug line-clamp-2 hover:text-primary">

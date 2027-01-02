@@ -538,7 +538,7 @@ const ProductDetail = () => {
             onMouseLeave={() => setZoom(null)}
             {...swipeHandlers}
           >
-            <ProductImage key={currentImage} src={currentImage} alt={`${product.name}, photo ${selectedImageIndex + 1} of ${gallery.length}`} loading="eager" imgClassName="object-contain mix-blend-multiply p-6 lg:p-10" />
+            <ProductImage key={currentImage} src={currentImage} alt={`${product.name}, photo ${selectedImageIndex + 1} of ${gallery.length}`} width={1000} loading="eager" imgClassName="object-contain mix-blend-multiply p-6 lg:p-10" />
 
             {zoomView && (
               <div
@@ -605,7 +605,7 @@ const ProductDetail = () => {
                     aria-current={selectedImageIndex === idx}
                     className={`w-[72px] h-[72px] lg:w-12 lg:h-12 shrink-0 rounded-2xl lg:rounded-xl bg-surface overflow-hidden border-2 transition-colors ${selectedImageIndex === idx ? 'border-primary' : 'border-transparent hover:border-line-strong'}`}
                   >
-                    <ProductImage src={img} alt="" imgClassName="object-contain mix-blend-multiply p-1.5 lg:p-1" />
+                    <ProductImage src={img} alt="" width={160} imgClassName="object-contain mix-blend-multiply p-1.5 lg:p-1" />
                   </button>
                 ))}
               </div>

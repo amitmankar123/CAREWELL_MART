@@ -362,8 +362,8 @@ const Shop = () => {
           ) : (
             <>
               <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-x-3 gap-y-6 lg:gap-x-5 lg:gap-y-8">
-                {filteredProducts.slice(0, visibleCount).map((product) => (
-                  <ProductCard key={product._id} product={product} />
+                {filteredProducts.slice(0, visibleCount).map((product, idx) => (
+                  <ProductCard key={product._id} product={product} eager={idx < 6} />
                 ))}
               </div>
               {filteredProducts.length > visibleCount && (

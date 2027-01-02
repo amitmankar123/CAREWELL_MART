@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { resizedImage } from '../../../utils/image';
-import { FiChevronLeft, FiX, FiStar, FiMinus, FiPlus } from 'react-icons/fi';
+import { FiChevronLeft, FiX, FiStar, FiMinus, FiPlus, FiImage } from 'react-icons/fi';
 
 /* ------------------------------------------------------------------ */
 /* Formatting helpers                                                  */
@@ -88,30 +88,95 @@ export const PriceLine = ({ price, oldPrice, size = 'md', wrap = true, prefix })
   );
 };
 
+const MAX_IMAGE_RETRIES = 2;
+const RETRY_DELAYS_MS = [600, 1500];
+
+const retryImageSrc = (src, width, attempt) => {
+  const sized = resizedImage(src, width);
+  if (attempt <= 0) return sized;
+  // First retry bypasses any on-the-fly CDN transformation (e.g. Cloudinary f_auto).
+  if (attempt === 1 && sized !== src) return src;
+  if (/^https?:\/\//i.test(src)) {
+    const sep = src.includes('?') ? '&' : '?';
+    return `${src}${sep}_cwm_r=${attempt}`;
+  }
+  return src;
+};
+
 const Fallback = ({ className = '' }) => (
-  <div className={`w-full h-full flex items-center justify-center bg-surface ${className}`}>
-    <img src="/logo-small.webp" alt="" className="w-1/3 max-w-[72px] opacity-20 grayscale" />
+  <div className={`flex items-center justify-center bg-surface text-ink-faint/60 ${className || 'w-full h-full'}`}>
+    <FiImage className="w-1/3 max-w-[28px] h-auto" strokeWidth={1.6} aria-hidden="true" />
   </div>
 );
 
-/** Product photo with a quiet fallback when the image is missing or broken. */
-/** `width`: about how many pixels wide the image is shown, to fetch a smaller copy. */
-export const ProductImage = ({ src, alt = '', className = '', imgClassName = 'object-contain', loading = 'lazy', width }) => {
+const ProductImageInner = ({ src, alt, className, imgClassName, loading, decoding, width }) => {
+  const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [src]);
-  if (!src || failed) return <Fallback className={className} />;
-  const img = (
-    <img
-      src={resizedImage(src, width)}
+  const imgRef = React.useRef(null);
+  const retryTimer = React.useRef(null);
+
+  useEffect(() => () => {
+    if (retryTimer.current) clearTimeout(retryTimer.current);
+  }, []);
+
+  useEffect(() => {
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) setLoaded(true);
+  }, [attempt]);
+
+  if (failed) return <Fallback className={className} />;
+
+  const handleError = () => {
+    if (attempt < MAX_IMAGE_RETRIES) {
+      const delay = RETRY_DELAYS_MS[attempt] || 1500;
+      if (retryTimer.current) clearTimeout(retryTimer.current);
+      retryTimer.current = setTimeout(() => {
+        setAttempt((a) => a + 1);
+      }, delay);
+    } else {
+      setFailed(true);
+    }
+  };
+
+  const currentSrc = retryImageSrc(src, width, attempt);
+  const resolvedDecoding = decoding || (loading === 'eager' ? 'sync' : 'auto');
+
+  return (
+    <div className={`relative overflow-hidden ${className || 'w-full h-full'}`}>
+      {!loaded && (
+        <span aria-hidden="true" className="absolute inset-0 bg-black/[0.04] animate-pulse pointer-events-none" />
+      )}
+      <img
+        ref={imgRef}
+        src={currentSrc}
+        alt={alt}
+        loading={loading}
+        decoding={resolvedDecoding}
+        onLoad={() => setLoaded(true)}
+        onError={handleError}
+        className={`relative w-full h-full ${imgClassName}`}
+      />
+    </div>
+  );
+};
+
+/** Product photo with a subtle shimmer, CDN retry, and fallback when permanently broken. */
+/** `width`: about how many pixels wide the image is shown, to fetch a smaller copy. */
+export const ProductImage = ({ src, alt = '', className = '', imgClassName = 'object-contain', loading = 'lazy', decoding, width }) => {
+  if (!src) return <Fallback className={className} />;
+  return (
+    <ProductImageInner
+      key={`${src}|${width || ''}`}
+      src={src}
       alt={alt}
+      className={className}
+      imgClassName={imgClassName}
       loading={loading}
-      decoding="async"
-      onError={() => setFailed(true)}
-      className={`w-full h-full ${imgClassName}`}
+      decoding={decoding}
+      width={width}
     />
   );
-  // `className` sizes and shapes the box; without it the image fills its parent.
-  return className ? <div className={`overflow-hidden ${className}`}>{img}</div> : img;
 };
 
 export const SectionTitle = ({ title, action, className = '' }) => (

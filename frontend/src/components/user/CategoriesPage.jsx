@@ -31,11 +31,17 @@ const TileGrid = ({ children }) => (
   <ul className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-2.5 gap-y-4 lg:gap-x-4 lg:gap-y-6">{children}</ul>
 );
 
-const Tile = ({ to, picture, label }) => (
+const Tile = ({ to, picture, label, eager = false }) => (
   <li>
     <Link to={to} className="group flex flex-col items-center gap-1.5 lg:gap-2 text-center">
       <span className="w-full aspect-square rounded-2xl bg-primary-soft/70 overflow-hidden ring-1 ring-black/[0.04] group-hover:ring-2 group-hover:ring-primary transition">
-        <ProductImage src={picture} alt="" imgClassName="object-contain mix-blend-multiply p-1.5 lg:p-3 transition-transform duration-300 group-hover:scale-105" />
+        <ProductImage
+          src={picture}
+          alt=""
+          width={320}
+          loading={eager ? 'eager' : 'lazy'}
+          imgClassName="object-contain mix-blend-multiply p-1.5 lg:p-3 transition-transform duration-300 group-hover:scale-105"
+        />
       </span>
       <span className="text-[11.5px] sm:text-[12.5px] lg:text-[14px] font-semibold text-ink leading-tight line-clamp-2">{label}</span>
     </Link>
@@ -142,7 +148,7 @@ const CategoriesPage = () => {
                   >
                     {on && <span className="absolute right-0 lg:right-auto lg:left-0 inset-y-0 w-[3px] rounded-l lg:rounded-l-none lg:rounded-r bg-primary" />}
                     <span className={`w-12 h-12 lg:w-14 lg:h-14 shrink-0 rounded-xl overflow-hidden ${on ? 'bg-primary-soft' : 'bg-white'}`}>
-                      <ProductImage src={c.image} alt="" imgClassName="object-contain mix-blend-multiply p-1" />
+                      <ProductImage src={c.image} alt="" width={128} loading="eager" imgClassName="object-contain mix-blend-multiply p-1" />
                     </span>
                     <span className={`text-[11px] lg:text-[12.5px] leading-tight line-clamp-2 ${on ? 'font-bold text-primary' : 'font-medium text-ink-soft'}`}>
                       {c.name}
@@ -173,7 +179,7 @@ const CategoriesPage = () => {
               </span>
             </div>
             <div className="absolute right-0 inset-y-0 w-[52%]">
-              <ProductImage src={current.bannerImage || current.image} alt="" imgClassName="object-contain object-right mix-blend-multiply p-2" />
+              <ProductImage src={current.bannerImage || current.image} alt="" width={640} loading="eager" imgClassName="object-contain object-right mix-blend-multiply p-2" />
             </div>
           </Link>
 
@@ -182,8 +188,8 @@ const CategoriesPage = () => {
             <>
               <SectionTitle>In the Spotlight</SectionTitle>
               <TileGrid>
-                {spotlight.map((m) => (
-                  <Tile key={m.code} to={categoryLink(current, m)} picture={m.picture || current.image} label={m.name} />
+                {spotlight.map((m, idx) => (
+                  <Tile key={m.code} to={categoryLink(current, m)} picture={m.picture || current.image} label={m.name} eager={idx < SPOTLIGHT_LIMIT} />
                 ))}
                 {mains.length > SPOTLIGHT_LIMIT && (
                   <li>

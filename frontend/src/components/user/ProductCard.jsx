@@ -10,7 +10,7 @@ import { sizePriceRange, needsChoice } from '../../utils/sizePricing';
  * Tapping opens the product; the heart toggles the wishlist.
  * On laptops a quick "Add to cart" appears under the price.
  */
-const ProductCard = ({ product, className = '' }) => {
+const ProductCard = ({ product, className = '', eager = false }) => {
   const { addToCart, toggleWishlist, isInWishlist } = useShop();
   const [isAdded, setIsAdded] = useState(false);
   const liked = isInWishlist(product._id);
@@ -47,6 +47,7 @@ const ProductCard = ({ product, className = '' }) => {
           src={product.image}
           alt={product.name}
           width={500}
+          loading={eager ? 'eager' : 'lazy'}
           imgClassName="object-contain mix-blend-multiply p-3 transition-transform duration-300 group-hover:scale-[1.03]"
         />
         <button
